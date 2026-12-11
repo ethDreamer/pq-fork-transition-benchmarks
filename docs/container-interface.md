@@ -1,6 +1,6 @@
 # Client-neutral container interface, version 3
 
-**Contract-only prerelease.** V3 changes the input boundary and category-2 meaning. It requires new pre-epoch fixtures and compatible implementations. Existing images and v0.1.0 fixtures remain on [interface v2](container-interface-v2.md) or [v1](container-interface-v1.md); do not relabel them.
+**The [v0.3.1 fixture release](RELEASE-v0.3.1.md) supplies compatible inputs and reference variants; client images remain pending.** V3 changes the input boundary and category-2 meaning. It requires new pre-epoch fixtures and compatible implementations. Existing images and v0.1.0 fixtures remain on [interface v2](container-interface-v2.md) or [v1](container-interface-v1.md); do not relabel them.
 
 ## Invocation
 
@@ -36,7 +36,7 @@ Exit zero only after every requested transition succeeds and its actual post-roo
 
 Before publication, run the new release's small cases, the full epoch-to-PQ path, cache maintenance/reuse checks and failure cases. Check both intermediate and final roots, result schema, requested row count, contiguous iteration indices and first/repeated labels. Test rejection of old after-epoch manifests. Validate native architectures before presenting performance; identify emulation and VM environments.
 
-Neither new fixtures nor conforming images are supplied by this contract-only prerelease. Existing fixture checksums and image tags remain immutable.
+New fixtures are supplied by v0.3.1; no conforming client images are supplied. Existing fixture checksums and image tags remain immutable.
 
 ## Optional registration-stage diagnostic
 

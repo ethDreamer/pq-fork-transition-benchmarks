@@ -1,6 +1,6 @@
 # Reporting results: pre-epoch protocol v0.3.0
 
-**Contract-only prerelease; compatible fixtures and runners are pending.** Historical after-epoch results follow [v0.2 reporting](results-v0.2.md). A v3 report must not reuse the old fixture boundary or imply that old images implement the new measurement.
+**[v0.3.1 fixtures](RELEASE-v0.3.1.md) supply verified A/B/C oracles; compatible client runners remain pending.** Historical after-epoch results follow [v0.2 reporting](results-v0.2.md). A v3 report must not reuse the old fixture boundary or imply that old images implement the new measurement.
 
 ## Three-category reporting format
 

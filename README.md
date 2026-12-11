@@ -2,7 +2,7 @@
 
 Shared state fixtures and a common measurement procedure for Ethereum post-quantum consensus fork transitions.
 
-**The current specification is v0.3.0, a contract-only prerelease.** Its input moves to immediately before final Heze epoch processing. New fixtures and compatible runners are not published yet. Existing downloads and images retain their old after-epoch boundary.
+**The experimental v0.3.1 fixture release supplies pre-epoch inputs and pinned A/B/C reference variants for protocol v0.3.0.** Compatible client runners are still pending; existing images retain their old after-epoch boundary.
 
 ## What is measured
 
@@ -18,9 +18,9 @@ The initial proposal is Potuz's PQ-Orbit registration/consolidation draft. We wa
 
 ## Start here
 
-- Read the [v0.3.0 contract update](docs/RELEASE-v0.3.0.md) and [new benchmark definition](benchmarks/pq-orbit-pr5989-b9bcbcc-pre-epoch/README.md).
+- Read the [v0.3.1 fixture release](docs/RELEASE-v0.3.1.md) and [new benchmark definition](benchmarks/pq-orbit-pr5989-b9bcbcc-pre-epoch/README.md).
 - Follow the [measurement procedure](docs/measurement.md), [reporting format](docs/results.md) and [container interface v3](docs/container-interface.md).
-- Check [fixture status](docs/fixtures.md) before running: the new boundary needs newly generated, independently verified inputs.
+- Download [verified fixtures](docs/fixtures.md) and select the matching full/key-only oracle before running.
 
 Clients choose their own preparation algorithms, cache contents, state representation and internal breakdowns. The contract fixes observable state boundaries and accounting, not implementation structure.
 
@@ -28,7 +28,7 @@ Clients choose their own preparation algorithms, cache contents, state represent
 
 | Suite | Input boundary | Availability |
 | --- | --- | --- |
-| [Pre-epoch, protocol v0.3.0](benchmarks/pq-orbit-pr5989-b9bcbcc-pre-epoch/README.md) | Before final Heze epoch processing | Contract only; fixtures/runners pending |
+| [Pre-epoch, protocol v0.3.0](benchmarks/pq-orbit-pr5989-b9bcbcc-pre-epoch/README.md) | Before final Heze epoch processing | Nine large inputs, 15 small cases and A/B/C oracles in [v0.3.1](https://github.com/ethDreamer/pq-fork-transition-benchmarks/releases/tag/v0.3.1); client runners pending |
 | [Original upgrade suite](benchmarks/pq-orbit-pr5989-b9bcbcc/README.md) | After epoch processing and slot increment | Six large fixtures and 11 small cases in [v0.1.0](https://github.com/ethDreamer/pq-fork-transition-benchmarks/releases/tag/v0.1.0); protocols v0.1/v0.2 |
 
 The [published Lighthouse v0.2.0 image](clients/lighthouse/DOCKER.md) implements the old after-epoch boundary, not interface v3. Use [archived instructions](docs/fixtures-v0.1.md) for those fixtures and [v0.2 reporting](docs/results-v0.2.md) for their results. Existing images, archives and expected roots are unchanged.
@@ -41,7 +41,7 @@ The proposal pin remains [`b9bcbcc1829e2e674492847542f7e61049f62678`](https://gi
 - `docs/`: timing, reporting, fixture and container contracts, with archived versions.
 - `schemas/`: versioned result envelopes.
 - `clients/`: client adapters and instructions; check their supported boundary.
-- `tools/`: supporting utilities; existing fixture verification targets format v1.
+- `tools/`: generation/reference and identity-checking utilities for both fixture formats.
 - Release assets: immutable compressed SSZ fixtures, published only after independent verification.
 
 Report exact source/image/fixture identities, configuration, hardware, preparation assumptions and raw measurements. Verify output roots before interpreting timings. Changes to boundaries, required protocol, fixtures or spec pins require a new version; see [versioning](docs/versioning.md). Contract-only prereleases explicitly identify missing fixtures and implementations.

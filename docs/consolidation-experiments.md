@@ -1,6 +1,6 @@
 # A/B/C implementation comparison and supporting experiments
 
-The primary comparison below runs two complete upgrade implementations. The checkpoint-based stage diagnostic is secondary and must not replace it. These extensions were specified after the v0.3.0 tag; pin the documentation commit as well as the protocol, fixture and implementation versions. This document defines the experiments, not generated fixtures or completed client implementations.
+The primary comparison below runs two complete upgrade implementations. The checkpoint-based stage diagnostic is secondary and must not replace it. These extensions were specified after the v0.3.0 tag; pin the documentation commit as well as the protocol, fixture and implementation versions. This document defines the experiments. The [v0.3.1 release](RELEASE-v0.3.1.md) supplies verified fixtures and executable reference variants; client benchmark implementations remain separate work.
 
 All comparisons concern the final Heze transition epoch and PQ upgrade. They do not benchmark earlier preregistration/request processing, historical consolidation execution, or ongoing consolidation after the transition. Preparation for the transition remains reported as category 1.
 

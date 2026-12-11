@@ -1,31 +1,59 @@
-# Fixtures: pre-epoch boundary
+# Pre-epoch fixtures: v0.3.1
 
-**The new pre-epoch fixture set is not published yet.** Protocol v0.3.0/interface v3 require new inputs. The released v0.1.0 archives are after-epoch states and remain available under the [legacy download instructions](fixtures-v0.1.md). They are not compatible with v3.
+The [experimental v0.3.1 release](https://github.com/ethDreamer/pq-fork-transition-benchmarks/releases/tag/v0.3.1) supplies pre-epoch inputs for protocol v0.3.0 / interface v3. **No published client image in this repository implements this boundary yet.** The [v0.1.0 after-epoch fixtures](fixtures-v0.1.md) and old images remain immutable and incompatible.
 
-## Required new fixture package
+## Download a matched group
 
-Each scenario contains `state.ssz`, a format-v2 `manifest.json`, pinned configuration/presets, provenance and independent reference-verification evidence. The input is exact pinned-spec Heze SSZ after the final slot's `process_slot`, immediately before final Heze `process_epoch`.
+For the ordinary B/C control:
 
-The manifest records the new benchmark ID, `boundary_id: before_heze_epoch_processing`, `process_slot_completed: true`, `state_slot`, `pq_epoch`, `slots_per_epoch`, spec/configuration identity, input checksum/size/root, `expected_pre_upgrade_root` and `expected_post_root`. The intermediate root is after the Heze epoch transition and one slot increment; the final root is after the PQ upgrade. Use the fields in the [v3 result schema's manifest definition](../schemas/runner-result-v3.schema.json).
+```sh
+mkdir -p downloads extracted
+gh release download v0.3.1 --repo ethDreamer/pq-fork-transition-benchmarks \
+  --dir downloads --pattern SHA256SUMS --pattern catalog.json \
+  --pattern pq-orbit-pr5989-b9bcbcc-pre-epoch-all-self.tar.zst
+python3 tools/verify_downloads.py downloads
+zstd -d -c downloads/pq-orbit-pr5989-b9bcbcc-pre-epoch-all-self.tar.zst | tar -xf - -C extracted
+python3 tools/verify_fixture.py extracted/all-self
+python3 tools/verify_fixture.py extracted/all-self --manifest manifest-key-only.json
+```
 
-Retain archive SHA-256 verification, SSZ byte verification, independent root checks and all provenance caveats. Small correctness fixtures should include reference intermediate and final SSZ where practical. Large fixtures can supply verified roots rather than duplicate full states.
+For a complete heavy A/B/C group, download and extract `pq-orbit-pr5989-b9bcbcc-pre-epoch-matrix-heavy-A.tar.zst` and `pq-orbit-pr5989-b9bcbcc-pre-epoch-matrix-heavy-B.tar.zst`. B's directory contains **one `state.ssz` and two oracle manifests**: `manifest.json` for the full implementation, `manifest-key-only.json` for C. Select the variant explicitly in a compatible runner; never silently replace a root or feed a C oracle to the full upgrade. The moderate group follows the same naming.
 
-## Generation requirements
+The checker validates file identity and manifest boundaries, not SSZ semantics. A client must calculate the input, intermediate and its selected final root using the pinned schema/configuration.
 
-Regenerate from an earlier state. Apply scenario registrations before the final epoch transition, capture the input after `process_slot` and before `process_epoch`, then calculate both expected roots with an independent pinned-spec implementation. Reference verification must cover Heze epoch processing as well as the PQ upgrade.
+## Inventory
 
-Do not decrement an old fixture's slot and call it pre-epoch, reuse its expected roots without checking, or mutate registrations after the new checkpoint's epoch transition. A same-named scenario may produce different counts, balances and roots from the old release; record them rather than forcing old outputs.
+| Input archive ID | Use |
+| --- | --- |
+| `all-self` | Ordinary self-registration B/C control; zero synthetic preconsolidation |
+| `matrix-moderate-A` | Full upgrade, selected moderate transfers pending |
+| `matrix-moderate-B` | All selected transfers pre-applied; shared B/C input |
+| `matrix-heavy-A` | Full upgrade, selected heavy transfers pending |
+| `matrix-heavy-B` | All selected transfers pre-applied; shared B/C input |
+| `high-fan-in` | Full-only saturated fan-in stress; invalid for C |
+| `low-participation` | Full-only 8192 low-balance self registrations |
+| `low-participation-seed-1`, `low-participation-seed-2` | Deterministic selection-seed variants |
 
-The old `tools/verify_fixture.py` handles format-v1 archives only. It must be extended or replaced before new format-v2 fixtures ship; this contract update does not claim that current tooling or clients support the new boundary.
+The [catalog](../benchmarks/pq-orbit-pr5989-b9bcbcc-pre-epoch/catalog.json) records exact input/variant roots, source counts, matched groups, sizes and checksums. Every primary archive includes canonical pinned Heze SSZ, format-v2 manifest, config/presets, licensing and Python-reference evidence. Small cases are in `…-correctness.tar.zst`; original source/staging inputs are in `…-generation-inputs.tar.zst`. The [generator/reference](../tools/pre_epoch/README.md) reproduces them without a historical beacon node.
 
-## Diagnostic checkpoints and sensitivity families
+The field `output_counts.remaining_valid_fork_consolidations` counts valid transfers pending at upgrade entry, before the full registration stage applies them.
 
-The [registration-stage diagnostic](consolidation-experiments.md) derives its checkpoint from the actual post-epoch state using the pinned registration-processing stage. That checkpoint is a diagnostic intermediate, not a replacement `state.ssz` or a pre-epoch fixture. Reference verification must check its root and the shared final output; serialization/distribution is optional and any serialized artifact needs an identity checksum.
+## Boundary and variant identity
 
-Preconsolidation sensitivity needs separately versioned pre-epoch fixtures, a declared generation recipe and a zero-additional-preconsolidation control. Verify each point's input, intermediate and final roots, and retain per-point workload counts. Do not infer these inputs by relabeling existing archives or moving diagnostic checkpoints backwards through the epoch transition.
+Inputs have `boundary_id: before_heze_epoch_processing`, `process_slot_completed: true`, and `state_slot == pq_epoch * slots_per_epoch - 1`. Execute final Heze epoch processing exactly once, increment the slot once, then run the selected complete upgrade. Do not call `process_slot` again or replay a block.
 
-## A/B/C fixture grouping
+The intermediate `expected_pre_upgrade_root` is after epoch processing and the increment. B/C use identical input SSZ/config and the same Heze epoch oracle. C projects away only unsupported self-target/threshold registration metadata and preserves all other incoming fields. It rejects nonself entries or duplicate ordinary PQ keys. B/C final outputs may differ. The exact [C adapter](../tools/pre_epoch/key_only.py), baseline pin and common Orbit pin are supplied; C never uses a post-registration checkpoint.
 
-Publish group metadata linking A (pending transfers/full implementation), B (preconsolidated/full implementation), and C (same logical input as B/key-only implementation). B/C must match logical input, common epoch rules, configuration and selection seeds. Byte-identical inputs are preferred; if schemas require projection, publish exact mapping and independent equality evidence, preserving unique valid key registrations. Keep historical validator indices and records.
+## Optional diagnostic checkpoints
 
-Each variant needs independently verified intermediate/final roots and an exact implementation/spec definition. B/C final roots need not match. Variant-specific manifests may share the same `state.ssz` checksum but specify different expected outputs; do not overwrite published manifests or substitute roots at runtime. Distinguish these full-transition fixtures from the secondary post-registration-stage checkpoint, which cannot serve as C's primary input.
+`…-diagnostics.tar.zst` contains `diagnostics/all-self`, `diagnostics/matrix-heavy-A` and `diagnostics/matrix-heavy-B`. Each has `checkpoint.ssz`, a distinct `registration_stage_checkpoint` manifest, config/presets and evidence. Check identity with:
+
+```sh
+python3 tools/verify_checkpoint.py extracted/diagnostics/matrix-heavy-A
+```
+
+These are **secondary stage-output checkpoints, not primary inputs or C fixtures**. The primary verifier rejects them. Complete full/remainder output hashes and roots were verified. Checkpoint serialization can change cache warmth, ownership and deferred tree work; it is not evidence of a precise timing delta. The catalog/repository also contains diagnostic metadata for the other inputs, reproducible with `suite.py verify`.
+
+## Limits
+
+Source state is finalized mainnet; later fork scheduling, skipped slots, registrations and selected preconsolidations are synthetic. No payload-by-payload preregistration history or alternative Heze lifecycle is claimed. Large reference runs use helper memoization/indexing checked against literal small cases, not an independently implemented production client. Preserve these caveats when sharing results. Full details are in the [release notes](RELEASE-v0.3.1.md) and [recipe](../tools/pre_epoch/README.md).

@@ -2,14 +2,18 @@
 """Package already verified artifacts; verify every decompressed archive member."""
 import argparse
 import hashlib
+import importlib.metadata
 import json
 from pathlib import Path
+import platform
 import shutil
 import subprocess
 import tarfile
 from run_suite import SCENARIOS
 
 BENCHMARK = "pq-orbit-pr5989-b9bcbcc-pre-epoch"
+GENERATOR_REVISION = "600aa01953c3c3b94caa7a50d0398fd1276ccfd0"
+DIAGNOSTIC_CASES = ("all-self", "matrix-heavy-A", "matrix-heavy-B")
 
 
 def digest(file):
@@ -19,6 +23,71 @@ def digest(file):
 
 def write_json(file, value):
     file.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
+
+
+def read_json(file):
+    return json.loads(file.read_text())
+
+
+def verify_evidence(folder, diagnostic_folder):
+    manifest = read_json(folder / "manifest.json")
+    evidence = read_json(folder / "reference-verification.json")
+    diagnostic = read_json(diagnostic_folder / "manifest.json")
+    assert manifest["pre_state_root"] == evidence["input_root"] == diagnostic["source_input_root"]
+    assert manifest["expected_pre_upgrade_root"] == evidence["pre_upgrade_root"] == diagnostic["pre_upgrade_root"]
+    assert manifest["expected_post_root"] == evidence["post_root"] == diagnostic["expected_post_root"]
+    assert manifest["pre_state_sha256"] == diagnostic["source_fixture_sha256"] == digest(folder / "state.ssz")
+    assert evidence["checkpoint_root"] == diagnostic["checkpoint_root"]
+    assert evidence["full_post_ssz_sha256"] == evidence["remainder_post_ssz_sha256"] == diagnostic["expected_post_ssz_sha256"]
+    assert evidence == read_json(diagnostic_folder / "reference-verification.json")
+    assert read_json(folder / "input-audit.json")["source_queues_unchanged"]
+    if folder.name in DIAGNOSTIC_CASES:
+        assert diagnostic["checkpoint_sha256"] == digest(diagnostic_folder / "checkpoint.ssz")
+        assert diagnostic["checkpoint_bytes"] == (diagnostic_folder / "checkpoint.ssz").stat().st_size
+    if folder.name.startswith("matrix-"):
+        audit = read_json(folder / "matrix-recipe-audit.json")
+        assert audit["selected_sources"] == manifest["experiment"]["parameters"]["selected_transfers"]
+        assert audit["preserved_registry_and_indices"] and audit["no_remaining_B_fork_transfers"]
+    c_path = folder / "manifest-key-only.json"
+    is_b = manifest.get("experiment", {}).get("arm") == "B"
+    assert is_b == c_path.is_file()
+    if is_b:
+        c = read_json(c_path)
+        c_evidence = read_json(folder / "reference-key-only-verification.json")
+        assert c["experiment"]["arm"] == "C"
+        for key in ("pre_state_sha256", "pre_state_root", "expected_pre_upgrade_root", "pq_epoch", "provenance"):
+            assert c[key] == manifest[key], key
+        assert c["expected_post_root"] == c_evidence["post_root"]
+        assert c["pre_state_root"] == c_evidence["input_root"]
+        assert c["expected_pre_upgrade_root"] == c_evidence["pre_upgrade_root"]
+        assert c_evidence["variant_source_sha256"] == evidence["helper_source_sha256"]["key_only.py"]
+        assert c_evidence["projection"]["registration_count"] == c_evidence["projection"]["distinct_pq_keys"]
+        assert manifest["output_counts"]["remaining_valid_fork_consolidations"] == 0
+    return manifest
+
+
+def stamp_manifest(value, release, revision, config, fixtures):
+    value.update(
+        fixture_release=release,
+        generator_implementation_revision=GENERATOR_REVISION,
+        reference_implementation_revision=GENERATOR_REVISION,
+        reproduction_tool_revision=revision,
+        configuration_sha256=config,
+    )
+    experiment = value.get("experiment", {})
+    if experiment.get("kind") == "abc_transition_comparison":
+        group = experiment["group_id"]
+        control_name = "all-self" if group == "ordinary-self-v1" else "matrix-" + group.split("-")[0] + "-A"
+        if "recipe" in experiment:
+            # The pinned generator writes a stale default in this redundant metadata
+            # field. Its actual transformation uses the authoritatively recorded group size.
+            experiment["recipe"]["parameters"]["original_group_size"] = experiment["parameters"]["group_size"]
+        experiment.update(
+            variant_definition_revision=GENERATOR_REVISION,
+            recipe_code_revision=GENERATOR_REVISION,
+            control_fixture_sha256=fixtures[control_name]["pre_state_sha256"],
+            matched_input_sha256=value["pre_state_sha256"] if experiment["arm"] in ("B", "C") else None,
+        )
 
 
 def archive(output, members):
@@ -62,27 +131,34 @@ def main():
     args = parser.parse_args()
     out = args.work / "release"; out.mkdir(exist_ok=True)
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=args.repo, text=True).strip()
+    core = ["suite.py", "key_only.py", "epoch_reference.py", "indexed_pq.py", "small_cases.py", "reference_sources/key-only-fork.md"]
+    subprocess.run(["git", "diff", "--exit-code", GENERATOR_REVISION, "--", *["tools/pre_epoch/" + name for name in core]], cwd=args.repo, check=True)
+    from epoch_reference import f, g, h, p
+    environment = dict(
+        python_version=platform.python_version(),
+        packages={d.metadata["Name"]: d.version for d in importlib.metadata.distributions()},
+        generated_module_sha256={
+            name + "/mainnet.py": digest(Path(module.__file__))
+            for name, module in (("fulu", f), ("gloas", g), ("heze", h), ("pq", p))
+        },
+    )
+    write_json(args.work / "staging/reference-environment.json", environment)
     metadata = args.repo / "benchmarks" / BENCHMARK
-    catalog = dict(fixture_release=args.release, measurement_protocol="v0.3.0", interface_version=3, benchmark_id=BENCHMARK, tooling_revision=revision, fixtures=[], archives=[], matrix_groups=[])
+    catalog = dict(reference_environment=environment, generator_implementation_revision=GENERATOR_REVISION, fixture_release=args.release, measurement_protocol="v0.3.0", interface_version=3, benchmark_id=BENCHMARK, tooling_revision=revision, fixtures=[], archives=[], matrix_groups=[])
+    catalog["count_semantics"] = {"output_counts.remaining_valid_fork_consolidations": "Valid transfers pending at upgrade entry, before application of the registration stage."}
     license_file = args.repo / "licenses/consensus-specs-CC0.txt"
+    fixtures = {
+        name: verify_evidence(args.work / "fixtures" / name, args.work / "diagnostics" / name)
+        for name in SCENARIOS
+    }
     for name in SCENARIOS:
         folder = args.work / "fixtures" / name
-        m = json.loads((folder / "manifest.json").read_text())
-        evidence = json.loads((folder / "reference-verification.json").read_text())
-        assert m["expected_post_root"] == evidence["post_root"]
-        assert m["expected_pre_upgrade_root"] == evidence["pre_upgrade_root"]
-        assert digest(folder / "state.ssz") == m["pre_state_sha256"]
         config = {str(f.relative_to(folder)): digest(f) for f in [folder / "config.yaml", folder / "config.json", *sorted((folder / "presets").glob("*.yaml"))]}
         for filename in ("manifest.json", "manifest-key-only.json"):
             path = folder / filename
             if path.exists():
-                value = json.loads(path.read_text())
-                value.update(fixture_release=args.release, reproduction_tool_revision=revision, configuration_sha256=config)
-                if value.get("experiment", {}).get("kind") == "abc_transition_comparison":
-                    group = value["experiment"]["group_id"]
-                    control_name = "all-self" if group == "ordinary-self-v1" else "matrix-" + group.split("-")[0] + "-A"
-                    control_hash = json.loads((args.work / "fixtures" / control_name / "manifest.json").read_text())["pre_state_sha256"]
-                    value["experiment"].update(variant_definition_revision=revision, recipe_code_revision=revision, control_fixture_sha256=control_hash, matched_input_sha256=value["pre_state_sha256"] if value["experiment"]["arm"] in ("B", "C") else None)
+                value = read_json(path)
+                stamp_manifest(value, args.release, revision, config, fixtures)
                 write_json(path, value)
         shutil.copyfile(license_file, folder / "CONSENSUS-SPECS-LICENSE.txt")
         m = json.loads((folder / "manifest.json").read_text())
@@ -114,10 +190,10 @@ def main():
         public = metadata / "diagnostics" / name; public.mkdir(parents=True, exist_ok=True)
         for f in folder.glob("*.json"):
             shutil.copyfile(f, public / f.name)
-        if name in ("all-self", "matrix-heavy-A", "matrix-heavy-B"):
+        if name in DIAGNOSTIC_CASES:
             shutil.copyfile(license_file, folder / "CONSENSUS-SPECS-LICENSE.txt")
             diagnostics += files(folder, "diagnostics/" + name, exclude=("pre-upgrade.ssz",))
-    catalog["serialized_diagnostic_checkpoints"] = ["all-self", "matrix-heavy-A", "matrix-heavy-B"]
+    catalog["serialized_diagnostic_checkpoints"] = list(DIAGNOSTIC_CASES)
     catalog["archives"].append(archive(out / f"{BENCHMARK}-diagnostics.tar.zst", diagnostics))
     staging = args.work / "staging"
     inputs = files(staging, "generation-inputs")

@@ -33,6 +33,8 @@ $PY tools/pre_epoch/suite.py verify --fixture local-results/matrix-heavy-B \
 
 The verifier independently decodes the generated input, checks its SSZ root, executes pinned Heze epoch processing, increments the slot once, then runs the complete full upgrade. B inputs additionally get a complete C oracle from the identical post-epoch state. It separately derives a registration-stage checkpoint and validates full/remainder output equality by both root and SHA-256 of complete encoded SSZ. No client implementation's output is used as an oracle.
 
+The release catalog records separate generator/reference and packaging revisions. At packaging, the nested `experiment.recipe.parameters.original_group_size` is set from the actual matrix `experiment.parameters.group_size` used by the pinned generator (8 for moderate, 256 for heavy). This corrects a redundant metadata field while preserving the SSZ bytes and roots.
+
 ## Exact C variant
 
 C uses the same pinned Heze envelope and the common Orbit upgrade body. The adapter requires all registration records to be unique self registrations, projects away only `target_index` and `sweep_threshold`, applies the baseline reserved-key filter, and executes the entire common upgrade with the call to `process_validator_pq_registrations` removed. It retains common validator/key migration (including the existing unregistered-validator rule), deposit/builder migration, Orbit selection, proposer initialization and configuration. It does not run full PQ-Gasper or invent a rule for consolidation sources. Consolidation-bearing A inputs are rejected by C.

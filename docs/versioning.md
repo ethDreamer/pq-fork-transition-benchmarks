@@ -39,3 +39,5 @@ A later client-adapter revision can target an existing immutable fixture release
 A contract-only prerelease may publish a new boundary and result format before fixture generation or client implementation. It must be labeled prerelease and explicitly state that fixtures/images are unavailable. Do not imply old artifacts support it, invent checksums/roots, or overwrite released assets. A subsequent fixture-bearing release must independently verify the new inputs and intermediate/final roots. Pin the contract commit separately from later fixture and adapter releases.
 
 Protocol v0.3.0 changes category 2 to full epoch/pre-upgrade work and uses container interface v3 with manifest format v2. It is incompatible with the after-epoch meaning of v0.2; retain historical documents and schema versions.
+
+Fixture release v0.3.1 implements the pre-epoch protocol without changing its v0.3.0 timing contract. It adds pinned full/key-only reference variants, matched B/C input identities and distinct variant output oracles. These identities are separate from client adapter/image versions. Existing v0.1.0 archives, v0.2.0 images and the v0.3.0 contract tag remain unchanged.

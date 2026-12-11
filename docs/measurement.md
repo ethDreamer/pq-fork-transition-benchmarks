@@ -1,6 +1,6 @@
 # Measurement protocol v0.3.0: start before epoch processing
 
-**Contract-only prerelease. New pre-epoch fixtures and compatible client images are not yet published.** Existing v0.1.0 fixtures and Lighthouse v0.2.0 images use the [previous after-epoch procedure](measurement-v0.2.md) and must not be relabeled or run under this boundary.
+**Pre-epoch fixtures and A/B/C reference variants are supplied in [v0.3.1](RELEASE-v0.3.1.md); compatible client images are not yet published.** Existing v0.1.0 fixtures and Lighthouse v0.2.0 images use the [previous after-epoch procedure](measurement-v0.2.md) and must not be relabeled or run under this boundary.
 
 ## Three measurement categories
 
@@ -78,4 +78,4 @@ The primary experiment is the [A/B/C matrix](consolidation-experiments.md#primar
 
 Actual transfer costs in A still require phase instrumentation where feasible: the no-transfer B/C difference does not measure them. The checkpoint-based registration-stage diagnostic remains optional secondary evidence, not the primary implementation baseline. Preconsolidation sensitivity supplies controlled workloads and can also be run full-only; it must not be confused with pure code overhead.
 
-All work remains scoped to the transition epoch and upgrade, with category-1 preparation separately reported. Earlier request handling and historical consolidation execution are not benchmarked. Variant definitions, compatible fixtures and output oracles must be pinned before publishing results; this contract update does not generate them.
+All work remains scoped to the transition epoch and upgrade, with category-1 preparation separately reported. Earlier request handling and historical consolidation execution are outside that timing scope. Use the pinned variant definitions, fixture identities and output oracles from the [fixture release](fixtures.md) when publishing results.
