@@ -2,6 +2,17 @@ name: Publish Lighthouse benchmark image
 
 on:
   workflow_dispatch:
+    inputs:
+      merge_only:
+        description: Combine image digests already validated by successful native build jobs
+        type: boolean
+        default: false
+      amd64_digest:
+        description: Previously validated AMD64 digest, required for merge-only
+        type: string
+      arm64_digest:
+        description: Previously validated ARM64 digest, required for merge-only
+        type: string
 
 concurrency:
   group: publish-lighthouse-v0.1.0
@@ -17,6 +28,7 @@ env:
 
 jobs:
   build-test-push:
+    if: ${{ !inputs.merge_only }}
     permissions:
       contents: read
       packages: write
@@ -163,6 +175,7 @@ jobs:
 
   publish-index:
     needs: build-test-push
+    if: ${{ !cancelled() && (needs.build-test-push.result == 'success' || (inputs.merge_only && needs.build-test-push.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -177,6 +190,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Refuse to replace existing index tags and publish
+        env:
+          MERGE_ONLY: ${{ inputs.merge_only }}
+          AMD64_DIGEST: ${{ inputs.amd64_digest }}
+          ARM64_DIGEST: ${{ inputs.arm64_digest }}
         shell: bash
         run: |
           set -euo pipefail
@@ -190,11 +207,19 @@ jobs:
               exit 1
             fi
           done
+          amd64="$IMAGE:sha-$ADAPTER_REVISION-amd64"
+          arm64="$IMAGE:sha-$ADAPTER_REVISION-arm64"
+          if [ "$MERGE_ONLY" = true ]; then
+            [[ "$AMD64_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+            [[ "$ARM64_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+            amd64="$IMAGE@$AMD64_DIGEST"
+            arm64="$IMAGE@$ARM64_DIGEST"
+          fi
+          # --load/docker push yields Docker v2 manifests. Their image labels retain
+          # provenance; adding OCI index annotations to this manifest list is invalid.
           docker buildx imagetools create \
-            --annotation "index:org.opencontainers.image.source=https://github.com/ethDreamer/pq-fork-transition-benchmarks" \
-            --annotation "index:io.ethdreamer.pq-benchmark.adapter-revision=$ADAPTER_REVISION" \
             --tag "$IMAGE:$VERSION" --tag "$IMAGE:sha-$ADAPTER_REVISION" \
-            "$IMAGE:sha-$ADAPTER_REVISION-amd64" "$IMAGE:sha-$ADAPTER_REVISION-arm64"
+            "$amd64" "$arm64"
           docker buildx imagetools inspect "$IMAGE:$VERSION" | tee published-index.txt
           docker buildx imagetools inspect --raw "$IMAGE:$VERSION" > published-index.json
           python3 - <<'PY'
