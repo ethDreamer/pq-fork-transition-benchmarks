@@ -1,0 +1,73 @@
+{
+  "example_only": true,
+  "notes": "Synthetic C-arm illustration only. All roots, checksums, timing values and variant revisions are placeholders; no actual baseline implementation or fixture is claimed.",
+  "interface_version": 3,
+  "measurement_protocol": "v0.3.0",
+  "benchmark_id": "pq-orbit-pr5989-b9bcbcc-pre-epoch",
+  "manifest": {
+    "format_version": 2,
+    "benchmark_id": "pq-orbit-pr5989-b9bcbcc-pre-epoch",
+    "spec_sha": "b9bcbcc1829e2e674492847542f7e61049f62678",
+    "pre_state_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pre_state_bytes": 1,
+    "pre_state_root": "0x1111111111111111111111111111111111111111111111111111111111111111",
+    "expected_pre_upgrade_root": "0x2222222222222222222222222222222222222222222222222222222222222222",
+    "expected_post_root": "0x3333333333333333333333333333333333333333333333333333333333333333",
+    "boundary": "After final-slot process_slot, immediately before final Heze process_epoch",
+    "boundary_id": "before_heze_epoch_processing",
+    "process_slot_completed": true,
+    "state_slot": 319,
+    "pq_epoch": 10,
+    "slots_per_epoch": 32
+  },
+  "cache_policy": "client-defined-prepared",
+  "build": {
+    "implementation_revision": "illustrative-example"
+  },
+  "preprocessing": {
+    "status": "measured",
+    "duration_ms": 1200,
+    "scope": "once per process, reused subject to documented restoration",
+    "notes": "Illustrative key/index preparation from inputs available before final Heze block."
+  },
+  "validation": {
+    "pre_upgrade_root": "0x2222222222222222222222222222222222222222222222222222222222222222",
+    "scope": "Illustrative separate correctness execution; expected roots here are not real fixture evidence."
+  },
+  "results": [
+    {
+      "iteration": 0,
+      "run_kind": "first-in-process",
+      "pre_upgrade": {
+        "status": "measured",
+        "duration_ms": 800,
+        "scope": "pre_epoch_snapshot_to_upgrade",
+        "notes": "Illustrative full epoch processing, slot increment and cache maintenance, with no baseline subtraction."
+      },
+      "upgrade_ms": 2500,
+      "post_root": "0x3333333333333333333333333333333333333333333333333333333333333333",
+      "pair_id": "illustrative-sequential-pair-0"
+    }
+  ],
+  "experiment": {
+    "kind": "abc_transition_comparison",
+    "group_id": "illustrative-group",
+    "arm": "C",
+    "implementation_variant": "key_only",
+    "variant_definition_revision": "illustrative-baseline-adapter-revision",
+    "common_code_revision": "illustrative-shared-orbit-revision",
+    "baseline_reference_sha": "ba67f6b06e2bfd082f0b70688c47b55c01b75a63",
+    "matched_input_id": "illustrative-shared-B-C-logical-input",
+    "input_projection": {
+      "kind": "identity",
+      "notes": "Illustrative byte-identical B/C input with valid unique ordinary key registrations."
+    },
+    "recipe_revision": "illustrative-preconsolidation-recipe",
+    "parameters": {},
+    "counts": {},
+    "controlled_inputs": {},
+    "changed_inputs": {},
+    "expected_output_variant": "key_only",
+    "notes": "Verify against C-specific expected roots; B may have a different final root."
+  }
+}

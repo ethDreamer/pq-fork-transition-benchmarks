@@ -66,9 +66,16 @@ Compare clients on identical inputs, hardware and reporting scopes. Explain whic
 
 ## Consolidation comparisons
 
-Use two separate experiments defined in [registration-stage diagnostics and preconsolidation sensitivity](consolidation-experiments.md):
+The primary experiment is the [A/B/C matrix](consolidation-experiments.md#primary-abc-comparison-matrix), comparing complete upgrades:
 
-1. **Diagnostic baseline:** derive the exact state after `process_validator_pq_registrations` from the full upgrade's input, then time the common remainder from that checkpoint. The removed stage includes **consolidations, sweep thresholds, credential conversion and effective-balance updates**. Full and remainder paths must reach the same independently verified output. Report direct in-situ stage timing where feasible and disclose checkpoint/cache effects; the difference is not a claim about a production alternative Heze implementation.
-2. **Preconsolidation sensitivity:** run the complete epoch-plus-upgrade on a separately specified synthetic family of inputs with varying already-completed consolidation. Verify each input/output independently and report changed populations and workload counts. Do not use these state differences to estimate pure stage overhead.
+| Arm | Implementation | Input |
+| --- | --- | --- |
+| A | Full consolidation/threshold machinery | Selected consolidations pending |
+| B | Same full implementation | Selected consolidations already applied; valid key-only registrations and no remaining fork transfers in the control |
+| C | Complete key-only baseline | Same logical input as B |
 
-Both concern the transition epoch and upgrade, not earlier request handling or the consolidation lifecycle. These are optional diagnostics alongside the primary three-category result. No fixture or runner implementing these experiments is supplied by the contract. Record the documentation commit as these definitions extend the v0.3.0 prerelease without changing its primary timing boundary.
+**B/C isolates implementation differences on a fixed workload. A/B measures the effect of earlier consolidation with the implementation fixed. A/C combines both.** B/C output roots may differ; independently verify each variant. Do not supply C with the output of B's registration stage or require output equality. Match common epoch rules, configuration, preparation and incoming state; document any representation projection.
+
+Actual transfer costs in A still require phase instrumentation where feasible: the no-transfer B/C difference does not measure them. The checkpoint-based registration-stage diagnostic remains optional secondary evidence, not the primary implementation baseline. Preconsolidation sensitivity supplies controlled workloads and can also be run full-only; it must not be confused with pure code overhead.
+
+All work remains scoped to the transition epoch and upgrade, with category-1 preparation separately reported. Earlier request handling and historical consolidation execution are not benchmarked. Variant definitions, compatible fixtures and output oracles must be pinned before publishing results; this contract update does not generate them.

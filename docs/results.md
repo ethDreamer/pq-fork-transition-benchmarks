@@ -38,10 +38,20 @@ Preserve setup/decode, output-root, validation, post-upgrade-cache and cleanup t
 
 Preserve raw observations and report sample count, median and range. Keep scenarios and selection seeds separate. Do not interpret the full category-2 interval as additional overhead relative to ordinary Ethereum epoch processing: it deliberately includes that processing.
 
-## Consolidation-specific results
+## A/B/C implementation comparison
 
-Keep the [registration-stage diagnostic and preconsolidation sensitivity](consolidation-experiments.md) in separate result sets.
+Use the [matrix contract](consolidation-experiments.md#primary-abc-comparison-matrix). All arms report the standard three-category timings for a complete epoch-plus-upgrade, with independently verified arm-specific output roots. C is a complete key-only variant, not a remainder-only checkpoint run.
 
-For the diagnostic, use [registration-stage-diagnostic-v1.schema.json](../schemas/registration-stage-diagnostic-v1.schema.json) and preserve fixture/proposal identity, checkpoint derivation and verification, exact implementation/build policy, environment, setup/cache effects and paired full/remainder timings. The full `process_validator_pq_registrations` stage includes sweep-threshold and credential changes as well as consolidation. A checkpoint-derived `remainder_ms` must not replace the primary `upgrade_ms` or be called a complete transition. Report unavailable direct stage timing as null. Both final paths must match the same expected root; verify checkpoint and full post-state equality in correctness tests.
+Include `experiment.kind: abc_transition_comparison`, group ID, arm, implementation variant, exact variant/common-code revisions and output-oracle identity. B/C share a `matched_input_id`; record input checksums and equality/projection evidence when representations differ. Record recipe revision, preconsolidation parameters and counts, controlled/changed inputs, cache policy, hardware and execution order. Per-run pair IDs may associate sequential observations across arm files.
 
-For sensitivity, use the normal v3 result and attach `experiment.kind: preconsolidation_sensitivity`, family/point/control IDs, exact generation recipe, parameters, counts, controlled/changed inputs and provenance. Every point runs the full transition and has independently verified input, intermediate and final roots. Earlier consolidation is fixture setup, not timed consolidation outside the transition epoch. Neither experiment is a benchmark of an implemented alternative Heze fork.
+Compare B/C category-3 times for upgrade code differences; compare A/B for workload effects and A/C for the combined result. Also present each arm's category-2 and category-2-plus-3 measurements without subtracting ordinary epoch work. B/C category-2 runs use matched inputs and epoch rules. Preserve raw observations and signed deltas; do not infer active-transfer cost from the no-transfer B/C control. Report direct stage measurements from A separately where available.
+
+Final roots do not need to match between A/B/C. Each must match its own expected result. This differs from the optional checkpoint diagnostic, whose full/remainder outputs must match. A [synthetic C metadata example](examples/abc-comparison-result.json) demonstrates the v3 envelope; its values and roots are placeholders, not observed results or a specified production alternative.
+
+## Supporting diagnostics and sensitivity
+
+Keep the [registration-stage diagnostic and standalone preconsolidation sensitivity](consolidation-experiments.md) distinct from the primary A/B/C comparison.
+
+The diagnostic uses [registration-stage-diagnostic-v1.schema.json](../schemas/registration-stage-diagnostic-v1.schema.json). Preserve fixture/proposal identity, checkpoint verification, build/cache policy, setup effects and paired full/remainder timings. Its checkpoint-derived `remainder_ms` must not replace C's complete `upgrade_ms`. Both diagnostic final paths, unlike B/C, must match the same expected output. Report unavailable direct stage timing as null.
+
+Standalone sensitivity uses the normal v3 result with `experiment.kind: preconsolidation_sensitivity`, family/point/control IDs, recipe, parameters, counts and provenance. Earlier modeled consolidation is fixture setup, not timed work outside the transition epoch. Neither sensitivity nor the matrix claims that operator behavior or a complete alternative Heze deployment has been reproduced.

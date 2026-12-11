@@ -1,10 +1,60 @@
-# Registration-stage diagnostic and preconsolidation sensitivity
+# A/B/C implementation comparison and supporting experiments
 
-These are two separate, optional experiments alongside the primary v0.3.0 transition benchmark. They were specified after the v0.3.0 tag; pin the documentation commit as well as the protocol, fixture and implementation versions. This document defines the experiments, not generated fixtures or a completed client implementation.
+The primary comparison below runs two complete upgrade implementations. The checkpoint-based stage diagnostic is secondary and must not replace it. These extensions were specified after the v0.3.0 tag; pin the documentation commit as well as the protocol, fixture and implementation versions. This document defines the experiments, not generated fixtures or completed client implementations.
 
-Both concern the final Heze transition epoch and PQ upgrade. They do not benchmark earlier preregistration/request processing, historical consolidation execution, or ongoing consolidation after the transition. Preparation for the transition remains reported as category 1.
+All comparisons concern the final Heze transition epoch and PQ upgrade. They do not benchmark earlier preregistration/request processing, historical consolidation execution, or ongoing consolidation after the transition. Preparation for the transition remains reported as category 1.
 
-## 1. Diagnostic baseline: remove the registration-processing stage
+## Primary A/B/C comparison matrix
+
+For each controlled workload group, run:
+
+| Arm | Complete upgrade implementation | Incoming pre-epoch state |
+| --- | --- | --- |
+| **A** | Full PQ-Orbit consolidation/threshold implementation | Selected consolidations remain pending for the fork. |
+| **B** | The same full implementation as A | Selected consolidations have already been applied by the declared fixture recipe; no fork-time consolidation requests remain in this B/C control. Valid ordinary self-registrations remain. |
+| **C** | Key-only baseline, without fork-time consolidation/threshold machinery | **The same logical pre-epoch input as B**, with equivalent operational-cache and preparation conditions. |
+
+All three execute the complete final Heze epoch transition and then their complete upgrade from the normal pre-epoch boundary. C is not the common remainder restored from a post-registration-processing checkpoint. Each reports all three categories. Keep ordinary epoch processing included in category 2.
+
+### What the differences mean
+
+- **B versus C:** isolates implementation differences on a fixed incoming workload. Use category-3 timings to compare upgrade code. Category-2 timings provide a control because B/C use the same logical state, Heze epoch rules and configuration; do not attribute unexplained epoch variability to upgrade code.
+- **A versus B:** measures the effect of doing the selected consolidations before the transition, with the full implementation held fixed. This includes changes to registration work, balances, candidate sets and downstream selection. It is not a direct measurement of the consolidation loop.
+- **A versus C:** measures the combined implementation-and-input difference between the two approaches for this declared workload. It is not pure code overhead or a forecast of actual earlier operator behavior.
+
+Use matched raw observations, documented execution order, hardware/build settings, allocation/ownership policy and preparation assumptions. Alternate arms sequentially where practical; do not run them concurrently. Preserve signed paired differences and their scope. Category-2-plus-3 sums compare the measured pre-epoch-to-upgrade-return interval, not full slot latency.
+
+B/C has no pending transfers, so it measures the extra machinery under that condition, including any threshold/credential processing still performed by B. To understand the direct cost of executing transfers in A, instrument A's registration-processing work where feasible. Do not interpret B-C as the cost of applying A's transfers.
+
+### Complete baseline implementation and registration compatibility
+
+Use the existing key-only registration/migration semantics as the baseline reference: [PQ spec ba67f6b06e2bfd082f0b70688c47b55c01b75a63](https://github.com/ethereum/consensus-specs/blob/ba67f6b06e2bfd082f0b70688c47b55c01b75a63/specs/_features/pq/fork.md). Its Heze registration contains `validator_index` and `pq_data`, with uniqueness checks, and the upgrade proceeds directly to validator conversion. The baseline omits the full `process_validator_pq_registrations` functionality: consolidation resolution/transfers/exits, target balance updates, sweep-threshold application, credential conversion and effective-balance capping from that stage.
+
+Preserve common PQ-Orbit validator/key migration, builder/deposit conversion, attesting-set/proposer initialization and configuration. Do not substitute the entire PQ-Gasper fork, which changes unrelated behavior. A release must pin the executable baseline definition/adapter and reference implementation, including any shared helper or representation adjustments; a branch name or an unexplained deletion is not sufficient. This contract defines the comparison scope, not a complete alternative Heze deployment.
+
+B and C require valid key-only registrations with distinct PQ keys. Extra target/threshold fields in a shared envelope may be ignored by C only when that projection is valid. Potuz-style A-to-target entries contain the target's PQ data: stripping their fields and treating them as independent registrations can create duplicate keys and is not a valid C input. Do not silently reinterpret consolidation-only sources as independently registered, or invent a new source-exit rule and call it the key-only proposal. A may therefore be a valid full-only workload.
+
+### Matched inputs and independent outputs
+
+Use the same SSZ bytes for B/C where a documented input adapter permits it. Otherwise provide lossless schema-specific encodings of the same logical Heze state, with independently verified projection/equality evidence. The common logical balances, effective balances, credentials, validator statuses, keys, registrations, queues and selection inputs must match before epoch processing and at upgrade entry; only unsupported extra fields may be projected away. Record both byte identities and the exact projection. Keep conversion/reconstruction setup explicit and exclude any actual transition work from that setup.
+
+Use variant-specific expected outputs and independent reference verification. B and C need not have identical final roots or states: B still applies its additional processing. Never force output equality by pre-applying B's stage to C's input. Each arm must verify its own input, post-epoch/pre-upgrade and final roots. If the same `state.ssz` is shared, publish variant-specific manifests/expected-root metadata rather than overwriting an immutable fixture's expected root. Record a shared input identity separately from each output oracle.
+
+For the simplest no-consolidation control, A is unnecessary: run B/C on the same ordinary self-registration workload without adding synthetic preconsolidation. For additional groups, vary preconsolidation amount/fan-in according to the sensitivity recipe below while keeping the B/C input matched within every group. A retains the selected transfers that the corresponding B/C recipe has already applied. Partial-preconsolidation workloads with pending fork transfers may be run as full-only sensitivity points, but are not eligible for C without a separately specified valid mapping.
+
+### Reporting the matrix
+
+Use standard v3 timing results for every arm and add an `experiment` object with:
+
+- `kind: abc_transition_comparison`, `group_id`, and `arm: A`, `B`, or `C`.
+- `implementation_variant: full` or `key_only`, exact common-code and variant-definition revisions, and the baseline reference pin for C.
+- `matched_input_id` shared by B/C, their input checksums and any projection/equality evidence.
+- Source/control identities, preconsolidation recipe revision, parameters, changed fields and workload counts.
+- Links/identities for each arm's independent expected-root evidence, and execution-order/pairing metadata for raw runs.
+
+The existing v3 schema permits this metadata as additional fields; no primary timer is renamed. Keep every arm's actual expected-root manifest and verified observations. Do not advertise a fully pinned A/B/C fixture release until both variant definitions and all required input mappings/oracles are supplied.
+
+## Secondary diagnostic: isolate the registration-processing stage
 
 The question is: **how much work does the full `process_validator_pq_registrations` stage contribute, compared with the remainder of this same upgrade?** This includes consolidation, sweep thresholds, credential conversion and effective-balance changes. It is not a comparison against an implemented alternative Heze fork.
 
@@ -67,9 +117,9 @@ The diagnostic report records:
 
 Null stage timing means unavailable, not zero. Pair IDs associate the two measured paths; they do not imply running them concurrently. Keep paired raw observations rather than subtracting unrelated medians. An [illustrative report](examples/registration-stage-diagnostic.json) demonstrates the envelope with synthetic values only.
 
-## 2. Separate experiment: preconsolidation sensitivity
+## Preconsolidation sensitivity and matrix input construction
 
-The question is: **how does the workload entering the transition affect its runtime if some consolidation has already occurred?** Run the complete, unmodified pinned epoch-plus-upgrade algorithm for every point. Do not use the diagnostic remainder-only entry point for this experiment.
+The question is: **how does the workload entering the transition affect its runtime if some consolidation has already occurred?** Standalone full-only sensitivity points run the complete pinned epoch-plus-upgrade algorithm. For the primary matrix, use the recipe to construct A and the shared B/C input and run both complete variants as specified above. Do not use the diagnostic remainder-only entry point for either experiment.
 
 Construct a versioned family of pre-epoch fixtures with a declared synthetic preconsolidation recipe and a zero-additional-preconsolidation control. Vary stated parameters such as the fraction of selected sources already consolidated and the source-to-target fan-in. Record how many valid fork-time consolidations remain, rather than assuming that a percentage determines the full workload.
 
@@ -100,4 +150,4 @@ Each new fixture needs its own checksum and independently verified input, post-e
 
 The v3 schema permits this client-independent experiment metadata as additional fields. Preserve the full primary timers and all provenance; do not place the already-performed consolidation execution time into category 1 or 2 as though it ran during this transition.
 
-Interpret sensitivity using phase counts as well as times. Historical registry scans and validator conversion remain even when fewer validators are active. Candidate sorting, proposer rejection sampling, registration processing and remaining fork-time transfers may change. These effects can make total runtime fall while some individual operations rise. A sensitivity delta is not direct registration-stage overhead and must be reported separately from experiment 1.
+Interpret sensitivity using phase counts as well as times. Historical registry scans and validator conversion remain even when fewer validators are active. Candidate sorting, proposer rejection sampling, registration processing and remaining fork-time transfers may change. These effects can make total runtime fall while some individual operations rise. A sensitivity delta is not direct registration-stage overhead and must be reported separately from the checkpoint-based stage diagnostic and from the B/C code comparison.

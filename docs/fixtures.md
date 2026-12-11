@@ -23,3 +23,9 @@ The old `tools/verify_fixture.py` handles format-v1 archives only. It must be ex
 The [registration-stage diagnostic](consolidation-experiments.md) derives its checkpoint from the actual post-epoch state using the pinned registration-processing stage. That checkpoint is a diagnostic intermediate, not a replacement `state.ssz` or a pre-epoch fixture. Reference verification must check its root and the shared final output; serialization/distribution is optional and any serialized artifact needs an identity checksum.
 
 Preconsolidation sensitivity needs separately versioned pre-epoch fixtures, a declared generation recipe and a zero-additional-preconsolidation control. Verify each point's input, intermediate and final roots, and retain per-point workload counts. Do not infer these inputs by relabeling existing archives or moving diagnostic checkpoints backwards through the epoch transition.
+
+## A/B/C fixture grouping
+
+Publish group metadata linking A (pending transfers/full implementation), B (preconsolidated/full implementation), and C (same logical input as B/key-only implementation). B/C must match logical input, common epoch rules, configuration and selection seeds. Byte-identical inputs are preferred; if schemas require projection, publish exact mapping and independent equality evidence, preserving unique valid key registrations. Keep historical validator indices and records.
+
+Each variant needs independently verified intermediate/final roots and an exact implementation/spec definition. B/C final roots need not match. Variant-specific manifests may share the same `state.ssz` checksum but specify different expected outputs; do not overwrite published manifests or substitute roots at runtime. Distinguish these full-transition fixtures from the secondary post-registration-stage checkpoint, which cannot serve as C's primary input.

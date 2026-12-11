@@ -41,3 +41,7 @@ Neither new fixtures nor conforming images are supplied by this contract-only pr
 ## Optional registration-stage diagnostic
 
 An adapter may implement `diagnose-registration-stage --fixture /fixtures --runs N --cache-policy POLICY --output /results/diagnostic.json` as specified in [the experiment contract](consolidation-experiments.md). It starts from a normal pre-epoch fixture, derives the post-registration-processing checkpoint, and writes a separate diagnostic report. Do not pass that checkpoint to primary `run`, report a remainder-only time as `upgrade_ms`, or claim this optional capability for existing images. Unsupported commands fail explicitly. Preconsolidation sensitivity uses ordinary `run` with separately identified, verified sensitivity fixtures.
+
+## Complete upgrade variants for A/B/C
+
+An adapter supporting the A/B/C comparison must explicitly advertise and select its full versus key-only upgrade variant through documented options or separate images. Both execute the complete epoch-plus-upgrade from the normal pre-epoch boundary and emit standard v3 timing results with matrix metadata. Never infer the variant silently from whether requests happen to be present, or implement C by routing to the remainder-only diagnostic. Check the selected variant against its pinned expected-root manifest. The optional diagnostic command remains separate.
