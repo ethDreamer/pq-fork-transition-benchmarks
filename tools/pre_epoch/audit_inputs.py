@@ -106,6 +106,37 @@ def audit_group(a_folder, b_folder):
         return dict(verification="Independent raw-SSZ field audit; donor removal, unique surviving keys, balances/statuses/credentials and unchanged fields checked across all validator indices", validator_count=n, selected_sources=len(edges), target_count=len(incoming), total_balance_A_gwei=total_a, total_balance_B_gwei=total_b, preserved_registry_and_indices=True, no_remaining_B_fork_transfers=True, changed_field_allowlist=sorted(changed))
 
 
+def audit_seed(control_folder, variant_folder, seed):
+    manifest = json.loads((variant_folder / "manifest.json").read_text())
+    provenance = manifest["provenance"]
+    assert provenance["seed_variant"] == seed
+    epoch = manifest["pq_epoch"]
+    with state_fields(control_folder / "state.ssz") as (control, cf), state_fields(variant_folder / "state.ssz") as (variant, vf):
+        allowed = {"randao_mixes", "state_roots", "block_roots", "latest_block_header"}
+        for name in cf:
+            if name not in allowed:
+                assert field_hash(control, cf[name]) == field_hash(variant, vf[name]), name
+        start, end = cf["randao_mixes"]
+        expected = bytearray(control[start:end])
+        vector_size = len(expected) // 32
+        mutations = []
+        for selected_epoch in (epoch, epoch + 1):
+            index = (selected_epoch - int(h.MIN_SEED_LOOKAHEAD) - 1) % vector_size
+            payload = b"pq-orbit-benchmark-seed-v1" + struct.pack("<QQ", seed, selected_epoch)
+            value = hashlib.sha256(payload).digest()
+            expected[index * 32:(index + 1) * 32] = value
+            mutations.append(dict(selected_epoch=selected_epoch, mix_index=index, value="0x" + value.hex()))
+        assert variant[slice(*vf["randao_mixes"])] == expected
+        assert provenance["randao_mutations"] == mutations
+    return dict(
+        control=control_folder.name,
+        seed_variant=seed,
+        changed_field_allowlist=sorted(allowed),
+        randao_mutations=mutations,
+        verification="Every serialized Heze field outside the declared RANDAO and derived history fields agrees with the unmodified low-participation control",
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work", type=Path, required=True)
@@ -137,6 +168,12 @@ def main():
         for folder in (a, b):
             (folder / "matrix-recipe-audit.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
         print("AUDIT PASS", group, report["selected_sources"], flush=True)
+    control = args.work / "fixtures" / "low-participation"
+    for seed in (1, 2):
+        variant = args.work / "fixtures" / f"low-participation-seed-{seed}"
+        report = audit_seed(control, variant, seed)
+        (variant / "seed-audit.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+        print("AUDIT PASS", variant.name, flush=True)
 
 if __name__ == "__main__":
     main()

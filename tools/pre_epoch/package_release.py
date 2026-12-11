@@ -48,6 +48,9 @@ def verify_evidence(folder, diagnostic_folder):
         audit = read_json(folder / "matrix-recipe-audit.json")
         assert audit["selected_sources"] == manifest["experiment"]["parameters"]["selected_transfers"]
         assert audit["preserved_registry_and_indices"] and audit["no_remaining_B_fork_transfers"]
+    if folder.name.startswith("low-participation-seed-"):
+        audit = read_json(folder / "seed-audit.json")
+        assert audit["randao_mutations"] == manifest["provenance"]["randao_mutations"]
     c_path = folder / "manifest-key-only.json"
     is_b = manifest.get("experiment", {}).get("arm") == "B"
     assert is_b == c_path.is_file()
@@ -86,8 +89,11 @@ def stamp_manifest(value, release, revision, config, fixtures):
             variant_definition_revision=GENERATOR_REVISION,
             recipe_code_revision=GENERATOR_REVISION,
             control_fixture_sha256=fixtures[control_name]["pre_state_sha256"],
-            matched_input_sha256=value["pre_state_sha256"] if experiment["arm"] in ("B", "C") else None,
         )
+        if experiment["arm"] in ("B", "C"):
+            experiment["matched_input_sha256"] = value["pre_state_sha256"]
+        else:
+            experiment.pop("matched_input_id", None)
 
 
 def archive(output, members):

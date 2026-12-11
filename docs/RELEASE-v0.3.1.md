@@ -26,6 +26,8 @@ Inputs are at slot 15849439, after `process_slot` and before final Heze `process
 
 The pinned Python spec verifies each input, the shared Heze intermediate and each variant's final output. Helper optimizations are checked against literal spec execution on complete small-state SSZ, including staging forks, epoch processing, both upgrade variants and the diagnostic split. For large diagnostics, complete full/remainder output SSZ hashes and state roots match. Archive contents are stream-decompressed and independently checked against source file sizes/hashes before upload; uploaded asset digests are checked separately.
 
+An independent field-level audit of the serialized SSZ checks queue preservation across all large inputs, the full registry and balance transformations in the moderate and heavy A/B pairs, and the exact RANDAO mutations in both selection-seed controls.
+
 These are Python-reference oracles, not a claim of independent agreement by multiple production clients. The release includes no client benchmark timings. Serialized checkpoints preserve logical state, not native cache warmth or deferred-work accounting.
 
 ## Synthetic-history limits
