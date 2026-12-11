@@ -4,6 +4,22 @@ Read the selected benchmark's definition first. Measurement protocol v0.2.0 perm
 
 The primary question is the additional fork-transition work, beyond ordinary epoch processing, that cannot be completed before the final Heze block. Prepared execution is the main comparison; unprepared and deliberately incomplete-cache runs are secondary experiments. Clients may choose the preprocessing, caching, indexing, and background work they expect to use in practice. Report that work separately from the work remaining at the fork. This specification does not prescribe cache contents, preparation algorithms, internal phases, or a particular state representation.
 
+## Three measurement categories
+
+Report these categories separately. They specify accounting boundaries, not client algorithms or mandatory internal phases.
+
+| Category | Scope | Reporting field |
+| --- | --- | --- |
+| **1. Preprocessing** | Work that can complete before the final Heze block, including advance cache construction and maintenance. State which existing operational caches are reused. | `preprocessing` |
+| **2. Additional pre-upgrade work** | Additional PQ work that must wait for the final Heze block or its resulting epoch processing and runs before `upgrade_to_pq()`. Exclude ordinary existing block/epoch processing. | `pre_upgrade` |
+| **3. Upgrade work** | All work executed in `upgrade_to_pq()` with the declared prepared input, including final checks, remaining cache misses, state changes and construction. | Per-run `upgrade_ms` |
+
+Category 1 is earlier preparation; categories 2 and 3 describe the additional work remaining after the final block becomes available. Category 2 includes additional work performed while processing that block or the final epoch, not only work after the block-processing function returns. Ordinary existing epoch processing is outside all fork-specific cost totals.
+
+Classify actual work by when it runs and what inputs it requires. If an implementation defers otherwise precomputable work until category 2 or 3, include that actual cost where it runs and identify it as deferred precomputable work, rather than calling it inherently dependent on the final block. Never remove real work from the timer just because another implementation could prepare it earlier.
+
+The existing fixtures directly measure category 3. Category 1 can be modeled from the fixture with an input-availability explanation. Category 2 needs separate instrumentation or an additional experiment because the fixture already includes completed epoch processing. Report it as unmeasured if necessary; the fixture boundary is not evidence that its cost is zero. Report the three categories even when a category is unmeasured or not applicable, following the [reporting format](results.md#three-category-reporting-format).
+
 ## 1. Verify the inputs
 
 Download a tagged release's fixture archive and verify its archive checksum. After extraction, verify the uncompressed `state.ssz` SHA-256 and size against `manifest.json`. Use that fixture's exact pinned Heze schema and the supplied configuration/presets; a client's default network configuration is not sufficient.
@@ -46,7 +62,7 @@ An unprepared run remains a useful optional baseline. Deliberately excluding kno
 
 An input decoded from SSZ is not a cold machine: decoding touches memory and the OS may cache the file. Record whether pre-state tree hashes are explicitly warmed. Do not call a decoded input a cold CPU or cold disk test.
 
-## 3. Time the work remaining at the fork
+## 3. Time category 3: the upgrade
 
 Start a monotonic wall-clock timer when the residual upgrade begins and stop when the complete post-state is returned. Report this as `upgrade_ms`. Include everything still necessary with the declared prepared state, including final validity checks, changed-input reconciliation, cache misses, and dependent work. Depending on the client's preparation, this may include:
 

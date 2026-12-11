@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/ethDreamer/pq-fork-transition-benchmarks/blob/main/schemas/runner-result-v2.schema.json",
-  "title": "PQ fork-transition container result, interface v2: client-defined preparation",
+  "title": "PQ fork-transition container result, interface v2: three-category accounting",
   "type": "object",
   "required": [
     "manifest",
@@ -104,7 +104,8 @@
           },
           "upgrade_ms": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "description": "Category 3: measured wall-clock milliseconds for work in upgrade_to_pq with the declared prepared input; excludes categories 1 and 2."
           },
           "post_root": {
             "$ref": "#/$defs/root"
@@ -136,11 +137,16 @@
           },
           "preprocessing": {
             "type": "object",
-            "description": "Client-defined preparation measurements, input assumptions, and reuse/accounting; no fixed internal breakdown.",
+            "description": "Category 1: preparation possible before the final Heze block. New reports use status, duration_ms, scope and notes with any client-defined breakdown. A row-level object overrides the top-level object.",
             "additionalProperties": true
           },
           "preprocessing_ms": {
             "$ref": "#/$defs/optional_duration"
+          },
+          "pre_upgrade": {
+            "type": "object",
+            "description": "Category 2: additional work after the final Heze block becomes available and before upgrade_to_pq, excluding ordinary existing processing. New reports use status, duration_ms, scope and notes with any client-defined breakdown. A row-level object overrides the top-level object.",
+            "additionalProperties": true
           }
         },
         "additionalProperties": true
@@ -148,7 +154,12 @@
     },
     "preprocessing": {
       "type": "object",
-      "description": "Client-defined preparation measurements, input assumptions, and reuse/accounting; no fixed internal breakdown.",
+      "description": "Category 1: preparation possible before the final Heze block. New reports use status, duration_ms, scope and notes with any client-defined breakdown. A row-level object overrides the top-level object.",
+      "additionalProperties": true
+    },
+    "pre_upgrade": {
+      "type": "object",
+      "description": "Category 2: additional work after the final Heze block becomes available and before upgrade_to_pq, excluding ordinary existing processing. New reports use status, duration_ms, scope and notes with any client-defined breakdown. A row-level object overrides the top-level object.",
       "additionalProperties": true
     }
   },

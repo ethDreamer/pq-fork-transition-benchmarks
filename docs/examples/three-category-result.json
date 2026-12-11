@@ -1,0 +1,58 @@
+{
+  "example_only": true,
+  "notes": "Illustrative synthetic timings, not observed results. Fixture identity and expected root are real; no execution is claimed.",
+  "manifest": {
+    "format_version": 1,
+    "spec_sha": "b9bcbcc1829e2e674492847542f7e61049f62678",
+    "lighthouse_sha": "b1a5f6cb5065a48bfeb9d1da918fa641877ef110",
+    "preset": "mainnet",
+    "scenario": "all-self",
+    "group_size": 256,
+    "source_state_root": "0xc02a47c9cd75b98d95e90616e163750750d889f17182b00a826d5c7089815ece",
+    "source_slot": 320,
+    "pre_state_root": "0xc02a47c9cd75b98d95e90616e163750750d889f17182b00a826d5c7089815ece",
+    "pre_state_sha256": "437327d5fa86194c560bff9d76030dbe840888aabd7dff22d4fe2946c0a72527",
+    "pre_state_bytes": 3136817,
+    "pq_epoch": 10,
+    "boundary": "After epoch, before upgrade; synthetic small reference case",
+    "history_note": "Requests constructed with literal pinned Heze request processing; synthetic balances and queues",
+    "validator_count": 8,
+    "registration_count": 8,
+    "self_registration_count": 8,
+    "consolidation_registration_count": 0,
+    "pending_deposit_count": 0,
+    "pending_consolidation_count": 0,
+    "pending_partial_withdrawal_count": 0,
+    "expected_post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b",
+    "reference_verification": "Literal pinned Python upgrade and full SSZ bytes",
+    "correctness_case": "all-self"
+  },
+  "cache_policy": "client-defined-prepared",
+  "build": {
+    "implementation_revision": "illustrative-example-not-a-client-revision"
+  },
+  "preprocessing": {
+    "status": "measured",
+    "duration_ms": 1200.0,
+    "scope": "once per process; reused across trials",
+    "notes": "Illustrative PQ-only preparation using pubkeys available before the final Heze block; ordinary operational caches reused.",
+    "client_breakdown_ms": {
+      "key_derivation": 1000.0,
+      "indexing": 200.0
+    }
+  },
+  "results": [
+    {
+      "iteration": 0,
+      "run_kind": "first-in-process",
+      "pre_upgrade": {
+        "status": "not_measured",
+        "duration_ms": null,
+        "scope": "additional work before upgrade_to_pq for this transition",
+        "notes": "After-epoch fixture cannot measure prior additional work; no complete post-cutoff total is claimed."
+      },
+      "upgrade_ms": 2500.0,
+      "post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b"
+    }
+  ]
+}

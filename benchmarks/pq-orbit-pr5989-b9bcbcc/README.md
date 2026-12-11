@@ -12,6 +12,8 @@
 
 The logical operation is the full upgrade. The primary comparison measures its residual work after preparation that can complete before the final Heze block, with ordinary operational caches available. Additional epoch/slot processing, post-fork blocks, networking, and signing are not executed by this fixture runner. Any new last-block-dependent PQ work moved into epoch processing must be reported separately; excluding ordinary epoch processing must not hide that additional cost. Cold and deliberately incomplete-cache runs are secondary experiments. The [current measurement protocol v0.2.0](../../docs/measurement.md) permits client-defined advance preparation, reported separately from remaining fork-time work. These same v0.1.0 fixtures and expected roots are reused unchanged. The original unprepared measurement procedure remains available in the v0.1.0 repository tag.
 
+Reports separate [preprocessing, additional pre-upgrade work, and upgrade work](../../docs/results.md#three-category-reporting-format). These fixtures directly exercise the third category; the second must be instrumented separately or explicitly marked unmeasured.
+
 ## Fixture provenance
 
 The initial large fixtures derive from finalized mainnet state root `0x4ea9ccebfcbc05206c482bac0b8f6d2c7d73678a032d7944534479e00f435784`, at slot `15849408`. The source snapshot contains 2,422,254 historical validator records; pending-deposit processing during synthetic preparation adds two, giving the released fixtures 2,422,256 records. The saturated registration scenario has 670,281 eligible self registrations.

@@ -31,9 +31,17 @@ Advertise the interface with OCI label `org.ethereum.pq-benchmark.interface.vers
 
 Follow the [measurement contract](measurement.md). For this suite the input has already completed epoch processing and the slot increment; run only `upgrade_to_pq`.
 
+The reporting categories are explicit:
+
+1. `preprocessing`: work that can complete before the final Heze block.
+2. `pre_upgrade`: additional work requiring the final block or epoch results, performed before `upgrade_to_pq()`, excluding ordinary existing processing.
+3. Per-run `upgrade_ms`: all work in the upgrade with the declared prepared input.
+
+Follow the [three-category reporting format](results.md#three-category-reporting-format), including measured/unmeasured/not-applicable status for categories 1 and 2. Extra work performed while processing the final block belongs in category 2 as well. The fixture directly measures category 3; it cannot establish a zero cost for category 2.
+
 `upgrade_ms` measures the residual upgrade with the declared prepared state. The main comparison uses preparation that can complete before the final Heze block, with ordinary operational caches available. Clients choose their own preparation strategy and report its cost separately, using their own breakdown; cold and deliberately incomplete-cache policies are secondary experiments. State what was prepared, what inputs were used and when they would be available, and how prepared data is reused or refreshed. Final checks, reconciliation, cache misses, and all other work remaining in the upgrade belong in `upgrade_ms`. Loading/decoding, output hashing, and client-specific cache building are separately identified, including any overlap.
 
-The after-epoch input boundary does not excuse additional PQ work that depends on the final block and has been moved into epoch processing or another step before the upgrade. Report that work separately, identifying overlap or an unmeasured cost. Do not add ordinary epoch processing to `upgrade_ms`, replay an epoch on this fixture, or silently classify last-block-dependent work as earlier preparation. Client-defined metadata can describe these costs and limitations; no new command, cache format, or JSON schema field is required.
+The after-epoch input boundary does not excuse additional PQ work that depends on the final block and has been moved into epoch processing or another step before the upgrade. Report that work separately, identifying overlap or an unmeasured cost. Do not add ordinary epoch processing to `upgrade_ms`, replay an epoch on this fixture, or silently classify last-block-dependent work as earlier preparation. The `pre_upgrade` object records this category explicitly; no new command or cache serialization format is required.
 
 One `--runs 10` invocation produces ten upgrade observations under the documented reuse policy. It need not repeat preparation ten times. Distinguish once-per-process, per-run, externally prepared, and incremental costs in the report without imposing one implementation structure. Docker startup is outside the program's primary timer.
 
@@ -57,7 +65,9 @@ Every result row requires:
 | `upgrade_ms` | Wall-clock milliseconds for the work remaining at the fork after declared preparation |
 | `post_root` | Actual computed post-state root, matching `manifest.expected_post_root` |
 
-For prepared runs, include a `preprocessing` object at the top level and/or in individual result rows. Its contents are client-defined: report measured preparation time/costs, their scope and reuse, and the explanatory assumptions from the measurement contract. Shared preparation need not be duplicated in every row. An optional `preprocessing_ms` row field is convenient for a separately timed per-run preparation phase, but is not a required phase model. Clients can use their own nested breakdown and document the units. The JSON schema intentionally does not enforce a cache inventory or phase taxonomy.
+For new reports, explicitly include both `preprocessing` (category 1) and `pre_upgrade` (category 2), even when unmeasured or not applicable. Either object can be top-level for shared accounting or row-level for per-run accounting; row-level values override the corresponding top-level value rather than adding to it. Use `status`, `duration_ms`, `scope`, and `notes` as described in the reporting format, and add any client-specific breakdown. Shared preparation need not be duplicated in every row. The legacy optional `preprocessing_ms` row field remains accepted, but does not by itself describe the three categories.
+
+The schema keeps these objects optional to preserve compatibility with older v2 outputs. Schema validity alone does not imply complete three-category accounting: reviewers must check that each row has an applicable category 1 and category 2 report, either directly or inherited from the top level. No fixed cache inventory or internal phase taxonomy is imposed.
 
 Use full `0x`-prefixed 32-byte roots and the manifest's full spec commit/checksums. Optional common timing fields include `decode_ms`, `pre_validation_ms`, `tree_warmup_ms`, `post_root_ms`, `post_invariants_ms`, and `teardown_ms`. `peak_process_rss_bytes` is the runner process's lifetime high-water mark; describe whether preparation occurred in that process. It is neither whole-container memory nor migration-only allocation.
 
