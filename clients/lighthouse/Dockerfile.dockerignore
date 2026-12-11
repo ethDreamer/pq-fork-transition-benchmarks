@@ -1,0 +1,5 @@
+**
+!clients/
+!clients/lighthouse/
+!clients/lighthouse/Dockerfile
+!clients/lighthouse/pq-transition-benchmark.patch

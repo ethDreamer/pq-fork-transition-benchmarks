@@ -28,3 +28,7 @@ Documentation clarifications may land on `main`, but reproducible results should
 A release contains the benchmark definition, complete configuration, fixture manifests, a checksum list for its compressed archives, verification evidence, and implementation instructions. Every stable mainnet-sized fixture must have an independently computed expected post-state root. Unverified experiments must be labeled separately and must not be presented as verified fixtures.
 
 The small reference suite checks correctness and is distributed alongside performance fixtures. State archives live in release assets rather than Git history.
+
+## Client adapters and container interfaces
+
+A later client-adapter revision can target an existing immutable fixture release. Record both identities: the fixture release/checksum and the adapter's repository commit or image digest. Adding an optional container adapter does not change existing fixture bytes or expected outputs. The container interface has its own version; an adapter must identify the benchmark/spec versions it supports. Do not infer fixture compatibility from the image tag alone.

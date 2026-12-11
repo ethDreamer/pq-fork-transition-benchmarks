@@ -13,6 +13,10 @@ This repository can host later revisions and other PQ transition proposals. Each
 3. Run the small correctness cases before the mainnet-sized scenarios.
 4. Follow the [measurement procedure](docs/measurement.md), then share raw results with the [required metadata](docs/results.md).
 
+For compatible container runners across clients, implement the [container interface v1](docs/container-interface.md): common arguments, read-only fixture/writable results mounts, a versioned JSON envelope, and explicit failure behavior. Client internals and additional diagnostic metrics can differ.
+
+A [Lighthouse Docker runner](clients/lighthouse/DOCKER.md) implements that interface. Its native Linux ARM64 build passed the correctness suite and a full mainnet-sized fixture; AMD64 has not been runtime-tested here. The adapter uses the existing v0.1.0 fixture release unchanged.
+
 **Initial experimental release:** [v0.1.0](https://github.com/ethDreamer/pq-fork-transition-benchmarks/releases/tag/v0.1.0) includes six independently verified mainnet-sized fixtures, 11 small correctness cases, and a reproducible Lighthouse integration patch. Start with the [download instructions](docs/fixtures.md). The full archive set is approximately 838 MiB; individual large scenarios are 131–180 MiB compressed.
 
 ## Benchmarks

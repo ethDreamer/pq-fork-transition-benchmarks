@@ -1,6 +1,6 @@
 # Reporting results
 
-Submit raw per-run measurements plus a brief summary. This is initially a reporting contract rather than a mandatory client-specific JSON layout; preserve native runner output and provide a metadata file covering the fields below.
+Submit raw per-run measurements plus a brief summary. Native runners can preserve their own output and provide a metadata file covering the fields below. Container adapters use the common [interface v1 JSON envelope](container-interface.md), with additional client-specific fields allowed.
 
 ## Required identity and environment
 
