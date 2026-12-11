@@ -1,0 +1,625 @@
+{
+  "image": "ghcr.io/ethdreamer/pq-fork-transition-benchmarks/lighthouse",
+  "tags": [
+    "v0.2.0",
+    "sha-abdd422668f84e1ee3abfb9e574566afd5fbf8ca"
+  ],
+  "digest": "sha256:01d50384e52641fa1f027da2ffe06f41c66ae9fa2b2ced2f725c61e34756fbde",
+  "media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
+  "adapter_revision": "abdd422668f84e1ee3abfb9e574566afd5fbf8ca",
+  "implementation": {
+    "implementation_revision": "e9489c64a5aa6ad8b6f512a8032c193e16b80ee7",
+    "upstream_lighthouse": "b1a5f6cb5065a48bfeb9d1da918fa641877ef110",
+    "patch_sha256": "37476727fadde264ed247ba91f0cdfd98c31739bfb9162af774678c970a259f7",
+    "spec_revision": "b9bcbcc1829e2e674492847542f7e61049f62678",
+    "interface_version": 2,
+    "measurement_protocol": "v0.2.0",
+    "contract_clarification_commit": "c12c263c3829a46e4702cc8060449e882272df44",
+    "input_fixture_release": "v0.1.0",
+    "patch_apply_check": "PASS clean pinned-base index",
+    "accounting": {
+      "setup": "ordinary upstream PubkeyCache reconstruction, measured separately",
+      "preprocessing": "PQ key derivation and material storage, measured",
+      "pre_upgrade": "not_measured: no final-block/epoch PQ hooks instrumented",
+      "upgrade": "all actual residual upgrade work, including conservative final cache audit and first-use reserved-set binding"
+    }
+  },
+  "native_build_test_publication": "https://github.com/ethDreamer/pq-fork-transition-benchmarks/actions/runs/48879679909",
+  "platforms": {
+    "amd64": {
+      "manifest_digest": "sha256:35eed4db2629c2ec13aab5d143e5aea5b1f9a3dd137e62544c8c362110362528",
+      "native_runner": "ubuntu-24.04",
+      "binary_sha256": "f29af5876a5a5b41eef14e98b371b8690de557f20e732cd77e3275851a27fb5a",
+      "compiler": "rustc 1.91.0 (f8297e351 2025-10-28)",
+      "target": "x86_64-unknown-linux-gnu",
+      "result_documents": [
+        {
+          "case": "all-self-empty-preparation",
+          "runs": 2,
+          "post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "all-self-prepared",
+          "runs": 2,
+          "post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "all-self",
+          "runs": 1,
+          "post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "builder-payment-quorum-empty-preparation",
+          "runs": 2,
+          "post_root": "0x56c5224e6793d89d12139bdd348aca43d0d333880357614f3cf29a1c5deacb46",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "builder-payment-quorum-prepared",
+          "runs": 2,
+          "post_root": "0x56c5224e6793d89d12139bdd348aca43d0d333880357614f3cf29a1c5deacb46",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "builder-payment-quorum",
+          "runs": 1,
+          "post_root": "0x56c5224e6793d89d12139bdd348aca43d0d333880357614f3cf29a1c5deacb46",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "consolidations-empty-preparation",
+          "runs": 2,
+          "post_root": "0x1a6d0eacaafe8bbd620b61789cf47b0b531357e99c55fe74b7b68b7d026c2ecb",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "consolidations-prepared",
+          "runs": 2,
+          "post_root": "0x1a6d0eacaafe8bbd620b61789cf47b0b531357e99c55fe74b7b68b7d026c2ecb",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "consolidations",
+          "runs": 1,
+          "post_root": "0x1a6d0eacaafe8bbd620b61789cf47b0b531357e99c55fe74b7b68b7d026c2ecb",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "one-hop-overwrite-empty-preparation",
+          "runs": 2,
+          "post_root": "0xf2bf3032900f49e2d223a4c04c296d363270256446cd53c4b9e236ea266a056b",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "one-hop-overwrite-prepared",
+          "runs": 2,
+          "post_root": "0xf2bf3032900f49e2d223a4c04c296d363270256446cd53c4b9e236ea266a056b",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "one-hop-overwrite",
+          "runs": 1,
+          "post_root": "0xf2bf3032900f49e2d223a4c04c296d363270256446cd53c4b9e236ea266a056b",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "ordinary-pending-consolidation-empty-preparation",
+          "runs": 2,
+          "post_root": "0x8c8af103990aa94570ac368be5509643e71b178e93424297cfe2f18de8a0b6ea",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "ordinary-pending-consolidation-prepared",
+          "runs": 2,
+          "post_root": "0x8c8af103990aa94570ac368be5509643e71b178e93424297cfe2f18de8a0b6ea",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "ordinary-pending-consolidation",
+          "runs": 1,
+          "post_root": "0x8c8af103990aa94570ac368be5509643e71b178e93424297cfe2f18de8a0b6ea",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "reserved-legacy-empty-preparation",
+          "runs": 2,
+          "post_root": "0x611eaee595d0c994d6b9cf04c3dd14609162906e40e512d73511225f5416ccff",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "reserved-legacy-prepared",
+          "runs": 2,
+          "post_root": "0x611eaee595d0c994d6b9cf04c3dd14609162906e40e512d73511225f5416ccff",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "reserved-legacy",
+          "runs": 1,
+          "post_root": "0x611eaee595d0c994d6b9cf04c3dd14609162906e40e512d73511225f5416ccff",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "slashed-and-exited-empty-preparation",
+          "runs": 2,
+          "post_root": "0xcd73e37618c00b0e84f40f3967824a43500225b8892ee1ae106877e1a43b098c",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "slashed-and-exited-prepared",
+          "runs": 2,
+          "post_root": "0xcd73e37618c00b0e84f40f3967824a43500225b8892ee1ae106877e1a43b098c",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "slashed-and-exited",
+          "runs": 1,
+          "post_root": "0xcd73e37618c00b0e84f40f3967824a43500225b8892ee1ae106877e1a43b098c",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "source-deposits-and-withdrawals-empty-preparation",
+          "runs": 2,
+          "post_root": "0x916f3280759fe49baf7e171130f9f99cc912290da40624a520215a8ebaf8af28",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "source-deposits-and-withdrawals-prepared",
+          "runs": 2,
+          "post_root": "0x916f3280759fe49baf7e171130f9f99cc912290da40624a520215a8ebaf8af28",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "source-deposits-and-withdrawals",
+          "runs": 1,
+          "post_root": "0x916f3280759fe49baf7e171130f9f99cc912290da40624a520215a8ebaf8af28",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "stale-key-empty-preparation",
+          "runs": 2,
+          "post_root": "0x9ee9a7d6045ac25e60ae94e2379d661d238cb0839c95e6b15141ae4aaee054e7",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "stale-key-prepared",
+          "runs": 2,
+          "post_root": "0x9ee9a7d6045ac25e60ae94e2379d661d238cb0839c95e6b15141ae4aaee054e7",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "stale-key",
+          "runs": 1,
+          "post_root": "0x9ee9a7d6045ac25e60ae94e2379d661d238cb0839c95e6b15141ae4aaee054e7",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "stale-threshold-empty-preparation",
+          "runs": 2,
+          "post_root": "0xc8abf8412e11b10b08a3dcad1a249768137836c412dad24bb54a18009dda84c0",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "stale-threshold-prepared",
+          "runs": 2,
+          "post_root": "0xc8abf8412e11b10b08a3dcad1a249768137836c412dad24bb54a18009dda84c0",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "stale-threshold",
+          "runs": 1,
+          "post_root": "0xc8abf8412e11b10b08a3dcad1a249768137836c412dad24bb54a18009dda84c0",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "threshold-edges-empty-preparation",
+          "runs": 2,
+          "post_root": "0x24128a27ddf0af3e71cce4ecf0939c42689c32cc8c89aa331eec128687672c7e",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "threshold-edges-prepared",
+          "runs": 2,
+          "post_root": "0x24128a27ddf0af3e71cce4ecf0939c42689c32cc8c89aa331eec128687672c7e",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "threshold-edges",
+          "runs": 1,
+          "post_root": "0x24128a27ddf0af3e71cce4ecf0939c42689c32cc8c89aa331eec128687672c7e",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "tree-warm-repeated",
+          "runs": 2,
+          "post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        }
+      ],
+      "full_ssz_differential_fixtures": [
+        "all-self-reconciliation",
+        "builder-payment-quorum-reconciliation",
+        "consolidations-reconciliation",
+        "one-hop-overwrite-reconciliation",
+        "ordinary-pending-consolidation-reconciliation",
+        "reserved-legacy-reconciliation",
+        "slashed-and-exited-reconciliation",
+        "source-deposits-and-withdrawals-reconciliation",
+        "stale-key-reconciliation",
+        "stale-threshold-reconciliation",
+        "threshold-edges-reconciliation"
+      ],
+      "differential_variants_per_fixture": 6,
+      "repetitions_per_differential_variant": 2,
+      "negative_checks": [
+        "invalid prefix policy",
+        "prefix out of range",
+        "incorrect expected root, cold and prepared",
+        "corrupt input, cold and prepared"
+      ]
+    },
+    "arm64": {
+      "manifest_digest": "sha256:67c85754291591602dc18a900b0f865836963bc247048aef0aaf631065760088",
+      "native_runner": "ubuntu-24.04-arm",
+      "binary_sha256": "a3186171f882dcaabcd002b406c1ce089bd80546c4997ce7d327ed88abba5402",
+      "compiler": "rustc 1.91.0 (f8297e351 2025-10-28)",
+      "target": "aarch64-unknown-linux-gnu",
+      "result_documents": [
+        {
+          "case": "all-self-empty-preparation",
+          "runs": 2,
+          "post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "all-self-prepared",
+          "runs": 2,
+          "post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "all-self",
+          "runs": 1,
+          "post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "builder-payment-quorum-empty-preparation",
+          "runs": 2,
+          "post_root": "0x56c5224e6793d89d12139bdd348aca43d0d333880357614f3cf29a1c5deacb46",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "builder-payment-quorum-prepared",
+          "runs": 2,
+          "post_root": "0x56c5224e6793d89d12139bdd348aca43d0d333880357614f3cf29a1c5deacb46",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "builder-payment-quorum",
+          "runs": 1,
+          "post_root": "0x56c5224e6793d89d12139bdd348aca43d0d333880357614f3cf29a1c5deacb46",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "consolidations-empty-preparation",
+          "runs": 2,
+          "post_root": "0x1a6d0eacaafe8bbd620b61789cf47b0b531357e99c55fe74b7b68b7d026c2ecb",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "consolidations-prepared",
+          "runs": 2,
+          "post_root": "0x1a6d0eacaafe8bbd620b61789cf47b0b531357e99c55fe74b7b68b7d026c2ecb",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "consolidations",
+          "runs": 1,
+          "post_root": "0x1a6d0eacaafe8bbd620b61789cf47b0b531357e99c55fe74b7b68b7d026c2ecb",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "one-hop-overwrite-empty-preparation",
+          "runs": 2,
+          "post_root": "0xf2bf3032900f49e2d223a4c04c296d363270256446cd53c4b9e236ea266a056b",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "one-hop-overwrite-prepared",
+          "runs": 2,
+          "post_root": "0xf2bf3032900f49e2d223a4c04c296d363270256446cd53c4b9e236ea266a056b",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "one-hop-overwrite",
+          "runs": 1,
+          "post_root": "0xf2bf3032900f49e2d223a4c04c296d363270256446cd53c4b9e236ea266a056b",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "ordinary-pending-consolidation-empty-preparation",
+          "runs": 2,
+          "post_root": "0x8c8af103990aa94570ac368be5509643e71b178e93424297cfe2f18de8a0b6ea",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "ordinary-pending-consolidation-prepared",
+          "runs": 2,
+          "post_root": "0x8c8af103990aa94570ac368be5509643e71b178e93424297cfe2f18de8a0b6ea",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "ordinary-pending-consolidation",
+          "runs": 1,
+          "post_root": "0x8c8af103990aa94570ac368be5509643e71b178e93424297cfe2f18de8a0b6ea",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "reserved-legacy-empty-preparation",
+          "runs": 2,
+          "post_root": "0x611eaee595d0c994d6b9cf04c3dd14609162906e40e512d73511225f5416ccff",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "reserved-legacy-prepared",
+          "runs": 2,
+          "post_root": "0x611eaee595d0c994d6b9cf04c3dd14609162906e40e512d73511225f5416ccff",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "reserved-legacy",
+          "runs": 1,
+          "post_root": "0x611eaee595d0c994d6b9cf04c3dd14609162906e40e512d73511225f5416ccff",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "slashed-and-exited-empty-preparation",
+          "runs": 2,
+          "post_root": "0xcd73e37618c00b0e84f40f3967824a43500225b8892ee1ae106877e1a43b098c",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "slashed-and-exited-prepared",
+          "runs": 2,
+          "post_root": "0xcd73e37618c00b0e84f40f3967824a43500225b8892ee1ae106877e1a43b098c",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "slashed-and-exited",
+          "runs": 1,
+          "post_root": "0xcd73e37618c00b0e84f40f3967824a43500225b8892ee1ae106877e1a43b098c",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "source-deposits-and-withdrawals-empty-preparation",
+          "runs": 2,
+          "post_root": "0x916f3280759fe49baf7e171130f9f99cc912290da40624a520215a8ebaf8af28",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "source-deposits-and-withdrawals-prepared",
+          "runs": 2,
+          "post_root": "0x916f3280759fe49baf7e171130f9f99cc912290da40624a520215a8ebaf8af28",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "source-deposits-and-withdrawals",
+          "runs": 1,
+          "post_root": "0x916f3280759fe49baf7e171130f9f99cc912290da40624a520215a8ebaf8af28",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "stale-key-empty-preparation",
+          "runs": 2,
+          "post_root": "0x9ee9a7d6045ac25e60ae94e2379d661d238cb0839c95e6b15141ae4aaee054e7",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "stale-key-prepared",
+          "runs": 2,
+          "post_root": "0x9ee9a7d6045ac25e60ae94e2379d661d238cb0839c95e6b15141ae4aaee054e7",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "stale-key",
+          "runs": 1,
+          "post_root": "0x9ee9a7d6045ac25e60ae94e2379d661d238cb0839c95e6b15141ae4aaee054e7",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "stale-threshold-empty-preparation",
+          "runs": 2,
+          "post_root": "0xc8abf8412e11b10b08a3dcad1a249768137836c412dad24bb54a18009dda84c0",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "stale-threshold-prepared",
+          "runs": 2,
+          "post_root": "0xc8abf8412e11b10b08a3dcad1a249768137836c412dad24bb54a18009dda84c0",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "stale-threshold",
+          "runs": 1,
+          "post_root": "0xc8abf8412e11b10b08a3dcad1a249768137836c412dad24bb54a18009dda84c0",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "threshold-edges-empty-preparation",
+          "runs": 2,
+          "post_root": "0x24128a27ddf0af3e71cce4ecf0939c42689c32cc8c89aa331eec128687672c7e",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "threshold-edges-prepared",
+          "runs": 2,
+          "post_root": "0x24128a27ddf0af3e71cce4ecf0939c42689c32cc8c89aa331eec128687672c7e",
+          "preprocessing_status": "measured",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "threshold-edges",
+          "runs": 1,
+          "post_root": "0x24128a27ddf0af3e71cce4ecf0939c42689c32cc8c89aa331eec128687672c7e",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        },
+        {
+          "case": "tree-warm-repeated",
+          "runs": 2,
+          "post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b",
+          "preprocessing_status": "not_applicable",
+          "pre_upgrade_status": "not_measured"
+        }
+      ],
+      "full_ssz_differential_fixtures": [
+        "all-self-reconciliation",
+        "builder-payment-quorum-reconciliation",
+        "consolidations-reconciliation",
+        "one-hop-overwrite-reconciliation",
+        "ordinary-pending-consolidation-reconciliation",
+        "reserved-legacy-reconciliation",
+        "slashed-and-exited-reconciliation",
+        "source-deposits-and-withdrawals-reconciliation",
+        "stale-key-reconciliation",
+        "stale-threshold-reconciliation",
+        "threshold-edges-reconciliation"
+      ],
+      "differential_variants_per_fixture": 6,
+      "repetitions_per_differential_variant": 2,
+      "negative_checks": [
+        "invalid prefix policy",
+        "prefix out of range",
+        "incorrect expected root, cold and prepared",
+        "corrupt input, cold and prepared"
+      ]
+    }
+  },
+  "anonymous_validation": {
+    "image": "ghcr.io/ethdreamer/pq-fork-transition-benchmarks/lighthouse:v0.2.0",
+    "authentication": "empty Docker config with no credentials/helper",
+    "platforms": {
+      "amd64": {
+        "pull_exit": 0,
+        "run_exit": 0,
+        "post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b",
+        "binary_sha256": "f29af5876a5a5b41eef14e98b371b8690de557f20e732cd77e3275851a27fb5a",
+        "local_execution": "emulated on ARM64"
+      },
+      "arm64": {
+        "pull_exit": 0,
+        "run_exit": 0,
+        "post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b",
+        "binary_sha256": "a3186171f882dcaabcd002b406c1ce089bd80546c4997ce7d327ed88abba5402",
+        "local_execution": "native ARM64 Linux VM"
+      }
+    }
+  },
+  "validation_scope": "Correctness/runtime validation only; no controlled performance claim. Final-block/epoch PQ maintenance is explicitly not measured.",
+  "local_large_fixture_root_checks": [
+    {
+      "fixture": "all-self",
+      "fixture_sha256": "307f1bc6dec136d1741b320e844e95b77866ecc6a8ac2b9916334ac126ca93cd",
+      "post_root": "0x536aa3747f8a67689b8f46083a8a9a598eb73a9898dd6f1d848cf298af03eb79",
+      "prepared_key_misses": 0
+    },
+    {
+      "fixture": "consolidate",
+      "fixture_sha256": "f242d9767e984e78f1a280e7e0654e08f078f5b70ae2ff5262752433cd4190e0",
+      "post_root": "0x618faaf671934d2ecf21912a390c4e25cf4cfff7e03b3ff54174940959ca3705",
+      "prepared_key_misses": 0
+    },
+    {
+      "fixture": "high-fan-in",
+      "fixture_sha256": "b681a071fc75ab3c6db2a2897450c7b4b17565f775194cad91650c6bae3a7437",
+      "post_root": "0x74a1b62513f39934d4ca86068f9e6a78ffa7eccd494edaacf564063c484bffb7",
+      "prepared_key_misses": 0
+    },
+    {
+      "fixture": "low-participation-seed-1",
+      "fixture_sha256": "ab64e7586431a4fafdc910e4ffc85e299f4a93a570240cd18d63df2f4bf58ae4",
+      "post_root": "0x4ef085ea4c665bd1b202c4a614872bd545741790de133d83a65cce1f05d58ff7",
+      "prepared_key_misses": 0
+    },
+    {
+      "fixture": "low-participation-seed-2",
+      "fixture_sha256": "1c80c7254b2ec51f859996de46927354d9f4b5097990f8479b973f1dcefee695",
+      "post_root": "0x2a408f40f0f5ed453ee895cd73a65a9ad5258e5364c46ea1fff2482b1e2f7933",
+      "prepared_key_misses": 0
+    },
+    {
+      "fixture": "low-participation",
+      "fixture_sha256": "53cd60ecfea974cd8b9a5972b4594763cc8cf2a6779eeefcf225a330082812b7",
+      "post_root": "0xb188f7cf41f4123340b1ded6a70ecacdebdc37a061179375ca10f1f111175de7",
+      "prepared_key_misses": 0
+    }
+  ]
+}

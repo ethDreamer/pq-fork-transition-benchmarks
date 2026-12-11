@@ -13,10 +13,18 @@ BENCH_IMAGE=ghcr.io/ethdreamer/pq-fork-transition-benchmarks/lighthouse:v0.2.0
 docker pull "$BENCH_IMAGE"
 ```
 
+The immutable multi-platform digest is:
+
+```text
+sha256:01d50384e52641fa1f027da2ffe06f41c66ae9fa2b2ced2f725c61e34756fbde
+```
+
+Use `ghcr.io/ethdreamer/pq-fork-transition-benchmarks/lighthouse@sha256:01d50384e52641fa1f027da2ffe06f41c66ae9fa2b2ced2f725c61e34756fbde` to pin it.
+
 Docker selects `linux/arm64` or `linux/amd64` automatically. Use a native architecture
-for performance measurements. Publication digests and native validation evidence
-will be recorded in [published-images-v0.2.0.json](published-images-v0.2.0.json) after
-both architecture jobs complete. The earlier baseline evidence is retained in
+for performance measurements. Publication digests and passing native validation evidence are recorded in
+[published-images-v0.2.0.json](published-images-v0.2.0.json). Both architectures were
+also pulled without registry credentials and passed prepared reference runs. The earlier baseline evidence is retained in
 [published-images.json](published-images.json).
 
 ## Optional local build
