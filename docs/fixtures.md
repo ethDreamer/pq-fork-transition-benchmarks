@@ -2,7 +2,7 @@
 
 Choose a repository release first. The initial experimental suite is [v0.1.0](https://github.com/ethDreamer/pq-fork-transition-benchmarks/releases/tag/v0.1.0), pinned to the PQ-Orbit draft commit `b9bcbcc1829e2e674492847542f7e61049f62678`.
 
-Use the instructions and tools at the same repository tag as the fixtures. Requires Python 3, `curl`, `tar`, and `zstd` for the commands below.
+Keep the fixture manifest, configuration, and expected roots together from one fixture release. A later measurement protocol or client adapter can explicitly target that release: protocol v0.2.0 and container interface v2 reuse the unchanged v0.1.0 fixture set. Record both versions. Requires Python 3, `curl`, `tar`, and `zstd` for the commands below.
 
 ## Start with the correctness suite
 

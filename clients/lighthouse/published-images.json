@@ -1,0 +1,184 @@
+{
+  "image": "ghcr.io/ethdreamer/pq-fork-transition-benchmarks/lighthouse",
+  "tags": [
+    "v0.1.0",
+    "sha-d200b0d7e35fd8ddf2d062e405d2af86e95e2603"
+  ],
+  "digest": "sha256:cada19aacdc61c94a81f31b00b38afbd5f82794cc1941637db2c6c5e75fb6406",
+  "media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
+  "adapter_revision": "d200b0d7e35fd8ddf2d062e405d2af86e95e2603",
+  "integration_patch_sha256": "24eb28d917cd6e6ccc2369db43d880548e880f7d876017e39d899871b76d0d97",
+  "spec_revision": "b9bcbcc1829e2e674492847542f7e61049f62678",
+  "native_validation_run": "https://github.com/ethDreamer/pq-fork-transition-benchmarks/actions/runs/48871821049",
+  "manifest_publication_run": "https://github.com/ethDreamer/pq-fork-transition-benchmarks/actions/runs/48872692603",
+  "initial_run_note": "Both native build/test/push jobs succeeded; index annotation format rejected. Merge-only workflow removed unsupported annotations without changing child images.",
+  "platforms": {
+    "amd64": {
+      "manifest_digest": "sha256:c18a56eff7f3a6fcc9f2e6c3743648611312db637c529ba07e72c1685ee49221",
+      "runner": "ubuntu-24.04",
+      "native_tests": [
+        {
+          "case": "all-self",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "builder-payment-quorum",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "consolidations",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "one-hop-overwrite",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "ordinary-pending-consolidation",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "reserved-legacy",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "slashed-and-exited",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "source-deposits-and-withdrawals",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "stale-key",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "stale-threshold",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "threshold-edges",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "tree-warm-repeated",
+          "runs": 2,
+          "all_roots_match": true
+        }
+      ],
+      "negative_tests": [
+        "expected root mismatch rejected",
+        "input checksum corruption rejected"
+      ],
+      "binary_sha256": "a3c9245d229d6d2017db62408a09747f4dfd98409bfbd7516f4123770b36c0eb",
+      "compiler": "rustc 1.91.0 (f8297e351 2025-10-28)",
+      "target": "x86_64-unknown-linux-gnu"
+    },
+    "arm64": {
+      "manifest_digest": "sha256:bbb57aaae6bc40b7b44aa7543dcb00d825d464e15369b04a6d85465a408c3f5c",
+      "runner": "ubuntu-24.04-arm",
+      "native_tests": [
+        {
+          "case": "all-self",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "builder-payment-quorum",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "consolidations",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "one-hop-overwrite",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "ordinary-pending-consolidation",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "reserved-legacy",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "slashed-and-exited",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "source-deposits-and-withdrawals",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "stale-key",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "stale-threshold",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "threshold-edges",
+          "runs": 1,
+          "all_roots_match": true
+        },
+        {
+          "case": "tree-warm-repeated",
+          "runs": 2,
+          "all_roots_match": true
+        }
+      ],
+      "negative_tests": [
+        "expected root mismatch rejected",
+        "input checksum corruption rejected"
+      ],
+      "binary_sha256": "b8ab80bf20e071b1c9ced7cfa684167345640b3f591d94210d9f543afdacbda5",
+      "compiler": "rustc 1.91.0 (f8297e351 2025-10-28)",
+      "target": "aarch64-unknown-linux-gnu"
+    }
+  },
+  "anonymous_verification": {
+    "image": "ghcr.io/ethdreamer/pq-fork-transition-benchmarks/lighthouse:v0.1.0",
+    "authentication": "empty Docker config with no credentials/helper",
+    "platforms": {
+      "amd64": {
+        "pull_exit": 0,
+        "run_exit": 0,
+        "post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b",
+        "binary_sha256": "a3c9245d229d6d2017db62408a09747f4dfd98409bfbd7516f4123770b36c0eb",
+        "local_execution": "emulated on ARM64"
+      },
+      "arm64": {
+        "pull_exit": 0,
+        "run_exit": 0,
+        "post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b",
+        "binary_sha256": "b8ab80bf20e071b1c9ced7cfa684167345640b3f591d94210d9f543afdacbda5",
+        "local_execution": "native ARM64 Linux VM"
+      }
+    }
+  },
+  "performance_claim": "No performance claim from these runtime correctness tests; no fixture or benchmark-source modifications for publication."
+}

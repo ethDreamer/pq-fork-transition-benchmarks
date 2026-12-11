@@ -6,7 +6,7 @@ It is an experimental implementation of the upgrade, not a production Lighthouse
 
 The [integration patch](pq-transition-benchmark.patch) accompanies v0.1.0. It was checked against a clean Git index at the exact upstream base. Its SHA-256 is `24eb28d917cd6e6ccc2369db43d880548e880f7d876017e39d899871b76d0d97`.
 
-For a container build and mounted-fixture invocation, see [Docker instructions](DOCKER.md). The container implements the [shared interface v1](../../docs/container-interface.md). Docker support was added after the initial fixture release; record the adapter checkout commit/image digest and continue using the unchanged v0.1.0 fixtures.
+For a public multi-platform image, optional local build, and mounted-fixture invocation, see [Docker instructions](DOCKER.md). The published container implements the [original interface v1](../../docs/container-interface-v1.md). It is an unprepared/tree-hash-warm baseline, not an implementation of advance migration preparation. The [preparation-aware v2 contract](../../docs/container-interface.md) allows other client strategies. Record the adapter commit/image digest and continue using the unchanged v0.1.0 fixtures.
 
 ## Build
 

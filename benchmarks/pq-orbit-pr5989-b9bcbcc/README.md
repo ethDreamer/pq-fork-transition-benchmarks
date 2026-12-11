@@ -10,7 +10,7 @@
 - Input boundary: after final Heze epoch processing and slot increment, immediately before the upgrade.
 - Preset: mainnet; use the release's complete configuration and preset files.
 
-The primary measurement includes the full upgrade. It excludes additional epoch/slot processing, post-fork blocks, networking, and signing. Follow the common [measurement procedure](../../docs/measurement.md).
+The logical operation is the full upgrade. Additional epoch/slot processing, post-fork blocks, networking, and signing are excluded. The [current measurement protocol v0.2.0](../../docs/measurement.md) permits client-defined advance preparation, reported separately from remaining fork-time work. These same v0.1.0 fixtures and expected roots are reused unchanged. The original unprepared measurement procedure remains available in the v0.1.0 repository tag.
 
 ## Fixture provenance
 

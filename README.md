@@ -13,9 +13,9 @@ This repository can host later revisions and other PQ transition proposals. Each
 3. Run the small correctness cases before the mainnet-sized scenarios.
 4. Follow the [measurement procedure](docs/measurement.md), then share raw results with the [required metadata](docs/results.md).
 
-For compatible container runners across clients, implement the [container interface v1](docs/container-interface.md): common arguments, read-only fixture/writable results mounts, a versioned JSON envelope, and explicit failure behavior. Client internals and additional diagnostic metrics can differ.
+The [v0.2.0 measurement protocol](docs/measurement.md) permits client-defined preprocessing and caching. Report preparation costs and assumptions separately from work remaining at the fork, with whatever internal breakdown is useful. No particular cache inventory, state ownership model, or preparation algorithm is prescribed. It reuses the v0.1.0 fixtures unchanged; see the [contract update](docs/RELEASE-v0.2.0.md).
 
-A [Lighthouse Docker runner](clients/lighthouse/DOCKER.md) implements that interface. Its native Linux ARM64 build passed the correctness suite and a full mainnet-sized fixture; AMD64 has not been runtime-tested here. The adapter uses the existing v0.1.0 fixture release unchanged.
+For compatible preparation-aware runners, implement [container interface v2](docs/container-interface.md). It retains common arguments and a result envelope while allowing client-defined policies and preparation metadata. The published [Lighthouse Docker runner](clients/lighthouse/DOCKER.md) is an [interface-v1 baseline](docs/container-interface-v1.md): `cold` and tree-hash warmup only, without advance migration preparation. Its public multi-platform image passed the correctness suite on native ARM64 and AMD64 runners; the fixtures are unchanged.
 
 **Initial experimental release:** [v0.1.0](https://github.com/ethDreamer/pq-fork-transition-benchmarks/releases/tag/v0.1.0) includes six independently verified mainnet-sized fixtures, 11 small correctness cases, and a reproducible Lighthouse integration patch. Start with the [download instructions](docs/fixtures.md). The full archive set is approximately 838 MiB; individual large scenarios are 131–180 MiB compressed.
 
@@ -29,7 +29,7 @@ The spec pin is a draft commit, not an official Ethereum specification release.
 
 ## What is measured
 
-The initial suite starts with a prepared **Heze `BeaconState` after epoch processing and the slot increment, immediately before `upgrade_to_pq`**. The primary timer covers the complete upgrade, including migration-specific indexes, key derivation, consolidation, validator conversion, and committee/proposer initialization.
+The initial suite starts with a prepared **Heze `BeaconState` after epoch processing and the slot increment, immediately before `upgrade_to_pq`**. Clients may prepare work in advance. The primary timer covers everything remaining at the fork with their declared prepared state, including final checks and updates. Preprocessing costs, inputs, and reuse assumptions are reported separately using a client-defined breakdown. The unprepared baseline includes all migration-specific work in the primary timer.
 
 Loading and decoding the input, hashing the output, and building client-specific caches are reported separately. There is no post-fork block or additional epoch processing. These measurements describe upgrade cost; they do not establish full slot-boundary latency or production client readiness.
 

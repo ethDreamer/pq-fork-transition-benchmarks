@@ -1,7 +1,27 @@
 # Container runner
 
-This wrapper implements [container interface v1](../../docs/container-interface.md).
+This published wrapper implements [container interface v1](../../docs/container-interface-v1.md).
 The OCI label `org.ethereum.pq-benchmark.interface.version=1` identifies that contract.
+
+It supports the unprepared `cold` baseline and `tree-warm` pre-state hashing. It does
+not yet perform advance migration preparation. The [v2 contract](../../docs/container-interface.md)
+permits client-defined preparation policies without changing these existing images.
+
+## Use the published image
+
+```sh
+BENCH_IMAGE=ghcr.io/ethdreamer/pq-fork-transition-benchmarks/lighthouse:v0.1.0
+docker pull "$BENCH_IMAGE"
+```
+
+Docker selects `linux/arm64` or `linux/amd64` automatically. Both architectures passed
+native hosted correctness tests, and anonymous pulls followed by reference runs passed.
+The immutable multi-platform manifest digest is
+`sha256:cada19aacdc61c94a81f31b00b38afbd5f82794cc1941637db2c6c5e75fb6406`.
+Use `ghcr.io/ethdreamer/pq-fork-transition-benchmarks/lighthouse@sha256:cada19aacdc61c94a81f31b00b38afbd5f82794cc1941637db2c6c5e75fb6406`
+to pin the exact published image set. See [publication and validation evidence](published-images.json).
+
+## Optional local build
 
 Build from the benchmark repository root using a checkout containing these Docker files.
 They were added after the v0.1.0 fixture release; record the adapter checkout commit
@@ -14,6 +34,7 @@ image, and no image publishing is required.
 docker buildx build --load --platform linux/arm64 \
   -f clients/lighthouse/Dockerfile -t pq-transition-bench:v0.1.0 .
 # On an amd64 host, use --platform linux/amd64 instead.
+BENCH_IMAGE=pq-transition-bench:v0.1.0
 ```
 
 Use the architecture native to the host for performance measurements. Cross-building
@@ -31,15 +52,15 @@ Extract a verified fixture on the host and create a results directory you own:
 mkdir -p results
 FIXTURE_DIR="$PWD/extracted/all-self"
 RESULTS_DIR="$PWD/results"
-docker image inspect pq-transition-bench:v0.1.0 --format '{{.Id}}'
-docker run --rm --entrypoint cat pq-transition-bench:v0.1.0 \
+docker image inspect "$BENCH_IMAGE" --format '{{.Id}}'
+docker run --rm --entrypoint cat "$BENCH_IMAGE" \
   /usr/local/share/pq-transition-bench/build-info.txt
 
 docker run --rm --network none --read-only \
   --user "$(id -u):$(id -g)" --cpus 1 --memory 8g --memory-swap 8g \
   --mount "type=bind,src=$FIXTURE_DIR,dst=/fixtures,readonly" \
   --mount "type=bind,src=$RESULTS_DIR,dst=/results" \
-  pq-transition-bench:v0.1.0 run --fixture /fixtures --runs 10 \
+  "$BENCH_IMAGE" run --fixture /fixtures --runs 10 \
   --cache-policy cold --output /results/repeated.json
 ```
 
@@ -62,9 +83,10 @@ compression and other benchmarks stopped while measuring. `ru_maxrss` in the
 results is the runner process's lifetime RSS, not total VM/cgroup memory and not
 incremental migration allocation. A cgroup memory peak is a separate metric.
 
-The timing contract is unchanged: all migration-specific key/index/committee work
-is inside upgrade time; hashing and the limited local key/attesting-index caches are
-separate. Containerization does not turn those caches into full client readiness.
+For this baseline image, all migration-specific key/index/committee work remains
+inside upgrade time; hashing and the limited local key/attesting-index caches are
+separate. The newer preparation-aware contract permits other client policies;
+it does not retroactively change this image's measurements.
 
 ## Validation status
 
@@ -76,7 +98,9 @@ filesystem, disabled runtime networking, a writable results mount, and the curre
 UID/GID override were exercised with a 1-CPU / 8-GiB container limit. A corrupted
 input and an incorrect expected root both failed with exit code 1.
 
-The pinned toolchain index supports `linux/amd64`, but that architecture has not
-been built or runtime-tested here. These are correctness/runtime smoke checks,
-not a controlled container performance comparison. See [validation evidence](docker-validation.json) for the
-exact tested image ID, binary digest, labels and per-case root evidence.
+Both published architectures subsequently passed all 11 reference cases, warm/repeated
+runs, and negative cases on native GitHub runners. Anonymous pulls of the combined tag
+and subsequent reference runs also passed for both architectures. The published image
+evidence is in [published-images.json](published-images.json); the earlier local ARM64
+full-state checks are in [docker-validation.json](docker-validation.json).
+These are correctness/runtime checks, not a controlled cross-host performance comparison.

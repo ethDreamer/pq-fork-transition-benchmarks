@@ -7,6 +7,7 @@ This repository is intended to outlive its first PQ-Orbit draft. A repository re
 Every result must identify:
 
 - The repository release tag and benchmark ID.
+- The measurement-protocol revision and fixture release separately, when a newer protocol reuses existing fixtures.
 - The full specification commit and configuration/preset bundle.
 - The scenario and seed variant, if any.
 - The uncompressed input's SHA-256 and pre-state root.
