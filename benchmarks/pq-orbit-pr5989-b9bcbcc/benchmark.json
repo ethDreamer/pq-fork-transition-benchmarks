@@ -1,0 +1,19 @@
+{
+  "benchmark_format_version": 1,
+  "benchmark_id": "pq-orbit-pr5989-b9bcbcc",
+  "status": "preparing",
+  "spec_repository": "https://github.com/potuz/consensus-specs",
+  "spec_commit": "b9bcbcc1829e2e674492847542f7e61049f62678",
+  "proposal": "https://github.com/ethereum/consensus-specs/pull/5989",
+  "preset": "mainnet",
+  "input_type": "heze.BeaconState",
+  "output_type": "pq.BeaconState",
+  "operation": "upgrade_to_pq",
+  "boundary": "After final Heze epoch processing and slot increment, immediately before upgrade_to_pq",
+  "fixture_catalog": null,
+  "initial_implementation": {
+    "client": "Lighthouse",
+    "upstream_commit": "b1a5f6cb5065a48bfeb9d1da918fa641877ef110",
+    "integration_status": "in progress"
+  }
+}

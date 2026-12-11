@@ -1,0 +1,46 @@
+# PQ fork-transition benchmarks
+
+Shared state fixtures and a common measurement procedure for Ethereum post-quantum consensus fork transitions.
+
+The first benchmark measures `upgrade_to_pq` in Potuz's PQ-Orbit registration/consolidation draft. It asks how much work the fork transition requires with a mainnet-sized validator registry, and how registration and consolidation patterns affect that work. Clients can use the same prepared SSZ states without implementing the fixture-generation pipeline themselves.
+
+This repository can host later revisions and other PQ transition proposals. Each benchmark release pins its own specification, configuration, input fixtures, and expected outputs. The repository name does not imply that the initial draft is final or adopted.
+
+## Start here
+
+1. Choose a **versioned release** and read its benchmark definition. Do not mix fixtures, configuration, or expected roots from different releases.
+2. Download its compressed fixtures and checksum file from [Releases](https://github.com/ethDreamer/pq-fork-transition-benchmarks/releases).
+3. Run the small correctness cases before the mainnet-sized scenarios.
+4. Follow the [measurement procedure](docs/measurement.md), then share raw results with the [required metadata](docs/results.md).
+
+**Initial release status:** preparation and independent validation are in progress. There is no verified fixture release yet. Instructions on `main` are a working draft until a release is tagged.
+
+## Benchmarks
+
+| Benchmark | Specification | Status |
+| --- | --- | --- |
+| [PQ-Orbit upgrade, PR #5989](benchmarks/pq-orbit-pr5989-b9bcbcc/README.md) | [`b9bcbcc1829e2e674492847542f7e61049f62678`](https://github.com/potuz/consensus-specs/tree/b9bcbcc1829e2e674492847542f7e61049f62678) | Initial suite in preparation |
+
+The spec pin is a draft commit, not an official Ethereum specification release.
+
+## What is measured
+
+The initial suite starts with a prepared **Heze `BeaconState` after epoch processing and the slot increment, immediately before `upgrade_to_pq`**. The primary timer covers the complete upgrade, including migration-specific indexes, key derivation, consolidation, validator conversion, and committee/proposer initialization.
+
+Loading and decoding the input, hashing the output, and building client-specific caches are reported separately. There is no post-fork block or additional epoch processing. These measurements describe upgrade cost; they do not establish full slot-boundary latency or production client readiness.
+
+Inputs use the pinned spec's SSZ schema and carry provenance, checksums, configuration, and independently verified expected output roots when available. The mainnet-sized fixtures are synthetic states derived from a finalized mainnet snapshot; they are not replay-verified future chain histories.
+
+## Repository layout
+
+- `benchmarks/`: version-specific definitions and small fixture metadata.
+- `docs/`: the common timing, reporting, and versioning conventions.
+- `clients/`: implementation-specific adapters or integration instructions.
+- `tools/`: fixture verification and supporting utilities.
+- **Release assets**: compressed SSZ fixtures and checksums. Large states are not stored in Git history.
+
+## Contributing
+
+Client implementations and results are welcome. Identify the benchmark release, fixture checksum, exact client commit, build settings, hardware, ownership/cache policy, and all measured repetitions. Verify the post-state root before submitting timings.
+
+Changes to a spec, fixture, configuration, seed, or timing boundary require a new benchmark release. See [versioning](docs/versioning.md). Suggestions and implementation questions can be opened as issues.

@@ -1,0 +1,12 @@
+# State artifacts are distributed as release assets.
+*.ssz
+*.ssz_snappy
+*.zst
+*.gz
+*.zip
+downloads/
+extracted/
+local-results/
+.venv/
+__pycache__/
+.DS_Store
