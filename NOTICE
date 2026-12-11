@@ -1,0 +1,13 @@
+PQ fork-transition benchmarks
+
+This repository documents and supports experimental Ethereum consensus benchmarks.
+It is not an official Ethereum specification release or a production client release.
+
+The Lighthouse integration is based on sigp/lighthouse, licensed under Apache-2.0:
+https://github.com/sigp/lighthouse
+Upstream base: b1a5f6cb5065a48bfeb9d1da918fa641877ef110
+
+The initial benchmark follows Potuz's consensus-specs draft:
+https://github.com/potuz/consensus-specs/tree/b9bcbcc1829e2e674492847542f7e61049f62678
+Specification sources and their licensing remain attributable to their upstream
+authors. Distributed upstream files retain their applicable license notices.

@@ -8,6 +8,15 @@ Download a tagged release's fixture archive and verify its archive checksum. Aft
 
 Run the small correctness cases before large scenarios. Compare the full post-state root with each manifest's independently verified expected root. A mismatch invalidates the timing result until resolved. If debugging the implementation, full output SSZ comparisons can locate a mismatch.
 
+The repository includes a standard-library Python helper for checking the extracted file's identity:
+
+```sh
+python3 tools/verify_fixture.py /path/to/extracted/fixture \
+  --spec b9bcbcc1829e2e674492847542f7e61049f62678
+```
+
+Use the specification commit of the release you selected. This helper checks the file size, SHA-256, manifest version, and presence of an expected root. It does not implement SSZ decoding, compute state roots, or independently validate the reference evidence; those checks still belong to the reference/client workflow.
+
 Validate the pre-state root outside the timing experiment, or account for the tree caches that validation warms. Never silently hash only one client's input immediately before its timed upgrade.
 
 ## 2. Establish the input boundary
