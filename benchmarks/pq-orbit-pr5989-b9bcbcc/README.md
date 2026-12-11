@@ -16,7 +16,11 @@ The primary measurement includes the full upgrade. It excludes additional epoch/
 
 The initial large fixtures derive from finalized mainnet state root `0x4ea9ccebfcbc05206c482bac0b8f6d2c7d73678a032d7944534479e00f435784`, at slot `15849408`. That snapshot contains 2,422,256 historical validator records. The saturated registration scenario has 670,281 eligible self registrations.
 
-Preparation applies upstream Lighthouse Gloas/Heze upgrades under a synthetic schedule, advances one skipped Heze epoch, adapts to the pinned Heze schema, and seeds the registration scenarios. The upstream schema retains fields absent from this draft; historical roots remain opaque history from that preparation. These are structurally valid benchmark inputs, not an exact replay of a future canonical chain or its registration-request history. Each manifest records the limitation.
+**The distributed `state.ssz` uses the exact pinned specification's Heze schema.** Preparation uses Lighthouse's Gloas/Heze transitions as an intermediate step, then explicitly converts that intermediate state to the draft's field layout, types, and progressive-container mask before serializing it. The adapter removes fields absent from the pinned draft and includes its PQ registration fields. Consumers need the pinned spec's decoder, not a Lighthouse-specific file format.
+
+Format compatibility is checked independently: the generated Python spec decodes the prepared SSZ and recomputes its pre-state root. Release verification additionally runs the Python upgrade and compares its post-state root with the Rust implementation.
+
+The caveat concerns **history and provenance**. Preparation uses a synthetic fork schedule, advances one skipped Heze epoch, and seeds the registration scenarios. Historical roots retain values from that preparation rather than from an exact replay of the pinned Heze chain and registration-request history. The fixture is a synthetic input at the agreed upgrade boundary, not a claim that a live chain has reached this state. Each manifest records the limitation.
 
 PQ key material is deterministic structural fixture data, not operational signing keys. Large scenarios preserve the observed queues instead of inflating them arbitrarily. Consolidation preserves validator indices and registry length.
 
