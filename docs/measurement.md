@@ -1,8 +1,8 @@
 # Cross-client measurement procedure
 
-Read the selected benchmark's definition first. Measurement protocol v0.2.0 permits client-defined advance preparation and uses the unchanged v0.1.0 PQ-Orbit fixtures. The original v0.1.0 procedure remains available at its Git tag.
+Read the selected benchmark's definition first. Measurement protocol v0.2.0 permits client-defined advance preparation and uses the unchanged v0.1.0 PQ-Orbit fixtures. The original v0.1.0 procedure remains available at its Git tag. When using the cutoff clarification on `main`, record the exact documentation commit alongside the protocol and fixture versions.
 
-Clients may perform the preprocessing, caching, indexing, and background work they expect to use in practice. Report that work separately from the work remaining at the fork. This specification does not prescribe cache contents, preparation algorithms, internal phases, or a particular state representation.
+The primary question is the additional fork-transition work, beyond ordinary epoch processing, that cannot be completed before the final Heze block. Prepared execution is the main comparison; unprepared and deliberately incomplete-cache runs are secondary experiments. Clients may choose the preprocessing, caching, indexing, and background work they expect to use in practice. Report that work separately from the work remaining at the fork. This specification does not prescribe cache contents, preparation algorithms, internal phases, or a particular state representation.
 
 ## 1. Verify the inputs
 
@@ -25,26 +25,30 @@ Validate the pre-state root outside the timing experiment, or account for the tr
 
 The input is after final Heze epoch processing and the slot increment, immediately before `upgrade_to_pq`. Do not process another epoch, slot, block, or registration request.
 
+The advance-preparation cutoff is **before the final Heze block**, not merely before `upgrade_to_pq` starts. For the main comparison, make ordinary operational caches available and prepare work whose inputs permit it before that cutoff. This does not prescribe which caches a client implements or require every possible optimization. Explain precomputable work left in the measured path; a measured implementation cost is not proof that the cost is inherently unavoidable.
+
+Distinguish earlier preparation, ordinary existing client work, and additional fork-specific work that depends on the final block or its resulting epoch transition. Moving the last category into epoch processing does not make it earlier preparation. Report that additional cost separately from ordinary epoch processing and from the upgrade timer, with the client's own breakdown. It may be measured in a separate experiment: the released fixture cannot measure work already performed to construct it. If it is not measured, identify the gap explicitly; do not claim that `upgrade_ms` alone captures all additional work after the cutoff.
+
 Each measured upgrade must start from the logical state in the selected fixture. Clients may decode, restore, clone, or retain state using their normal representation, and may retain prepared data across iterations. Explain the ownership policy and how the original input is restored. Count any copying or reconciliation actually needed at the fork in fork-time work.
 
 For a prepared run, describe:
 
 - What was done ahead of time, including reused operational caches.
 - How long the preprocessing took, using the client's own breakdown. Say which costs were measured together, accumulated over time, or overlapped other work.
-- What inputs it used and when those inputs would be available in a running client.
+- What inputs it used and whether the work can complete before the final Heze block; distinguish that from additional work requiring the block or final epoch results.
 - What is reused across trials, what is rebuilt, and how changes, cache misses, or invalidation are handled.
 
 These can be explained in a short report with client-specific metrics; no fixed list of preparation phases is required. If preparation is a single timed operation, reporting its total wall time is useful. If it is incremental/background work, report the measured costs and measurement window without inventing a misleading single duration. Distinguish existing routine client work from additional work introduced for this fork. Retained memory and maintenance costs are useful when available, but no particular instrumentation is mandated.
 
-The released fixtures are final pre-upgrade snapshots. They can be used to prototype preparation, provided that is disclosed. Preparing from the exact final snapshot alone does not demonstrate that all of the same work could finish before the fork on a changing chain. Explain availability assumptions and any final updates that a production implementation would need; a separate earlier-state replay is welcome, not a prerequisite for submitting an exploratory result.
+The released fixtures are final pre-upgrade snapshots. They can be used to prototype preparation, provided that is disclosed. Preparing from the exact final snapshot alone does not demonstrate that all of the same work could finish before the final Heze block on a changing chain. Pubkey-only derivations, for example, can be prepared as keys become known; the fixture being a final snapshot does not make final balance or registration decisions available earlier. Explain availability assumptions and any final updates that a production implementation would need; a separate earlier-state replay is welcome, not a prerequisite for submitting an exploratory result.
 
-An unprepared run remains a useful optional baseline. The published Lighthouse v0.1.0 runner offers `cold` (fresh decode, uniquely owned input, no migration preparation) and `tree-warm` (explicit pre-state hashing only). Those are two reference policies, not the complete set of permitted client strategies. Neither published mode performs advance migration preparation.
+An unprepared run remains a useful optional baseline. Deliberately excluding known keys or withholding maintainable caches is likewise a secondary cache-miss experiment; label it separately from the main prepared comparison. The published Lighthouse v0.1.0 runner offers `cold` (fresh decode, uniquely owned input, no migration preparation) and `tree-warm` (explicit pre-state hashing only). Those are two reference policies, not the complete set of permitted client strategies. Neither published mode performs advance migration preparation.
 
 An input decoded from SSZ is not a cold machine: decoding touches memory and the OS may cache the file. Record whether pre-state tree hashes are explicitly warmed. Do not call a decoded input a cold CPU or cold disk test.
 
 ## 3. Time the work remaining at the fork
 
-Start a monotonic wall-clock timer when fork-time work begins and stop when the complete post-state is returned. Report this as `upgrade_ms`. Include everything still necessary with the declared prepared state, including final validity checks, changed-input reconciliation, cache misses, and dependent work. Depending on the client's preparation, this may include:
+Start a monotonic wall-clock timer when the residual upgrade begins and stop when the complete post-state is returned. Report this as `upgrade_ms`. Include everything still necessary with the declared prepared state, including final validity checks, changed-input reconciliation, cache misses, and dependent work. Depending on the client's preparation, this may include:
 
 - Legacy-key derivation, reserved-key checks, and registration indexes.
 - Consolidation resolution and balance/validator updates.
@@ -53,11 +57,11 @@ Start a monotonic wall-clock timer when fork-time work begins and stop when the 
 - Core/orbit selection and proposer lookahead initialization.
 - Materialization of state mutations required by the upgrade, including any copying caused by the selected ownership policy.
 
-Any of these operations may be moved into preparation where the client expects that to be possible. Report its preparation cost and assumptions rather than counting it again in `upgrade_ms`. Work not completed in preparation belongs in the fork-time interval. If preparation is fused with decoding or normal client processing, explain that accounting rather than requiring an artificial implementation split.
+Any of these operations may be moved into earlier preparation where its inputs permit completion before the final Heze block. Report its preparation cost and assumptions rather than counting it again in `upgrade_ms`. Work remaining when the upgrade starts belongs in `upgrade_ms`. Additional last-block-dependent work already performed during final-block or epoch processing belongs in a separately reported cost, not an unreported exclusion or a claim of earlier preparation. If preparation is fused with decoding or normal client processing, explain that accounting rather than requiring an artificial implementation split.
 
 Include synchronous cleanup of consumed input fields and temporary indexes performed by the upgrade. For garbage-collected implementations, report GC policy and collections during measurement; disclose deferred reclamation rather than artificially forcing identical memory behavior across languages. Do not move mandatory state-construction work into an unreported later phase.
 
-Phase timings and operation counts are useful diagnostics, but the complete fork-time interval is authoritative. Clients may choose their own breakdown; phase names need not match the reference implementation. Report preparation and fork-time measurements together. Do not silently omit work, or double-count overlapping phases as a serial total.
+Phase timings and operation counts are useful diagnostics, but the complete measured upgrade interval is authoritative for `upgrade_ms`. Clients may choose their own breakdown; phase names need not match the reference implementation. Report earlier preparation, residual upgrade time, and any additional last-block-dependent work outside the upgrade together. Keep ordinary epoch processing outside the fork-specific totals. Do not silently omit work, or double-count overlapping phases as a serial total.
 
 ## 4. Report the surrounding costs separately
 

@@ -2,7 +2,7 @@
 
 Shared state fixtures and a common measurement procedure for Ethereum post-quantum consensus fork transitions.
 
-The first benchmark measures `upgrade_to_pq` in Potuz's PQ-Orbit registration/consolidation draft. It asks how much work the fork transition requires with a mainnet-sized validator registry, and how registration and consolidation patterns affect that work. Clients can use the same prepared SSZ states without implementing the fixture-generation pipeline themselves.
+The first benchmark measures `upgrade_to_pq` in Potuz's PQ-Orbit registration/consolidation draft. Its primary question is how much additional fork-transition work, beyond ordinary epoch processing, cannot be completed before the final Heze block, and how registration and consolidation patterns affect that work. Clients can use the same prepared SSZ states without implementing the fixture-generation pipeline themselves.
 
 This repository can host later revisions and other PQ transition proposals. Each benchmark release pins its own specification, configuration, input fixtures, and expected outputs. The repository name does not imply that the initial draft is final or adopted.
 
@@ -15,7 +15,7 @@ This repository can host later revisions and other PQ transition proposals. Each
 
 The [v0.2.0 measurement protocol](docs/measurement.md) permits client-defined preprocessing and caching. Report preparation costs and assumptions separately from work remaining at the fork, with whatever internal breakdown is useful. No particular cache inventory, state ownership model, or preparation algorithm is prescribed. It reuses the v0.1.0 fixtures unchanged; see the [contract update](docs/RELEASE-v0.2.0.md).
 
-For compatible preparation-aware runners, implement [container interface v2](docs/container-interface.md). It retains common arguments and a result envelope while allowing client-defined policies and preparation metadata. The published [Lighthouse Docker runner](clients/lighthouse/DOCKER.md) is an [interface-v1 baseline](docs/container-interface-v1.md): `cold` and tree-hash warmup only, without advance migration preparation. Its public multi-platform image passed the correctness suite on native ARM64 and AMD64 runners; the fixtures are unchanged.
+For compatible preparation-aware runners, implement [container interface v2](docs/container-interface.md). It retains common arguments and a result envelope while allowing client-defined policies and preparation metadata. The published [Lighthouse v0.1.0 Docker runner](clients/lighthouse/DOCKER.md) is an interface-v1 unprepared/tree-hash-warm baseline. Client-specific commands and cache choices do not define the shared measurement requirements.
 
 **Initial experimental release:** [v0.1.0](https://github.com/ethDreamer/pq-fork-transition-benchmarks/releases/tag/v0.1.0) includes six independently verified mainnet-sized fixtures, 11 small correctness cases, and a reproducible Lighthouse integration patch. Start with the [download instructions](docs/fixtures.md). The full archive set is approximately 838 MiB; individual large scenarios are 131–180 MiB compressed.
 
@@ -29,9 +29,9 @@ The spec pin is a draft commit, not an official Ethereum specification release.
 
 ## What is measured
 
-The initial suite starts with a prepared **Heze `BeaconState` after epoch processing and the slot increment, immediately before `upgrade_to_pq`**. Clients may prepare work in advance. The primary timer covers everything remaining at the fork with their declared prepared state, including final checks and updates. Preprocessing costs, inputs, and reuse assumptions are reported separately using a client-defined breakdown. The unprepared baseline includes all migration-specific work in the primary timer.
+The initial suite starts with a prepared **Heze `BeaconState` after epoch processing and the slot increment, immediately before `upgrade_to_pq`**. The main comparison uses prepared execution: bulk work that can finish before the final Heze block is prepared, and ordinary operational caches are available as they would be in a running client. The upgrade timer covers the residual transition, including final-input-dependent checks and updates. Report earlier preparation separately using a client-defined breakdown. Cold runs and deliberately incomplete caches are optional secondary experiments, not the main comparison. Explain any precomputable work still left in the measured path rather than presenting it as an unavoidable fork cost.
 
-Loading and decoding the input, hashing the output, and building client-specific caches are reported separately. There is no post-fork block or additional epoch processing. These measurements describe upgrade cost; they do not establish full slot-boundary latency or production client readiness.
+Any additional PQ work dependent on the final block that an implementation moves into epoch processing must also be reported; the after-epoch fixture must not hide it. Keep that cost separate from ordinary epoch processing and from `upgrade_ms`, identifying overlap or an unmeasured cost. Loading and decoding the input, hashing the output, and building client-specific caches are reported separately. There is no post-fork block or additional epoch processing. These measurements describe upgrade cost; they do not establish full slot-boundary latency or production client readiness.
 
 Inputs use the pinned spec's SSZ schema and carry provenance, checksums, configuration, and independently verified expected output roots when available. The mainnet-sized fixtures are synthetic states derived from a finalized mainnet snapshot; they are not replay-verified future chain histories.
 
