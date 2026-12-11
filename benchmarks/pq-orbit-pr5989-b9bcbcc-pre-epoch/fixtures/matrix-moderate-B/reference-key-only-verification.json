@@ -1,0 +1,25 @@
+{
+  "baseline_registration_spec_sha": "ba67f6b06e2bfd082f0b70688c47b55c01b75a63",
+  "common_spec_sha": "b9bcbcc1829e2e674492847542f7e61049f62678",
+  "input_root": "0x75ec0357408965108e67b2198339e6f0c13cb95104dc0ec4dd6ff97394e78dcf",
+  "output_counts": {
+    "attesting_candidate_count": 524187,
+    "candidate_effective_balance_max_gwei": 2048000000000,
+    "candidate_effective_balance_median_gwei": 32000000000,
+    "candidate_effective_balance_min_gwei": 31000000000,
+    "candidate_effective_balance_sum_gwei": 42154648000000000,
+    "remaining_valid_fork_consolidations": 0,
+    "total_validator_balance_gwei": 44655246097116655,
+    "validator_count": 2422256
+  },
+  "post_root": "0xd1dd69e4a7e3063de61f47552a91e823d9464cb6882751b4c4f5d054e878c362",
+  "post_ssz_sha256": "346587327ed1921c35764d1bc6b4c0906e13d1c054111e0b9460721db44ac177",
+  "pre_upgrade_root": "0xaae7b32612b8cd5c71a1f2cf633758c1ddb10431e248d94b1dfb36e0a6aa284c",
+  "projection": {
+    "distinct_pq_keys": 524280,
+    "projection": "Same Heze SSZ; drop only self target_index and sweep_threshold logically. All other fields identical.",
+    "registration_count": 524280
+  },
+  "variant_definition": "orbit-key-only-v1",
+  "variant_source_sha256": "c260a5cedfae57f23acab0935504741363b27e59985f4347291d2b07c541495e"
+}

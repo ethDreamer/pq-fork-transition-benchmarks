@@ -1,0 +1,21 @@
+{
+  "changed_field_allowlist": [
+    "balances",
+    "block_roots",
+    "current_epoch_participation",
+    "inactivity_scores",
+    "latest_block_header",
+    "previous_epoch_participation",
+    "state_roots",
+    "validator_pq_registrations",
+    "validators"
+  ],
+  "no_remaining_B_fork_transfers": true,
+  "preserved_registry_and_indices": true,
+  "selected_sources": 145999,
+  "target_count": 83429,
+  "total_balance_A_gwei": 44654934858019725,
+  "total_balance_B_gwei": 44654934858019725,
+  "validator_count": 2422254,
+  "verification": "Independent raw-SSZ field audit; donor removal, unique surviving keys, balances/statuses/credentials and unchanged fields checked across all validator indices"
+}

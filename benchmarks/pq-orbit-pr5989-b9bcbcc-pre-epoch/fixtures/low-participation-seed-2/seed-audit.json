@@ -1,0 +1,23 @@
+{
+  "changed_field_allowlist": [
+    "block_roots",
+    "latest_block_header",
+    "randao_mixes",
+    "state_roots"
+  ],
+  "control": "low-participation",
+  "randao_mutations": [
+    {
+      "mix_index": 36541,
+      "selected_epoch": 495295,
+      "value": "0xfbf069291d565f8552a9c24404aebb8e08ad0026fb1764d621058a809a0695dd"
+    },
+    {
+      "mix_index": 36542,
+      "selected_epoch": 495296,
+      "value": "0xd54f5bb73ac67ef315a6937d8a03d20e25acfaf7fbdb5599f4d106dfd0b00d56"
+    }
+  ],
+  "seed_variant": 2,
+  "verification": "Every serialized Heze field outside the declared RANDAO and derived history fields agrees with the unmodified low-participation control"
+}

@@ -1,0 +1,19 @@
+{
+  "artifact_role": "registration_stage_checkpoint",
+  "benchmark_id": "pq-orbit-pr5989-b9bcbcc-pre-epoch",
+  "boundary_id": "after_process_validator_pq_registrations",
+  "cache_note": "Serialized/hashed correctness checkpoint. Decoding does not preserve native cache warmth, ownership or deferred tree work; diagnostic timing must report restoration effects.",
+  "checkpoint_bytes": 341665553,
+  "checkpoint_root": "0x67f8095418f741bab268b3cec7d11aa8cdee956d7d703c4b5c62fdd4d7cbcb07",
+  "checkpoint_sha256": "05bef315fa3dcb554e1f6d41113a70be1cae244dcb538f71fdd4d81c341b2b4e",
+  "contract_revision": "b31a6408f4fc698eff6d65083033113a8ca8ef88",
+  "derivation": "Pinned full epoch plus slot increment, then exact process_validator_pq_registrations; remaining_upgrade skips that stage once.",
+  "expected_post_root": "0x175952a7bdd289cc497adc80aeedb051e890db398139773354f8fad702e75de2",
+  "expected_post_ssz_sha256": "bce4cbd744e0b989536a4cae0623999348380ebaa24b06fb107ce192f2cb0c62",
+  "format_version": 1,
+  "pre_upgrade_root": "0x0b738c7d1bdba8e2abb9ff4b4de23c6627b039fb6ebd16c54cef60a310ee47f2",
+  "scenario": "low-participation-seed-2",
+  "source_fixture_sha256": "3dc363c19bb7004b1ef04713abe1b75a7d5e9b9b0cdce4933e28f212b6aab80b",
+  "source_input_root": "0x763196334fecddfb034df7711dd50ed234a74e4623ad6e329f252d856f14850d",
+  "spec_sha": "b9bcbcc1829e2e674492847542f7e61049f62678"
+}

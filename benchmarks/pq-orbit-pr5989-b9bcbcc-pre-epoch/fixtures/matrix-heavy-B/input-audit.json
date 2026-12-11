@@ -1,0 +1,16 @@
+{
+  "active_validator_count": 61666,
+  "registration_eligible_validator_count": 5461,
+  "registry_count": 2422254,
+  "schema_spec_sha": "b9bcbcc1829e2e674492847542f7e61049f62678",
+  "source_queue_field_sha256": {
+    "builder_pending_payments": "6bb4877dfebc6d4f819999f0f8b65d06aa540746bc63b7c1261282636efcaa15",
+    "builder_pending_withdrawals": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "builder_pq_registrations": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "builders": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "pending_consolidations": "66966ed3fd08121c6978a274714dfadd66f4230ca3c0190893fd9037bf36b60b",
+    "pending_deposits": "feb26beca19af6c179b972723f4bffab28cd21dd251c42d0ff13967aa64a06e7",
+    "pending_partial_withdrawals": "fa1fb6dcbc156b6511c294de9c80109fdf8e2140acaba1b535d5f6afb81554c3"
+  },
+  "source_queues_unchanged": true
+}

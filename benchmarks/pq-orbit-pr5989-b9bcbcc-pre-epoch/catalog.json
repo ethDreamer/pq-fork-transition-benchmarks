@@ -1,0 +1,3095 @@
+{
+  "archives": [
+    {
+      "archive_verification": "All decompressed regular-file sizes and SHA-256 digests matched source files",
+      "bytes": 188661948,
+      "contents": {
+        "all-self/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "all-self/config.json": {
+          "bytes": 459,
+          "sha256": "de05cd3ef03b030c8a859df92baf8dc2ff6d4d41db6fdb150f96a2e13bd321f6"
+        },
+        "all-self/config.yaml": {
+          "bytes": 3743,
+          "sha256": "383034aa8bd56c83801b15d8e2f47d96e0e9721f8b0b86ac3f83af387112b0da"
+        },
+        "all-self/input-audit.json": {
+          "bytes": 936,
+          "sha256": "c97675130e0ba63a270c0a1dfb1ebfe5dd8b6eff9a5729ae6b6cbe6d4fff460f"
+        },
+        "all-self/manifest-key-only.json": {
+          "bytes": 6438,
+          "sha256": "34d4f4177e48a6bab342d0b0bb2454219be386b68ceff068268ebcb0c5d51cf5"
+        },
+        "all-self/manifest.json": {
+          "bytes": 6328,
+          "sha256": "0bb63ab0dfc72fb5e44629996ef1807eebb23b68dd79831bbb69b11cfb9cd1b8"
+        },
+        "all-self/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "all-self/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "all-self/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "all-self/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "all-self/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "all-self/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "all-self/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "all-self/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "all-self/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "all-self/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "all-self/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "all-self/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "all-self/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "all-self/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "all-self/reference-key-only-verification.json": {
+          "bytes": 1289,
+          "sha256": "2e2d5be337188b5a29ea88391d59354ba067cc6596653690433bc39da345077b"
+        },
+        "all-self/reference-verification.json": {
+          "bytes": 2083,
+          "sha256": "1a792abc35241265d56cc747b6c2f844154ebad59cfa1a0e25fc341fc1ce1b8c"
+        },
+        "all-self/state.ssz": {
+          "bytes": 401253697,
+          "sha256": "a6a8ec7fbd19110adf3e7d740637cfdaa9150c2018c5e147648f897ad7e02d08"
+        }
+      },
+      "name": "pq-orbit-pr5989-b9bcbcc-pre-epoch-all-self.tar.zst",
+      "sha256": "61af9127398ebc209dd22dd68941c1e140a9a5d2d281ba1254c2448b63da9777"
+    },
+    {
+      "archive_verification": "All decompressed regular-file sizes and SHA-256 digests matched source files",
+      "bytes": 139404690,
+      "contents": {
+        "matrix-heavy-A/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "matrix-heavy-A/config.json": {
+          "bytes": 459,
+          "sha256": "de05cd3ef03b030c8a859df92baf8dc2ff6d4d41db6fdb150f96a2e13bd321f6"
+        },
+        "matrix-heavy-A/config.yaml": {
+          "bytes": 3743,
+          "sha256": "383034aa8bd56c83801b15d8e2f47d96e0e9721f8b0b86ac3f83af387112b0da"
+        },
+        "matrix-heavy-A/input-audit.json": {
+          "bytes": 936,
+          "sha256": "c97675130e0ba63a270c0a1dfb1ebfe5dd8b6eff9a5729ae6b6cbe6d4fff460f"
+        },
+        "matrix-heavy-A/manifest.json": {
+          "bytes": 8265,
+          "sha256": "10e0e62a38bb1c4c25f3562c48be6041d17a8b1458528780d187ddfeda868ce6"
+        },
+        "matrix-heavy-A/matrix-recipe-audit.json": {
+          "bytes": 704,
+          "sha256": "a129d22437b2ed6d8e031435eb3ce1ce8fee25d27d3f02270f7154d3f09b4e5e"
+        },
+        "matrix-heavy-A/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "matrix-heavy-A/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "matrix-heavy-A/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "matrix-heavy-A/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "matrix-heavy-A/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "matrix-heavy-A/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "matrix-heavy-A/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "matrix-heavy-A/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "matrix-heavy-A/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "matrix-heavy-A/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "matrix-heavy-A/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "matrix-heavy-A/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "matrix-heavy-A/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "matrix-heavy-A/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "matrix-heavy-A/reference-verification.json": {
+          "bytes": 2088,
+          "sha256": "b939bb2365bd238e0c777b6285ec8f060a88dd570e7720f58725fc4c8cf174aa"
+        },
+        "matrix-heavy-A/state.ssz": {
+          "bytes": 401253697,
+          "sha256": "14fcbe26699b2a80cd0bdea2d67b80c76ad9f1a31b44f5139bc2f4c2554ce854"
+        }
+      },
+      "name": "pq-orbit-pr5989-b9bcbcc-pre-epoch-matrix-heavy-A.tar.zst",
+      "sha256": "a08ab40d1646d37c8a7406a58d1ccf567172a59c444596d34787ac142e35ed79"
+    },
+    {
+      "archive_verification": "All decompressed regular-file sizes and SHA-256 digests matched source files",
+      "bytes": 134971167,
+      "contents": {
+        "matrix-heavy-B/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "matrix-heavy-B/config.json": {
+          "bytes": 459,
+          "sha256": "de05cd3ef03b030c8a859df92baf8dc2ff6d4d41db6fdb150f96a2e13bd321f6"
+        },
+        "matrix-heavy-B/config.yaml": {
+          "bytes": 3743,
+          "sha256": "383034aa8bd56c83801b15d8e2f47d96e0e9721f8b0b86ac3f83af387112b0da"
+        },
+        "matrix-heavy-B/input-audit.json": {
+          "bytes": 933,
+          "sha256": "7ee46efedd315780952452d1ec48668f01385438c3cc1a031c448ba7473dd66c"
+        },
+        "matrix-heavy-B/manifest-key-only.json": {
+          "bytes": 8616,
+          "sha256": "75a5fa5212fd0dd98cf364541fd6dd0c68b4944fde19763412449d9487659882"
+        },
+        "matrix-heavy-B/manifest.json": {
+          "bytes": 8506,
+          "sha256": "efc182ce08cc2464d7d10bcd7d2e1472983bd59d46fbaa65c4dfc3f75abe3bd5"
+        },
+        "matrix-heavy-B/matrix-recipe-audit.json": {
+          "bytes": 704,
+          "sha256": "a129d22437b2ed6d8e031435eb3ce1ce8fee25d27d3f02270f7154d3f09b4e5e"
+        },
+        "matrix-heavy-B/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "matrix-heavy-B/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "matrix-heavy-B/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "matrix-heavy-B/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "matrix-heavy-B/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "matrix-heavy-B/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "matrix-heavy-B/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "matrix-heavy-B/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "matrix-heavy-B/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "matrix-heavy-B/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "matrix-heavy-B/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "matrix-heavy-B/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "matrix-heavy-B/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "matrix-heavy-B/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "matrix-heavy-B/reference-key-only-verification.json": {
+          "bytes": 1284,
+          "sha256": "4a591bf2cb31de8af3460af4786297a14419b958ce887c6c80ff469f6160b7c5"
+        },
+        "matrix-heavy-B/reference-verification.json": {
+          "bytes": 2082,
+          "sha256": "130f22c127965c2278660f649094c1eb2accf3a8a28b5685a5d17f40cda8d19c"
+        },
+        "matrix-heavy-B/state.ssz": {
+          "bytes": 341420077,
+          "sha256": "b2413327e2ff4aca23816e03da2d24b4d2a86fee74185d0c7207f06cf6e923a7"
+        }
+      },
+      "name": "pq-orbit-pr5989-b9bcbcc-pre-epoch-matrix-heavy-B.tar.zst",
+      "sha256": "4e54952a62a8c7a36e3d8fe94ac1676c60b742ee92c87c23e7e3aeebbba86cdd"
+    },
+    {
+      "archive_verification": "All decompressed regular-file sizes and SHA-256 digests matched source files",
+      "bytes": 188688381,
+      "contents": {
+        "matrix-moderate-A/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "matrix-moderate-A/config.json": {
+          "bytes": 459,
+          "sha256": "de05cd3ef03b030c8a859df92baf8dc2ff6d4d41db6fdb150f96a2e13bd321f6"
+        },
+        "matrix-moderate-A/config.yaml": {
+          "bytes": 3743,
+          "sha256": "383034aa8bd56c83801b15d8e2f47d96e0e9721f8b0b86ac3f83af387112b0da"
+        },
+        "matrix-moderate-A/input-audit.json": {
+          "bytes": 936,
+          "sha256": "c97675130e0ba63a270c0a1dfb1ebfe5dd8b6eff9a5729ae6b6cbe6d4fff460f"
+        },
+        "matrix-moderate-A/manifest.json": {
+          "bytes": 8359,
+          "sha256": "c852b040e53087654ecac596406382b0803e0209e489f93d13cfcce8bdb6bad1"
+        },
+        "matrix-moderate-A/matrix-recipe-audit.json": {
+          "bytes": 705,
+          "sha256": "8070ac42fd6dc73739ce6536ecfbd97d91254c431d5c2a555845696194f77ee2"
+        },
+        "matrix-moderate-A/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "matrix-moderate-A/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "matrix-moderate-A/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "matrix-moderate-A/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "matrix-moderate-A/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "matrix-moderate-A/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "matrix-moderate-A/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "matrix-moderate-A/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "matrix-moderate-A/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "matrix-moderate-A/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "matrix-moderate-A/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "matrix-moderate-A/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "matrix-moderate-A/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "matrix-moderate-A/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "matrix-moderate-A/reference-verification.json": {
+          "bytes": 2088,
+          "sha256": "18a732b7ac79eac86872021aad923925188c056d19e17fa5ce751443c0988b5a"
+        },
+        "matrix-moderate-A/state.ssz": {
+          "bytes": 401253697,
+          "sha256": "fb29ff5461d2c8a18bfc4946baa75ef4335b9f630cd7d0fcf3c04ce2f46b2d17"
+        }
+      },
+      "name": "pq-orbit-pr5989-b9bcbcc-pre-epoch-matrix-moderate-A.tar.zst",
+      "sha256": "882d705a525c01db6055733b4db762b869e433ceafe986075a6221447ca82db2"
+    },
+    {
+      "archive_verification": "All decompressed regular-file sizes and SHA-256 digests matched source files",
+      "bytes": 176875154,
+      "contents": {
+        "matrix-moderate-B/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "matrix-moderate-B/config.json": {
+          "bytes": 459,
+          "sha256": "de05cd3ef03b030c8a859df92baf8dc2ff6d4d41db6fdb150f96a2e13bd321f6"
+        },
+        "matrix-moderate-B/config.yaml": {
+          "bytes": 3743,
+          "sha256": "383034aa8bd56c83801b15d8e2f47d96e0e9721f8b0b86ac3f83af387112b0da"
+        },
+        "matrix-moderate-B/input-audit.json": {
+          "bytes": 936,
+          "sha256": "ea0d50487d0aa3a7ea86508e285622ccfd2527b96a3e73786b90197fb6ab3125"
+        },
+        "matrix-moderate-B/manifest-key-only.json": {
+          "bytes": 8622,
+          "sha256": "aede32fb8b6217ef5acb5729ab0d36be1352fa90ef8ec444c8550712c807983a"
+        },
+        "matrix-moderate-B/manifest.json": {
+          "bytes": 8512,
+          "sha256": "c1a690de4c52b5929669cf61cb1d469caf684a5396e4b90a5c67b689d6b55884"
+        },
+        "matrix-moderate-B/matrix-recipe-audit.json": {
+          "bytes": 705,
+          "sha256": "8070ac42fd6dc73739ce6536ecfbd97d91254c431d5c2a555845696194f77ee2"
+        },
+        "matrix-moderate-B/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "matrix-moderate-B/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "matrix-moderate-B/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "matrix-moderate-B/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "matrix-moderate-B/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "matrix-moderate-B/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "matrix-moderate-B/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "matrix-moderate-B/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "matrix-moderate-B/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "matrix-moderate-B/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "matrix-moderate-B/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "matrix-moderate-B/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "matrix-moderate-B/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "matrix-moderate-B/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "matrix-moderate-B/reference-key-only-verification.json": {
+          "bytes": 1289,
+          "sha256": "a17af88e5e9de87eb3c81a65a27687460f4cefd170457173eb7815b4a80d9777"
+        },
+        "matrix-moderate-B/reference-verification.json": {
+          "bytes": 2083,
+          "sha256": "fae784f29d4c8dfa3fa346f630e33f22676762bc796668db30a903c7db2686ba"
+        },
+        "matrix-moderate-B/state.ssz": {
+          "bytes": 388113787,
+          "sha256": "23b0dd773f1e2043a6f2fa8b6f472af83192022b0954ae554042b0a5638e656c"
+        }
+      },
+      "name": "pq-orbit-pr5989-b9bcbcc-pre-epoch-matrix-moderate-B.tar.zst",
+      "sha256": "34999494436d6ba5d1bd4659381c6a47a359765bd2611fd18fbb13570cf4e4cf"
+    },
+    {
+      "archive_verification": "All decompressed regular-file sizes and SHA-256 digests matched source files",
+      "bytes": 137966019,
+      "contents": {
+        "high-fan-in/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "high-fan-in/config.json": {
+          "bytes": 459,
+          "sha256": "de05cd3ef03b030c8a859df92baf8dc2ff6d4d41db6fdb150f96a2e13bd321f6"
+        },
+        "high-fan-in/config.yaml": {
+          "bytes": 3743,
+          "sha256": "383034aa8bd56c83801b15d8e2f47d96e0e9721f8b0b86ac3f83af387112b0da"
+        },
+        "high-fan-in/input-audit.json": {
+          "bytes": 936,
+          "sha256": "c97675130e0ba63a270c0a1dfb1ebfe5dd8b6eff9a5729ae6b6cbe6d4fff460f"
+        },
+        "high-fan-in/manifest.json": {
+          "bytes": 5490,
+          "sha256": "836573866d6a2b30d723dc005f3fa9d65446be4243dbad96310f6c4891b309bb"
+        },
+        "high-fan-in/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "high-fan-in/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "high-fan-in/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "high-fan-in/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "high-fan-in/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "high-fan-in/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "high-fan-in/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "high-fan-in/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "high-fan-in/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "high-fan-in/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "high-fan-in/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "high-fan-in/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "high-fan-in/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "high-fan-in/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "high-fan-in/reference-verification.json": {
+          "bytes": 2083,
+          "sha256": "ad086db20e7290fff63de98922e0102f7fda10e125b28adf0593827a6617133d"
+        },
+        "high-fan-in/state.ssz": {
+          "bytes": 401253697,
+          "sha256": "fedb4d11d3be6944e9f56b24f60336086a3ad19f904bf231c9ca9a8fe7070d3e"
+        }
+      },
+      "name": "pq-orbit-pr5989-b9bcbcc-pre-epoch-high-fan-in.tar.zst",
+      "sha256": "6ce61ca61b8a4b1e275f7e5ee051622d471fae7e40e682036478b573522f62a1"
+    },
+    {
+      "archive_verification": "All decompressed regular-file sizes and SHA-256 digests matched source files",
+      "bytes": 137391959,
+      "contents": {
+        "low-participation/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "low-participation/config.json": {
+          "bytes": 459,
+          "sha256": "de05cd3ef03b030c8a859df92baf8dc2ff6d4d41db6fdb150f96a2e13bd321f6"
+        },
+        "low-participation/config.yaml": {
+          "bytes": 3743,
+          "sha256": "383034aa8bd56c83801b15d8e2f47d96e0e9721f8b0b86ac3f83af387112b0da"
+        },
+        "low-participation/input-audit.json": {
+          "bytes": 936,
+          "sha256": "c97675130e0ba63a270c0a1dfb1ebfe5dd8b6eff9a5729ae6b6cbe6d4fff460f"
+        },
+        "low-participation/manifest.json": {
+          "bytes": 5484,
+          "sha256": "c2845e4c908e7bf84e621b3dcb5e9106c1a3c3bbbf6ec911236789f562b924cc"
+        },
+        "low-participation/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "low-participation/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "low-participation/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "low-participation/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "low-participation/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "low-participation/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "low-participation/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "low-participation/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "low-participation/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "low-participation/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "low-participation/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "low-participation/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "low-participation/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "low-participation/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "low-participation/reference-verification.json": {
+          "bytes": 2077,
+          "sha256": "b2482290bee28ea47b19dec1b7d9db52c130d7315182ce732e28ab4e3518c401"
+        },
+        "low-participation/state.ssz": {
+          "bytes": 341665867,
+          "sha256": "6edff0dfe567f3c382b2a7432d51a4383407e352764341a3e6320bf5e2c57ace"
+        }
+      },
+      "name": "pq-orbit-pr5989-b9bcbcc-pre-epoch-low-participation.tar.zst",
+      "sha256": "a9b129b13611d674e48473394db7acb3a8d8ebdd75792ce49d88666b41533376"
+    },
+    {
+      "archive_verification": "All decompressed regular-file sizes and SHA-256 digests matched source files",
+      "bytes": 137389447,
+      "contents": {
+        "low-participation-seed-1/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "low-participation-seed-1/config.json": {
+          "bytes": 459,
+          "sha256": "de05cd3ef03b030c8a859df92baf8dc2ff6d4d41db6fdb150f96a2e13bd321f6"
+        },
+        "low-participation-seed-1/config.yaml": {
+          "bytes": 3743,
+          "sha256": "383034aa8bd56c83801b15d8e2f47d96e0e9721f8b0b86ac3f83af387112b0da"
+        },
+        "low-participation-seed-1/input-audit.json": {
+          "bytes": 936,
+          "sha256": "c97675130e0ba63a270c0a1dfb1ebfe5dd8b6eff9a5729ae6b6cbe6d4fff460f"
+        },
+        "low-participation-seed-1/manifest.json": {
+          "bytes": 5825,
+          "sha256": "7eab207598b804d0c019a95430cf3b9914f73bcf46d72bb522e90cbcd4658d47"
+        },
+        "low-participation-seed-1/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "low-participation-seed-1/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "low-participation-seed-1/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "low-participation-seed-1/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "low-participation-seed-1/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "low-participation-seed-1/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "low-participation-seed-1/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "low-participation-seed-1/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "low-participation-seed-1/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "low-participation-seed-1/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "low-participation-seed-1/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "low-participation-seed-1/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "low-participation-seed-1/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "low-participation-seed-1/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "low-participation-seed-1/reference-verification.json": {
+          "bytes": 2077,
+          "sha256": "1b314bdab59339927c003ae680332f947eb50b3818ca7f689c7bc3d71bcca93b"
+        },
+        "low-participation-seed-1/seed-audit.json": {
+          "bytes": 673,
+          "sha256": "ef5b55202b6060da2c6b52db0073b2786fd568dc1cbfa6c4e82ee10404d2f4f5"
+        },
+        "low-participation-seed-1/state.ssz": {
+          "bytes": 341665867,
+          "sha256": "7a84782efc63a66dc4dd26eef50b01f0e5aa7cbf437f8ab2464a083807a70dad"
+        }
+      },
+      "name": "pq-orbit-pr5989-b9bcbcc-pre-epoch-low-participation-seed-1.tar.zst",
+      "sha256": "a1390f1d59644cd215abf75072310ff7fcb462243a94a756c585425f3aeb0ab0"
+    },
+    {
+      "archive_verification": "All decompressed regular-file sizes and SHA-256 digests matched source files",
+      "bytes": 137389442,
+      "contents": {
+        "low-participation-seed-2/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "low-participation-seed-2/config.json": {
+          "bytes": 459,
+          "sha256": "de05cd3ef03b030c8a859df92baf8dc2ff6d4d41db6fdb150f96a2e13bd321f6"
+        },
+        "low-participation-seed-2/config.yaml": {
+          "bytes": 3743,
+          "sha256": "383034aa8bd56c83801b15d8e2f47d96e0e9721f8b0b86ac3f83af387112b0da"
+        },
+        "low-participation-seed-2/input-audit.json": {
+          "bytes": 936,
+          "sha256": "c97675130e0ba63a270c0a1dfb1ebfe5dd8b6eff9a5729ae6b6cbe6d4fff460f"
+        },
+        "low-participation-seed-2/manifest.json": {
+          "bytes": 5825,
+          "sha256": "e6a02921d745939f262a01cfd8a90851a87974cb625eb23a49bb67013cc7d084"
+        },
+        "low-participation-seed-2/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "low-participation-seed-2/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "low-participation-seed-2/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "low-participation-seed-2/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "low-participation-seed-2/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "low-participation-seed-2/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "low-participation-seed-2/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "low-participation-seed-2/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "low-participation-seed-2/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "low-participation-seed-2/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "low-participation-seed-2/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "low-participation-seed-2/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "low-participation-seed-2/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "low-participation-seed-2/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "low-participation-seed-2/reference-verification.json": {
+          "bytes": 2077,
+          "sha256": "b739b820dfeed754a28964c4a86162435804592dcdd523b268b9e055d1475ee6"
+        },
+        "low-participation-seed-2/seed-audit.json": {
+          "bytes": 673,
+          "sha256": "18b68fca15179c3fb67b7a9e5cc65128c000d4553a931dd5774c7a8c0211b93d"
+        },
+        "low-participation-seed-2/state.ssz": {
+          "bytes": 341665867,
+          "sha256": "3dc363c19bb7004b1ef04713abe1b75a7d5e9b9b0cdce4933e28f212b6aab80b"
+        }
+      },
+      "name": "pq-orbit-pr5989-b9bcbcc-pre-epoch-low-participation-seed-2.tar.zst",
+      "sha256": "4d26e2ad805f813cb8fea13bf0c35c8591f4b9b7bb86a1f6721a4756c686cf3f"
+    },
+    {
+      "archive_verification": "All decompressed regular-file sizes and SHA-256 digests matched source files",
+      "bytes": 782251,
+      "contents": {
+        "correctness/all-self/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "correctness/all-self/config.json": {
+          "bytes": 455,
+          "sha256": "25684ff51adeef568450fa5e73289677edd7ae3befaffea645587cdf34d81d9a"
+        },
+        "correctness/all-self/config.yaml": {
+          "bytes": 3729,
+          "sha256": "3b7d298edcfd2c7647dc9bceb19bca361039e8eb78d978ecb59751600c2982f3"
+        },
+        "correctness/all-self/manifest-key-only.json": {
+          "bytes": 2562,
+          "sha256": "4960318b1e2360257c759a1ac588771d823b828e56bec3e336de43b98a137c8d"
+        },
+        "correctness/all-self/manifest.json": {
+          "bytes": 2160,
+          "sha256": "aa1fe2f136cad57da532411470ed3cb5681e3f92171b6849290fb755f05c6d07"
+        },
+        "correctness/all-self/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "correctness/all-self/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "correctness/all-self/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "correctness/all-self/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "correctness/all-self/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "correctness/all-self/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "correctness/all-self/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "correctness/all-self/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "correctness/all-self/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "correctness/all-self/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "correctness/all-self/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "correctness/all-self/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "correctness/all-self/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "correctness/all-self/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "correctness/all-self/reference-checkpoint.ssz": {
+          "bytes": 3149641,
+          "sha256": "d8ed1648137e753d1c62513ca66da0715f006f8596edf2563ac94dc9871edbb2"
+        },
+        "correctness/all-self/reference-key-only-post.ssz": {
+          "bytes": 2728649,
+          "sha256": "ffab89f523e2919b8b603a590ba0b161477b789c2c54bb8e3eddd2c61398ba31"
+        },
+        "correctness/all-self/reference-key-only-verification.json": {
+          "bytes": 687,
+          "sha256": "703c2f551468b4a1bf97a590d1846ccd40fc102049a61ba055e76bf33c4903d8"
+        },
+        "correctness/all-self/reference-post.ssz": {
+          "bytes": 2728649,
+          "sha256": "441f7f890348243f03ab54c4e0dc1028e61c163a7bbf607081165cc05493c952"
+        },
+        "correctness/all-self/reference-pre-upgrade.ssz": {
+          "bytes": 3149641,
+          "sha256": "5ecad35672771459803c2b83b9bd54a947b7d6ba84b057dd74de718f688bb75c"
+        },
+        "correctness/all-self/reference-verification.json": {
+          "bytes": 1326,
+          "sha256": "01142590142e14168f699085e42be20d2ca627c7aecfc771ed30464320415e48"
+        },
+        "correctness/all-self/state.ssz": {
+          "bytes": 3149641,
+          "sha256": "c56e6ed02e170f0b393a902a625e42e8e66fd9fffad236caa992b0b2cb999eed"
+        },
+        "correctness/builder-payment-quorum/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "correctness/builder-payment-quorum/config.json": {
+          "bytes": 455,
+          "sha256": "25684ff51adeef568450fa5e73289677edd7ae3befaffea645587cdf34d81d9a"
+        },
+        "correctness/builder-payment-quorum/config.yaml": {
+          "bytes": 3729,
+          "sha256": "3b7d298edcfd2c7647dc9bceb19bca361039e8eb78d978ecb59751600c2982f3"
+        },
+        "correctness/builder-payment-quorum/manifest-key-only.json": {
+          "bytes": 2604,
+          "sha256": "897ef48c80e91f219f169e1641f9c5a9592a1f4c0934803ff39dfb641637f762"
+        },
+        "correctness/builder-payment-quorum/manifest.json": {
+          "bytes": 2174,
+          "sha256": "b095c1b13c126be978449b88c3069955772a00e6e8af753ddfd2de6514149022"
+        },
+        "correctness/builder-payment-quorum/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "correctness/builder-payment-quorum/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "correctness/builder-payment-quorum/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "correctness/builder-payment-quorum/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "correctness/builder-payment-quorum/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "correctness/builder-payment-quorum/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "correctness/builder-payment-quorum/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "correctness/builder-payment-quorum/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "correctness/builder-payment-quorum/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "correctness/builder-payment-quorum/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "correctness/builder-payment-quorum/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "correctness/builder-payment-quorum/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "correctness/builder-payment-quorum/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "correctness/builder-payment-quorum/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "correctness/builder-payment-quorum/reference-checkpoint.ssz": {
+          "bytes": 3149983,
+          "sha256": "88533864232222f297e1bde1e1e10517f3124e349604f7d35acd7189729a8f2a"
+        },
+        "correctness/builder-payment-quorum/reference-key-only-post.ssz": {
+          "bytes": 2728883,
+          "sha256": "a9bc4e42dca75bdf7955ca2acefb540d36d4e383078a448da0e25e0e3f26386e"
+        },
+        "correctness/builder-payment-quorum/reference-key-only-verification.json": {
+          "bytes": 687,
+          "sha256": "3048acd75b08438ae88fc871d217c6e9ea16b188573ce98e4de36b147ecb034e"
+        },
+        "correctness/builder-payment-quorum/reference-post.ssz": {
+          "bytes": 2728883,
+          "sha256": "764f008400c144ef410f0d07708cd3e4284ae8ae08534cdfa2b2bee18563d09c"
+        },
+        "correctness/builder-payment-quorum/reference-pre-upgrade.ssz": {
+          "bytes": 3149983,
+          "sha256": "bebc24bad0dcc0e0ba46a0dd3a331fa58278948cff8ab08625938687637a3184"
+        },
+        "correctness/builder-payment-quorum/reference-verification.json": {
+          "bytes": 1326,
+          "sha256": "546fda0d35ea8c110f0f7b285bc265e3b35fcbef6380aa4726d09efc302d6034"
+        },
+        "correctness/builder-payment-quorum/state.ssz": {
+          "bytes": 3149911,
+          "sha256": "a4d49515190fafaf04b9aec93c407ae78d5e809cffe65764c83f0ab91a5a0c00"
+        },
+        "correctness/consolidations/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "correctness/consolidations/config.json": {
+          "bytes": 455,
+          "sha256": "25684ff51adeef568450fa5e73289677edd7ae3befaffea645587cdf34d81d9a"
+        },
+        "correctness/consolidations/config.yaml": {
+          "bytes": 3729,
+          "sha256": "3b7d298edcfd2c7647dc9bceb19bca361039e8eb78d978ecb59751600c2982f3"
+        },
+        "correctness/consolidations/manifest.json": {
+          "bytes": 2166,
+          "sha256": "cb858f70cd415d95e1a727bd7b703907cef914013fe514809ba8cca42b0c599e"
+        },
+        "correctness/consolidations/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "correctness/consolidations/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "correctness/consolidations/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "correctness/consolidations/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "correctness/consolidations/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "correctness/consolidations/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "correctness/consolidations/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "correctness/consolidations/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "correctness/consolidations/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "correctness/consolidations/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "correctness/consolidations/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "correctness/consolidations/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "correctness/consolidations/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "correctness/consolidations/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "correctness/consolidations/reference-checkpoint.ssz": {
+          "bytes": 3149641,
+          "sha256": "06401e442b4d968fe240d61c4c10579409815552f3b34360545136aa64634ddf"
+        },
+        "correctness/consolidations/reference-post.ssz": {
+          "bytes": 2728585,
+          "sha256": "ca94b13c06eab433a8b7b769d22913497a4d2014b3b92602c7320177f9abab26"
+        },
+        "correctness/consolidations/reference-pre-upgrade.ssz": {
+          "bytes": 3149641,
+          "sha256": "3f91160659376eb05397dbfd012070995f84c9b97f8cf6856bb882ce2c0deb9c"
+        },
+        "correctness/consolidations/reference-verification.json": {
+          "bytes": 1326,
+          "sha256": "759f845748dd6377a6bc91dfb00e96669b6561b42741d611cf98f7e448adf7d1"
+        },
+        "correctness/consolidations/state.ssz": {
+          "bytes": 3149641,
+          "sha256": "b224c4f5c50ac084c1d9288eba9b47ac8e7813f81e7175f983d8f2faf756b3d0"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/config.json": {
+          "bytes": 455,
+          "sha256": "25684ff51adeef568450fa5e73289677edd7ae3befaffea645587cdf34d81d9a"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/config.yaml": {
+          "bytes": 3729,
+          "sha256": "3b7d298edcfd2c7647dc9bceb19bca361039e8eb78d978ecb59751600c2982f3"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/manifest-key-only.json": {
+          "bytes": 2652,
+          "sha256": "bd1c65ae97d9ff62bf18c5571a4eea70f7d45dbd8541eaec242be08f9b621ae2"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/manifest.json": {
+          "bytes": 2190,
+          "sha256": "eb5097d7d6362d2afa6ae9dbfff1cca2c460941b4cea6608b703d539cb2f360f"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/reference-checkpoint.ssz": {
+          "bytes": 3150217,
+          "sha256": "45341f50e512142aef3d966a6cca45dcca385b5f0f1daaa29e7457c8029c024c"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/reference-key-only-post.ssz": {
+          "bytes": 2729193,
+          "sha256": "d6b14c86bce5abc3f0ca8fce0dbd831cc5ce84a924c4cf47076421ae356dd471"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/reference-key-only-verification.json": {
+          "bytes": 687,
+          "sha256": "15d1b5c071f3e4406d31ce890bbd6ced14d722f9c47ad3434052b4b278728329"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/reference-post.ssz": {
+          "bytes": 2729193,
+          "sha256": "7c4f7efad590670941bc4cd19e1316e8ab1233ba6e449600341ca56ddab63220"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/reference-pre-upgrade.ssz": {
+          "bytes": 3150217,
+          "sha256": "4315234cf6bd3a84f89a203838eb228573ba159ad66415432e515a5232e3c4d8"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/reference-verification.json": {
+          "bytes": 1326,
+          "sha256": "0c0063f7ab758c80155b09daaedc4cd805773b2fd42d9779e3995e8bcf28f709"
+        },
+        "correctness/deposit-postpone-withdrawn-unfinalized/state.ssz": {
+          "bytes": 3150409,
+          "sha256": "c415081fcee76a6b35c3bfd41d1c93326dc1705c648186e9f5d8514e054009e9"
+        },
+        "correctness/ejection-activation-slashing/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "correctness/ejection-activation-slashing/config.json": {
+          "bytes": 455,
+          "sha256": "25684ff51adeef568450fa5e73289677edd7ae3befaffea645587cdf34d81d9a"
+        },
+        "correctness/ejection-activation-slashing/config.yaml": {
+          "bytes": 3729,
+          "sha256": "3b7d298edcfd2c7647dc9bceb19bca361039e8eb78d978ecb59751600c2982f3"
+        },
+        "correctness/ejection-activation-slashing/manifest-key-only.json": {
+          "bytes": 2622,
+          "sha256": "c89b7dc950c9ef345bc10be071ae56ea1dd84da837f0491d7f7c036f39bd081c"
+        },
+        "correctness/ejection-activation-slashing/manifest.json": {
+          "bytes": 2180,
+          "sha256": "6b930cc100a0cb8cf29042b81154973ec3465c9d0fd1ca6c105a286dc8c973ec"
+        },
+        "correctness/ejection-activation-slashing/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "correctness/ejection-activation-slashing/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "correctness/ejection-activation-slashing/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "correctness/ejection-activation-slashing/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "correctness/ejection-activation-slashing/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "correctness/ejection-activation-slashing/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "correctness/ejection-activation-slashing/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "correctness/ejection-activation-slashing/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "correctness/ejection-activation-slashing/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "correctness/ejection-activation-slashing/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "correctness/ejection-activation-slashing/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "correctness/ejection-activation-slashing/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "correctness/ejection-activation-slashing/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "correctness/ejection-activation-slashing/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "correctness/ejection-activation-slashing/reference-checkpoint.ssz": {
+          "bytes": 3149551,
+          "sha256": "e18b319459ffb546b97f00f5238bb723afa0d5153a4a24903f6c32dde5470ee2"
+        },
+        "correctness/ejection-activation-slashing/reference-key-only-post.ssz": {
+          "bytes": 2728601,
+          "sha256": "795b94a0dde7ce582099f21fd1afc422a638432593c84f9cfbc5847a2adc4574"
+        },
+        "correctness/ejection-activation-slashing/reference-key-only-verification.json": {
+          "bytes": 687,
+          "sha256": "3de8d41d1ebfa69b133e3c06177770bcc7bb2a23abbc39f8369659d9c81da03b"
+        },
+        "correctness/ejection-activation-slashing/reference-post.ssz": {
+          "bytes": 2728601,
+          "sha256": "b00c31c48ff9c8db2259dcb4c3d65178b0a9081981a253647fe82ca90ecbb714"
+        },
+        "correctness/ejection-activation-slashing/reference-pre-upgrade.ssz": {
+          "bytes": 3149551,
+          "sha256": "fe0aeb9b37b174e5af5e4305654dec87ee774bdd8fc45383f257c35fc14a9fc9"
+        },
+        "correctness/ejection-activation-slashing/reference-verification.json": {
+          "bytes": 1326,
+          "sha256": "fa8f1a58008b06aaf5eefa12df162d30d8ed661ba23ac504c790c25346067fbc"
+        },
+        "correctness/ejection-activation-slashing/state.ssz": {
+          "bytes": 3149641,
+          "sha256": "49d459136471437bcd4c491dcabc806d2b95bc6a64eb688b392ab9152b3fb003"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/config.json": {
+          "bytes": 455,
+          "sha256": "25684ff51adeef568450fa5e73289677edd7ae3befaffea645587cdf34d81d9a"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/config.yaml": {
+          "bytes": 3729,
+          "sha256": "3b7d298edcfd2c7647dc9bceb19bca361039e8eb78d978ecb59751600c2982f3"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/manifest.json": {
+          "bytes": 2192,
+          "sha256": "479d1b756fa7f7f432333586fcb49a88e9bdc0def9c2bea3ae299d99049146d0"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/reference-checkpoint.ssz": {
+          "bytes": 3149551,
+          "sha256": "d593c443af06dd80e513195855a8a965184917b23756070538cb6bd754f52811"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/reference-post.ssz": {
+          "bytes": 2728617,
+          "sha256": "f22e0756b9bdeeca5fc54b6ed7fe3fc05780df115a1d48d7391da08cd6e32db1"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/reference-pre-upgrade.ssz": {
+          "bytes": 3149551,
+          "sha256": "047f15f0f088936279af30ef996b3fed7015091333d9fbc1922ab8f2122dcd64"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/reference-verification.json": {
+          "bytes": 1326,
+          "sha256": "013c01e86ec7f059c86e5047a1d899558fc8129b558dd3f6e54ef93972a3452e"
+        },
+        "correctness/maturing-ordinary-and-fork-consolidation/state.ssz": {
+          "bytes": 3149567,
+          "sha256": "a18d4ddc2a4b6c0401ab9c87e34a6b7de797e99b0423d24ee3d36b0bcddce4db"
+        },
+        "correctness/new-validator-and-topup/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "correctness/new-validator-and-topup/config.json": {
+          "bytes": 455,
+          "sha256": "25684ff51adeef568450fa5e73289677edd7ae3befaffea645587cdf34d81d9a"
+        },
+        "correctness/new-validator-and-topup/config.yaml": {
+          "bytes": 3729,
+          "sha256": "3b7d298edcfd2c7647dc9bceb19bca361039e8eb78d978ecb59751600c2982f3"
+        },
+        "correctness/new-validator-and-topup/manifest-key-only.json": {
+          "bytes": 2607,
+          "sha256": "3a7db52dc8165131dc1c0b792f6d80bbe8b8511494c789036653aa2a2573c0bb"
+        },
+        "correctness/new-validator-and-topup/manifest.json": {
+          "bytes": 2175,
+          "sha256": "2346751dcdb8b46608cf99ee217f48b2d599568fe89effdaee924ad49bf4d5ad"
+        },
+        "correctness/new-validator-and-topup/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "correctness/new-validator-and-topup/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "correctness/new-validator-and-topup/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "correctness/new-validator-and-topup/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "correctness/new-validator-and-topup/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "correctness/new-validator-and-topup/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "correctness/new-validator-and-topup/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "correctness/new-validator-and-topup/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "correctness/new-validator-and-topup/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "correctness/new-validator-and-topup/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "correctness/new-validator-and-topup/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "correctness/new-validator-and-topup/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "correctness/new-validator-and-topup/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "correctness/new-validator-and-topup/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "correctness/new-validator-and-topup/reference-checkpoint.ssz": {
+          "bytes": 3149780,
+          "sha256": "7b3775c882412d2c37f6a3d09e64a21115be63fec30ecac20fe6fdda43f44ce6"
+        },
+        "correctness/new-validator-and-topup/reference-key-only-post.ssz": {
+          "bytes": 2728812,
+          "sha256": "7d28c99d8488ef3397ce84d05121afbd6634b83199dce040bb4e11f04f85c4eb"
+        },
+        "correctness/new-validator-and-topup/reference-key-only-verification.json": {
+          "bytes": 687,
+          "sha256": "5c24e4ac03f0c740f9f2bb90cd4629cc5727b11c679b866d414664e584a9ac9f"
+        },
+        "correctness/new-validator-and-topup/reference-post.ssz": {
+          "bytes": 2728812,
+          "sha256": "1c9b81964050b19d20225d4c9578e2aed88ee55b1b91f19fdaa153270bcdeab2"
+        },
+        "correctness/new-validator-and-topup/reference-pre-upgrade.ssz": {
+          "bytes": 3149780,
+          "sha256": "a78d9055452d2f6246e8d476bc8509311b2e0c37774d90deea161cdce0c9b36c"
+        },
+        "correctness/new-validator-and-topup/reference-verification.json": {
+          "bytes": 1326,
+          "sha256": "eb082d02984abdfeca36aefe746e3d59ed00f368538b90ee8cccee7f7e7d66b8"
+        },
+        "correctness/new-validator-and-topup/state.ssz": {
+          "bytes": 3150025,
+          "sha256": "7845e59e568d2166e3768f8a1346835f813b36a4044fcad812914d1bcef976ef"
+        },
+        "correctness/one-hop-overwrite/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "correctness/one-hop-overwrite/config.json": {
+          "bytes": 455,
+          "sha256": "25684ff51adeef568450fa5e73289677edd7ae3befaffea645587cdf34d81d9a"
+        },
+        "correctness/one-hop-overwrite/config.yaml": {
+          "bytes": 3729,
+          "sha256": "3b7d298edcfd2c7647dc9bceb19bca361039e8eb78d978ecb59751600c2982f3"
+        },
+        "correctness/one-hop-overwrite/manifest.json": {
+          "bytes": 2169,
+          "sha256": "34c3f3982a6362f43effba6b1e6c0cde54a711a41cc5524abcc4ea69fda37529"
+        },
+        "correctness/one-hop-overwrite/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "correctness/one-hop-overwrite/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "correctness/one-hop-overwrite/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "correctness/one-hop-overwrite/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "correctness/one-hop-overwrite/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "correctness/one-hop-overwrite/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "correctness/one-hop-overwrite/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "correctness/one-hop-overwrite/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "correctness/one-hop-overwrite/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "correctness/one-hop-overwrite/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "correctness/one-hop-overwrite/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "correctness/one-hop-overwrite/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "correctness/one-hop-overwrite/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "correctness/one-hop-overwrite/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "correctness/one-hop-overwrite/reference-checkpoint.ssz": {
+          "bytes": 3149641,
+          "sha256": "22773b2d11feafa547d627c98bf814f0d5ac966afac783bed49f94c85340abee"
+        },
+        "correctness/one-hop-overwrite/reference-post.ssz": {
+          "bytes": 2728617,
+          "sha256": "713fd67044e3a910dd045be8907d3ceecd47a4bf9e3179fa8c399a25cb676e5d"
+        },
+        "correctness/one-hop-overwrite/reference-pre-upgrade.ssz": {
+          "bytes": 3149641,
+          "sha256": "46b2b41a96a6c86cdf9462c7843f1ee4d7de5c93dbd3351051eb00726b41dc36"
+        },
+        "correctness/one-hop-overwrite/reference-verification.json": {
+          "bytes": 1326,
+          "sha256": "286bfb7b0ca9d3efb5b16b695d3a2b0f0586865c2d670fa67435db3a58d0a647"
+        },
+        "correctness/one-hop-overwrite/state.ssz": {
+          "bytes": 3149641,
+          "sha256": "9871cd25a0c10ed78c39a7f66b4dc454f1e064bafa65726e12daa0e96e1b2ff7"
+        },
+        "correctness/ordinary-pending-consolidation/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "correctness/ordinary-pending-consolidation/config.json": {
+          "bytes": 455,
+          "sha256": "25684ff51adeef568450fa5e73289677edd7ae3befaffea645587cdf34d81d9a"
+        },
+        "correctness/ordinary-pending-consolidation/config.yaml": {
+          "bytes": 3729,
+          "sha256": "3b7d298edcfd2c7647dc9bceb19bca361039e8eb78d978ecb59751600c2982f3"
+        },
+        "correctness/ordinary-pending-consolidation/manifest-key-only.json": {
+          "bytes": 2628,
+          "sha256": "3ad88a7a9e21bc2eeb6c53fa4d379808c04ca1fca7b2e0a9c8c129ee96270baa"
+        },
+        "correctness/ordinary-pending-consolidation/manifest.json": {
+          "bytes": 2182,
+          "sha256": "6d88d6825737db4556dd16f73758e6b0e7cb6005c8153c3419d2757b7cc6e730"
+        },
+        "correctness/ordinary-pending-consolidation/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "correctness/ordinary-pending-consolidation/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "correctness/ordinary-pending-consolidation/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "correctness/ordinary-pending-consolidation/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "correctness/ordinary-pending-consolidation/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "correctness/ordinary-pending-consolidation/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "correctness/ordinary-pending-consolidation/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "correctness/ordinary-pending-consolidation/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "correctness/ordinary-pending-consolidation/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "correctness/ordinary-pending-consolidation/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "correctness/ordinary-pending-consolidation/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "correctness/ordinary-pending-consolidation/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "correctness/ordinary-pending-consolidation/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "correctness/ordinary-pending-consolidation/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "correctness/ordinary-pending-consolidation/reference-checkpoint.ssz": {
+          "bytes": 3149567,
+          "sha256": "34f504fa499f68a7aa3149cc2d3886f37b9fc04e0167e5075cb1d3df0741e1d5"
+        },
+        "correctness/ordinary-pending-consolidation/reference-key-only-post.ssz": {
+          "bytes": 2728649,
+          "sha256": "188a31f36fa872ada3e1fe260adabb17d3e7e94a260795e84c2cdc325b75a6f3"
+        },
+        "correctness/ordinary-pending-consolidation/reference-key-only-verification.json": {
+          "bytes": 687,
+          "sha256": "0816492011c99d5229231932546c0e189975edd092f08306ac9cbaeb89239972"
+        },
+        "correctness/ordinary-pending-consolidation/reference-post.ssz": {
+          "bytes": 2728649,
+          "sha256": "34b98872b98e98dc71cd49f22c68e93657b6c5798b5e0a960712657c12eb00c8"
+        },
+        "correctness/ordinary-pending-consolidation/reference-pre-upgrade.ssz": {
+          "bytes": 3149567,
+          "sha256": "ab12421d64ba07f3f06917be25dd62aff5f9249ccebb4bb67aaf557810ca8fa1"
+        },
+        "correctness/ordinary-pending-consolidation/reference-verification.json": {
+          "bytes": 1326,
+          "sha256": "3d5ca42472383e418ad1cdac8350cc6f7a6f8cbc6fb57c720fcd4a07ab48f378"
+        },
+        "correctness/ordinary-pending-consolidation/state.ssz": {
+          "bytes": 3149567,
+          "sha256": "eb7dc805114b9bfcbce7a2de7aa321c9fb29980baf0c87a2c759a533de0dbe44"
+        },
+        "correctness/reserved-legacy/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "correctness/reserved-legacy/config.json": {
+          "bytes": 455,
+          "sha256": "25684ff51adeef568450fa5e73289677edd7ae3befaffea645587cdf34d81d9a"
+        },
+        "correctness/reserved-legacy/config.yaml": {
+          "bytes": 3729,
+          "sha256": "3b7d298edcfd2c7647dc9bceb19bca361039e8eb78d978ecb59751600c2982f3"
+        },
+        "correctness/reserved-legacy/manifest.json": {
+          "bytes": 2167,
+          "sha256": "3ae733a653c0f931db8cd1df87f9337e4d43f62fb79261ff5e7ed3189f850049"
+        },
+        "correctness/reserved-legacy/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "correctness/reserved-legacy/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "correctness/reserved-legacy/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "correctness/reserved-legacy/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "correctness/reserved-legacy/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "correctness/reserved-legacy/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "correctness/reserved-legacy/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "correctness/reserved-legacy/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "correctness/reserved-legacy/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "correctness/reserved-legacy/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "correctness/reserved-legacy/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "correctness/reserved-legacy/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "correctness/reserved-legacy/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "correctness/reserved-legacy/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "correctness/reserved-legacy/reference-checkpoint.ssz": {
+          "bytes": 3149641,
+          "sha256": "438808e87964f4d8027d494e1db8d2a409c270e54ec3aeb11b89c47759bf9b81"
+        },
+        "correctness/reserved-legacy/reference-post.ssz": {
+          "bytes": 2728617,
+          "sha256": "ed63dcfb1525cd8075581d2fc35497ba8a5b0b5a8bf8013adb76d812adc7a8dd"
+        },
+        "correctness/reserved-legacy/reference-pre-upgrade.ssz": {
+          "bytes": 3149641,
+          "sha256": "1b371ba71aade46c801d890fb257e18d665634290b0cf4be5c50124655d48a34"
+        },
+        "correctness/reserved-legacy/reference-verification.json": {
+          "bytes": 1326,
+          "sha256": "cc92b3518de76185824a2b07b604e82dcbde4a55ab2288e62216f11dec647bcb"
+        },
+        "correctness/reserved-legacy/state.ssz": {
+          "bytes": 3149641,
+          "sha256": "9f024909fc31cf67ded8ac51a9eb26cefd1b7f9660d5fe902762a01233d7c392"
+        },
+        "correctness/slashed-and-exited/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "correctness/slashed-and-exited/config.json": {
+          "bytes": 455,
+          "sha256": "25684ff51adeef568450fa5e73289677edd7ae3befaffea645587cdf34d81d9a"
+        },
+        "correctness/slashed-and-exited/config.yaml": {
+          "bytes": 3729,
+          "sha256": "3b7d298edcfd2c7647dc9bceb19bca361039e8eb78d978ecb59751600c2982f3"
+        },
+        "correctness/slashed-and-exited/manifest-key-only.json": {
+          "bytes": 2592,
+          "sha256": "aacd1a99176414c28689cb8eb00693d92100f7a88613c046f7779ea91740a511"
+        },
+        "correctness/slashed-and-exited/manifest.json": {
+          "bytes": 2170,
+          "sha256": "605f091fb05f947048410ca4e87fe8679da290b7dca0c10bbd9a73ec58ccb9cb"
+        },
+        "correctness/slashed-and-exited/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "correctness/slashed-and-exited/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "correctness/slashed-and-exited/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "correctness/slashed-and-exited/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "correctness/slashed-and-exited/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "correctness/slashed-and-exited/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "correctness/slashed-and-exited/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "correctness/slashed-and-exited/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "correctness/slashed-and-exited/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "correctness/slashed-and-exited/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "correctness/slashed-and-exited/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "correctness/slashed-and-exited/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "correctness/slashed-and-exited/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "correctness/slashed-and-exited/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "correctness/slashed-and-exited/reference-checkpoint.ssz": {
+          "bytes": 3149461,
+          "sha256": "8c8b85fe4e3dd24a5ea5cec90bd4d9b60c7da19d8e7b4ef79b75083836c4b986"
+        },
+        "correctness/slashed-and-exited/reference-key-only-post.ssz": {
+          "bytes": 2728617,
+          "sha256": "389ecc6b97587069b73032e9578ca2c88530e761eeb4e5c2aa21ec6800442fc1"
+        },
+        "correctness/slashed-and-exited/reference-key-only-verification.json": {
+          "bytes": 687,
+          "sha256": "55647c3f0b9adc5a49941b990601c35febbe288b207acf11fdbb0dd5aed8df3d"
+        },
+        "correctness/slashed-and-exited/reference-post.ssz": {
+          "bytes": 2728617,
+          "sha256": "525ea343f848c9516f6fb5ea48324cfac1f49e8aa1137c8319669315bc3f4de9"
+        },
+        "correctness/slashed-and-exited/reference-pre-upgrade.ssz": {
+          "bytes": 3149461,
+          "sha256": "513c6cf23182f88da3ef8a2492acb2c6a9374b5aa979ec5cfbf12326b1a8f825"
+        },
+        "correctness/slashed-and-exited/reference-verification.json": {
+          "bytes": 1326,
+          "sha256": "05f5a3564e18c378441cbce2c16089c2d429622095dc353f457fbd2cd5a92c08"
+        },
+        "correctness/slashed-and-exited/state.ssz": {
+          "bytes": 3149461,
+          "sha256": "2f1ec5201c24ab49e9959eac70482decf664470fc2904ef89c35da5565efd88f"
+        },
+        "correctness/source-deposits-and-withdrawals/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "correctness/source-deposits-and-withdrawals/config.json": {
+          "bytes": 455,
+          "sha256": "25684ff51adeef568450fa5e73289677edd7ae3befaffea645587cdf34d81d9a"
+        },
+        "correctness/source-deposits-and-withdrawals/config.yaml": {
+          "bytes": 3729,
+          "sha256": "3b7d298edcfd2c7647dc9bceb19bca361039e8eb78d978ecb59751600c2982f3"
+        },
+        "correctness/source-deposits-and-withdrawals/manifest.json": {
+          "bytes": 2183,
+          "sha256": "43d3ba666015021cf108399c68969a57613153f082ec63783eb99efb754e3cf7"
+        },
+        "correctness/source-deposits-and-withdrawals/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "correctness/source-deposits-and-withdrawals/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "correctness/source-deposits-and-withdrawals/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "correctness/source-deposits-and-withdrawals/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "correctness/source-deposits-and-withdrawals/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "correctness/source-deposits-and-withdrawals/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "correctness/source-deposits-and-withdrawals/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "correctness/source-deposits-and-withdrawals/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "correctness/source-deposits-and-withdrawals/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "correctness/source-deposits-and-withdrawals/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "correctness/source-deposits-and-withdrawals/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "correctness/source-deposits-and-withdrawals/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "correctness/source-deposits-and-withdrawals/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "correctness/source-deposits-and-withdrawals/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "correctness/source-deposits-and-withdrawals/reference-checkpoint.ssz": {
+          "bytes": 3150241,
+          "sha256": "01fa57c5b6ea93d9db052f299016f99c1df4bb3143570c11795bf77f10c81554"
+        },
+        "correctness/source-deposits-and-withdrawals/reference-post.ssz": {
+          "bytes": 2729233,
+          "sha256": "e213c7159fc94041aad2aeb5f9d5e3ca05b741a4cf6cab42880339d495a54896"
+        },
+        "correctness/source-deposits-and-withdrawals/reference-pre-upgrade.ssz": {
+          "bytes": 3150241,
+          "sha256": "227d8e525459ef301f293e19cee93fde545ce7e87071de823dc8ef5d9acc67da"
+        },
+        "correctness/source-deposits-and-withdrawals/reference-verification.json": {
+          "bytes": 1326,
+          "sha256": "664ae01806abfea3da77509ade8b12783dc1200233a793b50f5198e1d8d52566"
+        },
+        "correctness/source-deposits-and-withdrawals/state.ssz": {
+          "bytes": 3150241,
+          "sha256": "0a6460d37887ea166ee64bd317f3355600204e528590967948385da00dc51fed"
+        },
+        "correctness/stale-key/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "correctness/stale-key/config.json": {
+          "bytes": 455,
+          "sha256": "25684ff51adeef568450fa5e73289677edd7ae3befaffea645587cdf34d81d9a"
+        },
+        "correctness/stale-key/config.yaml": {
+          "bytes": 3729,
+          "sha256": "3b7d298edcfd2c7647dc9bceb19bca361039e8eb78d978ecb59751600c2982f3"
+        },
+        "correctness/stale-key/manifest.json": {
+          "bytes": 2161,
+          "sha256": "727f43a92575e101d193f223c5cdb759aa2eb107ab65f70d5016218349ab1d2e"
+        },
+        "correctness/stale-key/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "correctness/stale-key/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "correctness/stale-key/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "correctness/stale-key/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "correctness/stale-key/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "correctness/stale-key/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "correctness/stale-key/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "correctness/stale-key/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "correctness/stale-key/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "correctness/stale-key/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "correctness/stale-key/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "correctness/stale-key/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "correctness/stale-key/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "correctness/stale-key/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "correctness/stale-key/reference-checkpoint.ssz": {
+          "bytes": 3149641,
+          "sha256": "3e76160211136d3c3a04c672606613731175d50813c9517fc07e22266aadf40f"
+        },
+        "correctness/stale-key/reference-post.ssz": {
+          "bytes": 2728633,
+          "sha256": "f70f76287b9ba10efbeee8fe6a47f0980b44955d45ad271c3d2734bc4f01eed5"
+        },
+        "correctness/stale-key/reference-pre-upgrade.ssz": {
+          "bytes": 3149641,
+          "sha256": "953c525affa0e2e2c647f6f3f8860fbaf791fb82a0be05e836b278b9a52a6247"
+        },
+        "correctness/stale-key/reference-verification.json": {
+          "bytes": 1326,
+          "sha256": "a8e48fd16fddafc48b4b891a1160fc5c22ec256c5015a2a07bb9e7dabc067f8c"
+        },
+        "correctness/stale-key/state.ssz": {
+          "bytes": 3149641,
+          "sha256": "037a88082f0c167d8e0a4c1b1576a108bef65ebe60689f3a4e1538114f934ff1"
+        },
+        "correctness/stale-threshold/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "correctness/stale-threshold/config.json": {
+          "bytes": 455,
+          "sha256": "25684ff51adeef568450fa5e73289677edd7ae3befaffea645587cdf34d81d9a"
+        },
+        "correctness/stale-threshold/config.yaml": {
+          "bytes": 3729,
+          "sha256": "3b7d298edcfd2c7647dc9bceb19bca361039e8eb78d978ecb59751600c2982f3"
+        },
+        "correctness/stale-threshold/manifest.json": {
+          "bytes": 2167,
+          "sha256": "771b9141b921ff308feff31583974a4c76e7280cce7b46ccc2dacdb41c92afc0"
+        },
+        "correctness/stale-threshold/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "correctness/stale-threshold/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "correctness/stale-threshold/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "correctness/stale-threshold/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "correctness/stale-threshold/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "correctness/stale-threshold/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "correctness/stale-threshold/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "correctness/stale-threshold/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "correctness/stale-threshold/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "correctness/stale-threshold/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "correctness/stale-threshold/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "correctness/stale-threshold/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "correctness/stale-threshold/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "correctness/stale-threshold/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "correctness/stale-threshold/reference-checkpoint.ssz": {
+          "bytes": 3149641,
+          "sha256": "94d79303e62de83eeaf774f92611aa8fc466ebb0784974d64de50dbdffa0a4c3"
+        },
+        "correctness/stale-threshold/reference-post.ssz": {
+          "bytes": 2728633,
+          "sha256": "c7ad580c78a59e59c1cf2fefe141fe8ce1a1a5e8d1a2de45ce3e4cb7403b740a"
+        },
+        "correctness/stale-threshold/reference-pre-upgrade.ssz": {
+          "bytes": 3149641,
+          "sha256": "b486dd2fd2cb89e75a1c72906fa16185cf410dd4afd6fb1c468e9b3297155f91"
+        },
+        "correctness/stale-threshold/reference-verification.json": {
+          "bytes": 1326,
+          "sha256": "da48e6f8723593c2face6cda9c77ba1f8962d9cac5c91ba86906579e79316c10"
+        },
+        "correctness/stale-threshold/state.ssz": {
+          "bytes": 3149641,
+          "sha256": "e34a7bd19a21d552fbac9159b6c8e6b1971d882b1c899fdaadf074d793234a01"
+        },
+        "correctness/threshold-edges/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "correctness/threshold-edges/config.json": {
+          "bytes": 455,
+          "sha256": "25684ff51adeef568450fa5e73289677edd7ae3befaffea645587cdf34d81d9a"
+        },
+        "correctness/threshold-edges/config.yaml": {
+          "bytes": 3729,
+          "sha256": "3b7d298edcfd2c7647dc9bceb19bca361039e8eb78d978ecb59751600c2982f3"
+        },
+        "correctness/threshold-edges/manifest-key-only.json": {
+          "bytes": 2583,
+          "sha256": "06807c0b2b3fd1b84588b199f015a4eeae2df0c41a0f9271fce41d36a0542fee"
+        },
+        "correctness/threshold-edges/manifest.json": {
+          "bytes": 2167,
+          "sha256": "d1f227998f05b25955df97f1cab9cfc7b3a66a7587aa31b5911d979c038ffcc6"
+        },
+        "correctness/threshold-edges/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "correctness/threshold-edges/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "correctness/threshold-edges/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "correctness/threshold-edges/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "correctness/threshold-edges/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "correctness/threshold-edges/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "correctness/threshold-edges/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "correctness/threshold-edges/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "correctness/threshold-edges/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "correctness/threshold-edges/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "correctness/threshold-edges/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "correctness/threshold-edges/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "correctness/threshold-edges/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "correctness/threshold-edges/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "correctness/threshold-edges/reference-checkpoint.ssz": {
+          "bytes": 3149641,
+          "sha256": "d11800e9f3889f77f79e58d17c9a9ffa8d08c8d22b7998a0a39d3f7e1c9305ad"
+        },
+        "correctness/threshold-edges/reference-key-only-post.ssz": {
+          "bytes": 2728649,
+          "sha256": "836a5974d7fcefe96f1c6bd381d367ac69a249865fc6ddbf60df465b2ace8eb1"
+        },
+        "correctness/threshold-edges/reference-key-only-verification.json": {
+          "bytes": 687,
+          "sha256": "e7d76b8c1d886078dfc658cd7eebf0b2620e507be8d0ca2fd67a62e99ff32ea8"
+        },
+        "correctness/threshold-edges/reference-post.ssz": {
+          "bytes": 2728649,
+          "sha256": "79e23fd6f4663d69a47928159af62a39c3c7c0df140ae903c844ccbcc82e4232"
+        },
+        "correctness/threshold-edges/reference-pre-upgrade.ssz": {
+          "bytes": 3149641,
+          "sha256": "f90b3fd98e4f53a861783373964f50581399923e8a0f038e03142c66afa5ec6a"
+        },
+        "correctness/threshold-edges/reference-verification.json": {
+          "bytes": 1326,
+          "sha256": "013d9b52d5d35a4992466ebce8f4f214cdbd978cc67b166c2966e6ec525ad0c8"
+        },
+        "correctness/threshold-edges/state.ssz": {
+          "bytes": 3149641,
+          "sha256": "15a497a6f5b9eaa8e1023c0d858347fd638fde6da49a56574c84733d0c07206d"
+        }
+      },
+      "name": "pq-orbit-pr5989-b9bcbcc-pre-epoch-correctness.tar.zst",
+      "sha256": "44706e8386c01a5e263b9c140cff5f40e263b3320850881f8cd06740edb1cd62"
+    },
+    {
+      "archive_verification": "All decompressed regular-file sizes and SHA-256 digests matched source files",
+      "bytes": 460971006,
+      "contents": {
+        "diagnostics/all-self/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "diagnostics/all-self/checkpoint.ssz": {
+          "bytes": 401253383,
+          "sha256": "7f84c81e7db934b30ef77291f6e8fef8b5a5aadec1b5ac9bfc5d0cbfeab64888"
+        },
+        "diagnostics/all-self/config.json": {
+          "bytes": 459,
+          "sha256": "de05cd3ef03b030c8a859df92baf8dc2ff6d4d41db6fdb150f96a2e13bd321f6"
+        },
+        "diagnostics/all-self/config.yaml": {
+          "bytes": 3743,
+          "sha256": "383034aa8bd56c83801b15d8e2f47d96e0e9721f8b0b86ac3f83af387112b0da"
+        },
+        "diagnostics/all-self/manifest.json": {
+          "bytes": 1371,
+          "sha256": "fc7e77d2b8164e98b65d5dafbfb5cb42a11f849b365e9d5ecc62f4c7d9147326"
+        },
+        "diagnostics/all-self/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "diagnostics/all-self/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "diagnostics/all-self/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "diagnostics/all-self/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "diagnostics/all-self/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "diagnostics/all-self/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "diagnostics/all-self/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "diagnostics/all-self/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "diagnostics/all-self/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "diagnostics/all-self/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "diagnostics/all-self/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "diagnostics/all-self/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "diagnostics/all-self/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "diagnostics/all-self/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "diagnostics/all-self/reference-verification.json": {
+          "bytes": 2083,
+          "sha256": "1a792abc35241265d56cc747b6c2f844154ebad59cfa1a0e25fc341fc1ce1b8c"
+        },
+        "diagnostics/matrix-heavy-A/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "diagnostics/matrix-heavy-A/checkpoint.ssz": {
+          "bytes": 401253383,
+          "sha256": "3e8b3b8f69b74a134798ec664b4894fc8c065c975abd835983ce0762bef139bb"
+        },
+        "diagnostics/matrix-heavy-A/config.json": {
+          "bytes": 459,
+          "sha256": "de05cd3ef03b030c8a859df92baf8dc2ff6d4d41db6fdb150f96a2e13bd321f6"
+        },
+        "diagnostics/matrix-heavy-A/config.yaml": {
+          "bytes": 3743,
+          "sha256": "383034aa8bd56c83801b15d8e2f47d96e0e9721f8b0b86ac3f83af387112b0da"
+        },
+        "diagnostics/matrix-heavy-A/manifest.json": {
+          "bytes": 1377,
+          "sha256": "290073c6dd4f95ee70fa56ba09853b8b41cac1d65dffc63b766b42ba109ef7f9"
+        },
+        "diagnostics/matrix-heavy-A/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "diagnostics/matrix-heavy-A/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "diagnostics/matrix-heavy-A/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "diagnostics/matrix-heavy-A/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "diagnostics/matrix-heavy-A/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "diagnostics/matrix-heavy-A/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "diagnostics/matrix-heavy-A/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "diagnostics/matrix-heavy-A/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "diagnostics/matrix-heavy-A/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "diagnostics/matrix-heavy-A/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "diagnostics/matrix-heavy-A/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "diagnostics/matrix-heavy-A/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "diagnostics/matrix-heavy-A/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "diagnostics/matrix-heavy-A/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "diagnostics/matrix-heavy-A/reference-verification.json": {
+          "bytes": 2088,
+          "sha256": "b939bb2365bd238e0c777b6285ec8f060a88dd570e7720f58725fc4c8cf174aa"
+        },
+        "diagnostics/matrix-heavy-B/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "diagnostics/matrix-heavy-B/checkpoint.ssz": {
+          "bytes": 341419763,
+          "sha256": "979e60d648e0b5ddd72c3089b61c53ace73c0ebd88f0cbeda1b48e33304f48ce"
+        },
+        "diagnostics/matrix-heavy-B/config.json": {
+          "bytes": 459,
+          "sha256": "de05cd3ef03b030c8a859df92baf8dc2ff6d4d41db6fdb150f96a2e13bd321f6"
+        },
+        "diagnostics/matrix-heavy-B/config.yaml": {
+          "bytes": 3743,
+          "sha256": "383034aa8bd56c83801b15d8e2f47d96e0e9721f8b0b86ac3f83af387112b0da"
+        },
+        "diagnostics/matrix-heavy-B/manifest.json": {
+          "bytes": 1377,
+          "sha256": "10fb20ce3d91e6162a0c4d78094a019072994984b6d68d3662415371a329481b"
+        },
+        "diagnostics/matrix-heavy-B/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "diagnostics/matrix-heavy-B/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "diagnostics/matrix-heavy-B/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "diagnostics/matrix-heavy-B/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "diagnostics/matrix-heavy-B/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "diagnostics/matrix-heavy-B/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "diagnostics/matrix-heavy-B/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "diagnostics/matrix-heavy-B/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "diagnostics/matrix-heavy-B/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "diagnostics/matrix-heavy-B/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "diagnostics/matrix-heavy-B/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "diagnostics/matrix-heavy-B/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "diagnostics/matrix-heavy-B/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "diagnostics/matrix-heavy-B/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "diagnostics/matrix-heavy-B/reference-verification.json": {
+          "bytes": 2082,
+          "sha256": "130f22c127965c2278660f649094c1eb2accf3a8a28b5685a5d17f40cda8d19c"
+        }
+      },
+      "name": "pq-orbit-pr5989-b9bcbcc-pre-epoch-diagnostics.tar.zst",
+      "sha256": "f0f0e318252cb4c25f69a6c8a149c0152a05a5b329ca2e88cb78c34ceef54217"
+    },
+    {
+      "archive_verification": "All decompressed regular-file sizes and SHA-256 digests matched source files",
+      "bytes": 273402865,
+      "contents": {
+        "generation-inputs/CONSENSUS-SPECS-LICENSE.txt": {
+          "bytes": 6555,
+          "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+        },
+        "generation-inputs/config.json": {
+          "bytes": 459,
+          "sha256": "de05cd3ef03b030c8a859df92baf8dc2ff6d4d41db6fdb150f96a2e13bd321f6"
+        },
+        "generation-inputs/config.yaml": {
+          "bytes": 3743,
+          "sha256": "383034aa8bd56c83801b15d8e2f47d96e0e9721f8b0b86ac3f83af387112b0da"
+        },
+        "generation-inputs/mainnet.ssz": {
+          "bytes": 340674125,
+          "sha256": "47d4656898cf297da3b61e867882df5d8fbf70cd5131415a3f6271cfd5ac9c14"
+        },
+        "generation-inputs/presets/altair.yaml": {
+          "bytes": 726,
+          "sha256": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb"
+        },
+        "generation-inputs/presets/bellatrix.yaml": {
+          "bytes": 613,
+          "sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529"
+        },
+        "generation-inputs/presets/capella.yaml": {
+          "bytes": 490,
+          "sha256": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110"
+        },
+        "generation-inputs/presets/deneb.yaml": {
+          "bytes": 572,
+          "sha256": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640"
+        },
+        "generation-inputs/presets/eip7716.yaml": {
+          "bytes": 259,
+          "sha256": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7"
+        },
+        "generation-inputs/presets/eip7805.yaml": {
+          "bytes": 336,
+          "sha256": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9"
+        },
+        "generation-inputs/presets/eip8148.yaml": {
+          "bytes": 169,
+          "sha256": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9"
+        },
+        "generation-inputs/presets/eip8205.yaml": {
+          "bytes": 271,
+          "sha256": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655"
+        },
+        "generation-inputs/presets/electra.yaml": {
+          "bytes": 1679,
+          "sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a"
+        },
+        "generation-inputs/presets/fulu.yaml": {
+          "bytes": 605,
+          "sha256": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016"
+        },
+        "generation-inputs/presets/gloas.yaml": {
+          "bytes": 690,
+          "sha256": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b"
+        },
+        "generation-inputs/presets/heze.yaml": {
+          "bytes": 251,
+          "sha256": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a"
+        },
+        "generation-inputs/presets/phase0.yaml": {
+          "bytes": 2342,
+          "sha256": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4"
+        },
+        "generation-inputs/presets/pq.yaml": {
+          "bytes": 1117,
+          "sha256": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+        },
+        "generation-inputs/reference-environment.json": {
+          "bytes": 1747,
+          "sha256": "e98736dc5c0f02caef3f47572be3f27c6749df31fb1f78749b50d211e15a2e0c"
+        },
+        "generation-inputs/staging.json": {
+          "bytes": 1383,
+          "sha256": "b5ae697763151a54cdd08f63c529021e97a5eb12db589f58353e1a831c8accbe"
+        },
+        "generation-inputs/staging.ssz": {
+          "bytes": 340928587,
+          "sha256": "eeded368ab6a3a16fc312733ab8e64509c15ca57630104f915bb362ba45fee0c"
+        }
+      },
+      "name": "pq-orbit-pr5989-b9bcbcc-pre-epoch-generation-inputs.tar.zst",
+      "sha256": "9be8619fbff692dd8c19eba3e8167bf371930051b0795d815b562df9b2e8113b"
+    }
+  ],
+  "benchmark_id": "pq-orbit-pr5989-b9bcbcc-pre-epoch",
+  "correctness_cases": [
+    "all-self",
+    "builder-payment-quorum",
+    "consolidations",
+    "deposit-postpone-withdrawn-unfinalized",
+    "ejection-activation-slashing",
+    "maturing-ordinary-and-fork-consolidation",
+    "new-validator-and-topup",
+    "one-hop-overwrite",
+    "ordinary-pending-consolidation",
+    "reserved-legacy",
+    "slashed-and-exited",
+    "source-deposits-and-withdrawals",
+    "stale-key",
+    "stale-threshold",
+    "threshold-edges"
+  ],
+  "count_semantics": {
+    "output_counts.remaining_valid_fork_consolidations": "Valid transfers pending at upgrade entry, before application of the registration stage."
+  },
+  "fixture_release": "v0.3.1",
+  "fixtures": [
+    {
+      "archive": "pq-orbit-pr5989-b9bcbcc-pre-epoch-all-self.tar.zst",
+      "counts": {
+        "active_validator_count": 726387,
+        "consolidation_registration_count": 0,
+        "pending_consolidation_count": 15558,
+        "pending_deposit_count": 3718,
+        "pending_partial_withdrawal_count": 1583,
+        "registration_count": 670279,
+        "self_registration_count": 670279,
+        "total_validator_balance_gwei": 44654934858019725,
+        "validator_count": 2422254
+      },
+      "full_post_root": "0xde5f6488edf4ab7c03efa63f6c145322c5fec26eee50e3b8f09756803f5b89d5",
+      "id": "all-self",
+      "input_root": "0x89688623433ce8c9c12aee6baaa30733c52527b85f1ffabe024c5f53f8f36192",
+      "input_sha256": "a6a8ec7fbd19110adf3e7d740637cfdaa9150c2018c5e147648f897ad7e02d08",
+      "key_only_post_root": "0xba1d92b2d52db9f652e87add6c2b530b1bfd8876b12daca29e90c7d3d73b6f58",
+      "output_counts": {
+        "attesting_candidate_count": 670181,
+        "candidate_effective_balance_max_gwei": 2048000000000,
+        "candidate_effective_balance_median_gwei": 32000000000,
+        "candidate_effective_balance_min_gwei": 27000000000,
+        "candidate_effective_balance_sum_gwei": 42165640000000000,
+        "remaining_valid_fork_consolidations": 0,
+        "total_validator_balance_gwei": 44655246114628063,
+        "validator_count": 2422256
+      },
+      "pre_upgrade_root": "0x81f56fbc35112b9343c6cbf9c8e9ce3762d7483560adc06eab08c640a44f11c4"
+    },
+    {
+      "archive": "pq-orbit-pr5989-b9bcbcc-pre-epoch-matrix-heavy-A.tar.zst",
+      "counts": {
+        "active_validator_count": 726387,
+        "consolidation_registration_count": 664818,
+        "pending_consolidation_count": 15558,
+        "pending_deposit_count": 3718,
+        "pending_partial_withdrawal_count": 1583,
+        "registration_count": 670279,
+        "self_registration_count": 5461,
+        "total_validator_balance_gwei": 44654934858019725,
+        "validator_count": 2422254
+      },
+      "full_post_root": "0xc5005f9423d4ccec787a7c71fee13bb3d37917e02af328d4cb9402fa4e6a3881",
+      "id": "matrix-heavy-A",
+      "input_root": "0x1f37e72834435e6185aaee181db53bbb00aaca9309caed8629b54f26eb65c0ec",
+      "input_sha256": "14fcbe26699b2a80cd0bdea2d67b80c76ad9f1a31b44f5139bc2f4c2554ce854",
+      "key_only_post_root": null,
+      "output_counts": {
+        "attesting_candidate_count": 5458,
+        "candidate_effective_balance_max_gwei": 8192000000000,
+        "candidate_effective_balance_median_gwei": 1806000000000,
+        "candidate_effective_balance_min_gwei": 32000000000,
+        "candidate_effective_balance_sum_gwei": 22074476000000000,
+        "remaining_valid_fork_consolidations": 664818,
+        "total_validator_balance_gwei": 44655246114628063,
+        "validator_count": 2422256
+      },
+      "pre_upgrade_root": "0x453490d6fd3a6ea9d674a5de72db61591d62c739229376e4abfd2590e4d89574"
+    },
+    {
+      "archive": "pq-orbit-pr5989-b9bcbcc-pre-epoch-matrix-heavy-B.tar.zst",
+      "counts": {
+        "active_validator_count": 61666,
+        "consolidation_registration_count": 0,
+        "pending_consolidation_count": 15558,
+        "pending_deposit_count": 3718,
+        "pending_partial_withdrawal_count": 1583,
+        "registration_count": 5461,
+        "self_registration_count": 5461,
+        "total_validator_balance_gwei": 44654934858019725,
+        "validator_count": 2422254
+      },
+      "full_post_root": "0xd6b3868621911c93c873b5916eae113938e0a6e24f2b1fd5a47e7fb03820addb",
+      "id": "matrix-heavy-B",
+      "input_root": "0xcb98be3f4565c640ac5561fab0051bb0719a452ceaebdb89e62ad80eb4abf2b8",
+      "input_sha256": "b2413327e2ff4aca23816e03da2d24b4d2a86fee74185d0c7207f06cf6e923a7",
+      "key_only_post_root": "0xaf909354a31081e82ed2258bd1f00d674c215d73f0915c059d3b83a596e04f7b",
+      "output_counts": {
+        "attesting_candidate_count": 5458,
+        "candidate_effective_balance_max_gwei": 2048000000000,
+        "candidate_effective_balance_median_gwei": 1806000000000,
+        "candidate_effective_balance_min_gwei": 32000000000,
+        "candidate_effective_balance_sum_gwei": 6050953000000000,
+        "remaining_valid_fork_consolidations": 0,
+        "total_validator_balance_gwei": 44655239663569683,
+        "validator_count": 2422256
+      },
+      "pre_upgrade_root": "0xb14100eb2090ff9ec371ce4c91767c0a3c2fbebc6af14e2a067711af10de593c"
+    },
+    {
+      "archive": "pq-orbit-pr5989-b9bcbcc-pre-epoch-matrix-moderate-A.tar.zst",
+      "counts": {
+        "active_validator_count": 726387,
+        "consolidation_registration_count": 145999,
+        "pending_consolidation_count": 15558,
+        "pending_deposit_count": 3718,
+        "pending_partial_withdrawal_count": 1583,
+        "registration_count": 670279,
+        "self_registration_count": 524280,
+        "total_validator_balance_gwei": 44654934858019725,
+        "validator_count": 2422254
+      },
+      "full_post_root": "0x6a42332549dc97e57b772ddfe4a1d173de3dc8e17e1debf2fd384887340a5bce",
+      "id": "matrix-moderate-A",
+      "input_root": "0xed75915ddad8346e7c9954d34e273a22f199a36e97b3f0613ac02c109ae825ad",
+      "input_sha256": "fb29ff5461d2c8a18bfc4946baa75ef4335b9f630cd7d0fcf3c04ce2f46b2d17",
+      "key_only_post_root": null,
+      "output_counts": {
+        "attesting_candidate_count": 524187,
+        "candidate_effective_balance_max_gwei": 2113000000000,
+        "candidate_effective_balance_median_gwei": 32000000000,
+        "candidate_effective_balance_min_gwei": 31000000000,
+        "candidate_effective_balance_sum_gwei": 42165313000000000,
+        "remaining_valid_fork_consolidations": 145999,
+        "total_validator_balance_gwei": 44655246114628063,
+        "validator_count": 2422256
+      },
+      "pre_upgrade_root": "0x157d18506c269036b36218dee145f9f1c8b7ecd376f352b46f4c684326b61609"
+    },
+    {
+      "archive": "pq-orbit-pr5989-b9bcbcc-pre-epoch-matrix-moderate-B.tar.zst",
+      "counts": {
+        "active_validator_count": 580393,
+        "consolidation_registration_count": 0,
+        "pending_consolidation_count": 15558,
+        "pending_deposit_count": 3718,
+        "pending_partial_withdrawal_count": 1583,
+        "registration_count": 524280,
+        "self_registration_count": 524280,
+        "total_validator_balance_gwei": 44654934858019725,
+        "validator_count": 2422254
+      },
+      "full_post_root": "0x679b79b76de6d6ea8a86f9dd6f6178587f8456c69b376d0a040b3807d92d4cea",
+      "id": "matrix-moderate-B",
+      "input_root": "0x75ec0357408965108e67b2198339e6f0c13cb95104dc0ec4dd6ff97394e78dcf",
+      "input_sha256": "23b0dd773f1e2043a6f2fa8b6f472af83192022b0954ae554042b0a5638e656c",
+      "key_only_post_root": "0xd1dd69e4a7e3063de61f47552a91e823d9464cb6882751b4c4f5d054e878c362",
+      "output_counts": {
+        "attesting_candidate_count": 524187,
+        "candidate_effective_balance_max_gwei": 2048000000000,
+        "candidate_effective_balance_median_gwei": 32000000000,
+        "candidate_effective_balance_min_gwei": 31000000000,
+        "candidate_effective_balance_sum_gwei": 42154648000000000,
+        "remaining_valid_fork_consolidations": 0,
+        "total_validator_balance_gwei": 44655246097116655,
+        "validator_count": 2422256
+      },
+      "pre_upgrade_root": "0xaae7b32612b8cd5c71a1f2cf633758c1ddb10431e248d94b1dfb36e0a6aa284c"
+    },
+    {
+      "archive": "pq-orbit-pr5989-b9bcbcc-pre-epoch-high-fan-in.tar.zst",
+      "counts": {
+        "active_validator_count": 726387,
+        "consolidation_registration_count": 669767,
+        "pending_consolidation_count": 15558,
+        "pending_deposit_count": 3718,
+        "pending_partial_withdrawal_count": 1583,
+        "registration_count": 670279,
+        "self_registration_count": 512,
+        "total_validator_balance_gwei": 44654934858019725,
+        "validator_count": 2422254
+      },
+      "full_post_root": "0x2f8251effd2b04afad4e31fbc09cca3ab32795c80d88e1bcea402d8c8fe43e9f",
+      "id": "high-fan-in",
+      "input_root": "0xf71dac804e6e1a79af153c76a1ac50982433feb4d41fe6c5ef5ec5693dcf8bd3",
+      "input_sha256": "fedb4d11d3be6944e9f56b24f60336086a3ad19f904bf231c9ca9a8fe7070d3e",
+      "key_only_post_root": null,
+      "output_counts": {
+        "attesting_candidate_count": 512,
+        "candidate_effective_balance_max_gwei": 8192000000000,
+        "candidate_effective_balance_median_gwei": 32000000000,
+        "candidate_effective_balance_min_gwei": 32000000000,
+        "candidate_effective_balance_sum_gwei": 101587000000000,
+        "remaining_valid_fork_consolidations": 669767,
+        "total_validator_balance_gwei": 44655246114628063,
+        "validator_count": 2422256
+      },
+      "pre_upgrade_root": "0x17d179130b6070ed5df3345775cba8922e9d716126c23790fd99fec5694513f7"
+    },
+    {
+      "archive": "pq-orbit-pr5989-b9bcbcc-pre-epoch-low-participation.tar.zst",
+      "counts": {
+        "active_validator_count": 726387,
+        "consolidation_registration_count": 0,
+        "pending_consolidation_count": 15558,
+        "pending_deposit_count": 3718,
+        "pending_partial_withdrawal_count": 1583,
+        "registration_count": 8192,
+        "self_registration_count": 8192,
+        "total_validator_balance_gwei": 44654934858019725,
+        "validator_count": 2422254
+      },
+      "full_post_root": "0x82db8f464eb40848c2ad7b5285fada40257785dc4f30742f3a7fb7aed648b461",
+      "id": "low-participation",
+      "input_root": "0xdeb3214fc3e45417f1659d959b6a872d2771ba7f59e69768b7d04e8fdb18d0c7",
+      "input_sha256": "6edff0dfe567f3c382b2a7432d51a4383407e352764341a3e6320bf5e2c57ace",
+      "key_only_post_root": null,
+      "output_counts": {
+        "attesting_candidate_count": 8192,
+        "candidate_effective_balance_max_gwei": 32000000000,
+        "candidate_effective_balance_median_gwei": 32000000000,
+        "candidate_effective_balance_min_gwei": 32000000000,
+        "candidate_effective_balance_sum_gwei": 262144000000000,
+        "remaining_valid_fork_consolidations": 0,
+        "total_validator_balance_gwei": 44655246114628063,
+        "validator_count": 2422256
+      },
+      "pre_upgrade_root": "0xb2334e30ab2ae90c08fa29147072b492967c550932aeb00cdbcea1ffa5162771"
+    },
+    {
+      "archive": "pq-orbit-pr5989-b9bcbcc-pre-epoch-low-participation-seed-1.tar.zst",
+      "counts": {
+        "active_validator_count": 726387,
+        "consolidation_registration_count": 0,
+        "pending_consolidation_count": 15558,
+        "pending_deposit_count": 3718,
+        "pending_partial_withdrawal_count": 1583,
+        "registration_count": 8192,
+        "self_registration_count": 8192,
+        "total_validator_balance_gwei": 44654934858019725,
+        "validator_count": 2422254
+      },
+      "full_post_root": "0x6fbcefe3115a22a681be5f9586b96eaaeacaf4a1f1f87d6cdf8d5d84ec27b2c2",
+      "id": "low-participation-seed-1",
+      "input_root": "0xb5e53dda73ab4f648bb3ef14453aa0b8adde1d8f2e6694817ba18c7365cca968",
+      "input_sha256": "7a84782efc63a66dc4dd26eef50b01f0e5aa7cbf437f8ab2464a083807a70dad",
+      "key_only_post_root": null,
+      "output_counts": {
+        "attesting_candidate_count": 8192,
+        "candidate_effective_balance_max_gwei": 32000000000,
+        "candidate_effective_balance_median_gwei": 32000000000,
+        "candidate_effective_balance_min_gwei": 32000000000,
+        "candidate_effective_balance_sum_gwei": 262144000000000,
+        "remaining_valid_fork_consolidations": 0,
+        "total_validator_balance_gwei": 44655246114628063,
+        "validator_count": 2422256
+      },
+      "pre_upgrade_root": "0x1033dff2f195c6d5c38f7e5c60911c75e783a7162611ec40f69befa74f767478"
+    },
+    {
+      "archive": "pq-orbit-pr5989-b9bcbcc-pre-epoch-low-participation-seed-2.tar.zst",
+      "counts": {
+        "active_validator_count": 726387,
+        "consolidation_registration_count": 0,
+        "pending_consolidation_count": 15558,
+        "pending_deposit_count": 3718,
+        "pending_partial_withdrawal_count": 1583,
+        "registration_count": 8192,
+        "self_registration_count": 8192,
+        "total_validator_balance_gwei": 44654934858019725,
+        "validator_count": 2422254
+      },
+      "full_post_root": "0x175952a7bdd289cc497adc80aeedb051e890db398139773354f8fad702e75de2",
+      "id": "low-participation-seed-2",
+      "input_root": "0x763196334fecddfb034df7711dd50ed234a74e4623ad6e329f252d856f14850d",
+      "input_sha256": "3dc363c19bb7004b1ef04713abe1b75a7d5e9b9b0cdce4933e28f212b6aab80b",
+      "key_only_post_root": null,
+      "output_counts": {
+        "attesting_candidate_count": 8192,
+        "candidate_effective_balance_max_gwei": 32000000000,
+        "candidate_effective_balance_median_gwei": 32000000000,
+        "candidate_effective_balance_min_gwei": 32000000000,
+        "candidate_effective_balance_sum_gwei": 262144000000000,
+        "remaining_valid_fork_consolidations": 0,
+        "total_validator_balance_gwei": 44655246114628063,
+        "validator_count": 2422256
+      },
+      "pre_upgrade_root": "0x0b738c7d1bdba8e2abb9ff4b4de23c6627b039fb6ebd16c54cef60a310ee47f2"
+    }
+  ],
+  "generator_implementation_revision": "600aa01953c3c3b94caa7a50d0398fd1276ccfd0",
+  "interface_version": 3,
+  "matrix_groups": [
+    {
+      "A": null,
+      "B": "all-self/manifest.json",
+      "C": "all-self/manifest-key-only.json",
+      "group_id": "ordinary-self-v1",
+      "mapping": "Byte-identical Heze state.ssz, same epoch/config/seed; C validates unique self registrations and ignores only target/threshold metadata",
+      "matched_input_sha256": "a6a8ec7fbd19110adf3e7d740637cfdaa9150c2018c5e147648f897ad7e02d08",
+      "shared_pre_upgrade_root": "0x81f56fbc35112b9343c6cbf9c8e9ce3762d7483560adc06eab08c640a44f11c4"
+    },
+    {
+      "A": "matrix-moderate-A",
+      "B": "matrix-moderate-B/manifest.json",
+      "C": "matrix-moderate-B/manifest-key-only.json",
+      "group_id": "moderate-preconsolidation-v1",
+      "mapping": "Byte-identical Heze state.ssz, same epoch/config/seed; C validates unique self registrations and ignores only target/threshold metadata",
+      "matched_input_sha256": "23b0dd773f1e2043a6f2fa8b6f472af83192022b0954ae554042b0a5638e656c",
+      "shared_pre_upgrade_root": "0xaae7b32612b8cd5c71a1f2cf633758c1ddb10431e248d94b1dfb36e0a6aa284c"
+    },
+    {
+      "A": "matrix-heavy-A",
+      "B": "matrix-heavy-B/manifest.json",
+      "C": "matrix-heavy-B/manifest-key-only.json",
+      "group_id": "heavy-preconsolidation-v1",
+      "mapping": "Byte-identical Heze state.ssz, same epoch/config/seed; C validates unique self registrations and ignores only target/threshold metadata",
+      "matched_input_sha256": "b2413327e2ff4aca23816e03da2d24b4d2a86fee74185d0c7207f06cf6e923a7",
+      "shared_pre_upgrade_root": "0xb14100eb2090ff9ec371ce4c91767c0a3c2fbebc6af14e2a067711af10de593c"
+    }
+  ],
+  "measurement_protocol": "v0.3.0",
+  "reference_environment": {
+    "generated_module_sha256": {
+      "fulu/mainnet.py": "6d5698c029e4de18187a64aabd946ffc66c08a79d2e8fc5b6a3de400712557c1",
+      "gloas/mainnet.py": "36c9af610e127a284a5c15b5ff0de684509d79d32148942ae2b9af76f652ef49",
+      "heze/mainnet.py": "ee8265cc41a9379783332410ffbaadffe24f9b49622fc6f704dadd20c975762f",
+      "pq/mainnet.py": "e757807ea2f1e409762e8d8e7229856d8a4f0dee90a1a862b2a1ea67c96f247a"
+    },
+    "packages": {
+      "Jinja2": "3.1.6",
+      "MarkupSafe": "3.0.4",
+      "Pygments": "2.21.0",
+      "annotated-types": "0.8.0",
+      "cachebox": "6.2.12",
+      "ckzg": "2.1.8",
+      "coverage": "7.18.0",
+      "cramjam": "2.15.0",
+      "cytoolz": "1.2.0",
+      "deepdiff": "9.2.1",
+      "eth-consensus-specs": "1.7.0b6",
+      "eth-hash": "0.8.0",
+      "eth-ssz-specs": "0.2.0",
+      "eth-typing": "6.0.0",
+      "eth-utils": "6.0.0",
+      "execnet": "2.1.2",
+      "frozendict": "2.5.1",
+      "hexbytes": "2.0.0",
+      "iniconfig": "2.3.1",
+      "lru-dict": "1.4.1",
+      "marko": "2.2.6",
+      "minizinc": "0.10.0",
+      "orderly-set": "5.5.0",
+      "packaging": "26.4",
+      "pip": "24.3.1",
+      "pluggy": "1.7.0",
+      "psutil": "7.2.2",
+      "py-lean-pq": "0.23.0b3",
+      "py_arkworks_bls12381": "0.5.0",
+      "pycryptodome": "3.24.1",
+      "pydantic": "2.14.4",
+      "pydantic_core": "2.50.5",
+      "pytest": "9.2.0",
+      "pytest-cov": "7.1.0",
+      "pytest-html": "4.2.0",
+      "pytest-metadata": "3.1.1",
+      "pytest-sugar": "1.1.1",
+      "pytest-xdist": "3.8.0",
+      "python-snappy": "0.7.3",
+      "rlp": "5.0.0",
+      "ruamel.yaml": "0.19.1",
+      "setuptools": "84.2.1",
+      "sortedcontainers": "2.4.0",
+      "termcolor": "3.4.0",
+      "toolz": "1.2.0",
+      "trie": "4.0.0",
+      "typing-inspection": "0.4.5",
+      "typing_extensions": "4.16.0"
+    },
+    "python_version": "3.13.5"
+  },
+  "serialized_diagnostic_checkpoints": [
+    "all-self",
+    "matrix-heavy-A",
+    "matrix-heavy-B"
+  ],
+  "tooling_revision": "fcbb459229a45285fd2def130c7b1bc197b872ce"
+}

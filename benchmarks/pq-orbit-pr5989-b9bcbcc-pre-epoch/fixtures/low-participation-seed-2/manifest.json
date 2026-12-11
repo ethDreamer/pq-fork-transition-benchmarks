@@ -1,0 +1,96 @@
+{
+  "artifact_role": "primary_pre_epoch_input",
+  "benchmark_id": "pq-orbit-pr5989-b9bcbcc-pre-epoch",
+  "boundary": "Final-slot process_slot completed; immediately before Heze process_epoch. Run epoch once, increment slot once, then upgrade_to_pq once.",
+  "boundary_id": "before_heze_epoch_processing",
+  "configuration_sha256": {
+    "config.json": "de05cd3ef03b030c8a859df92baf8dc2ff6d4d41db6fdb150f96a2e13bd321f6",
+    "config.yaml": "383034aa8bd56c83801b15d8e2f47d96e0e9721f8b0b86ac3f83af387112b0da",
+    "presets/altair.yaml": "5a431c09ff12a259b11c04daa0a52962144fa10931047f8a9c78e3214e079bfb",
+    "presets/bellatrix.yaml": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529",
+    "presets/capella.yaml": "52c9f3d1423280965ad7207968839e56ab2b30c32b32da9b9e7d1f68195d2110",
+    "presets/deneb.yaml": "4fd03435b10dba4ae9d04f0924bdf7f32722b7d083bc53bd3ce81874949d8640",
+    "presets/eip7716.yaml": "695f93d6e064e58d2a9394025e1cb9509cc9b6667ac059c63e82d224f5804cd7",
+    "presets/eip7805.yaml": "eb042b1c35291c53eb42f43c11226be074e4a1328556967a86f8f80acb542ac9",
+    "presets/eip8148.yaml": "d55cd8f53bcdb167402eef9e51bcde8435a4286b3b22b48aa1713c66f9248bd9",
+    "presets/eip8205.yaml": "dd10ecbe21df51f131209acc7f21998385d7c03af68d10e08f6b9858e338a655",
+    "presets/electra.yaml": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a",
+    "presets/fulu.yaml": "7b73bcfb577a01381fcc1a3a356d5a1325c20a439c762e2325743f95ee678016",
+    "presets/gloas.yaml": "3c19bf6aa0a3304e98507819252e5c028004f91478506ada627e552c4e02f11b",
+    "presets/heze.yaml": "a7a37382e2b9cf29e2e2d526fab038bf0718499573436ec3c12f4a6970527e2a",
+    "presets/phase0.yaml": "026a5f7b00f4ce05ec4530de9811070be850565e2ab3ba8130eb9c30cc7708f4",
+    "presets/pq.yaml": "ea706d3e3fd07fb915a45568060a2c6c8f4952976b78c717cc51ea7f86fed484"
+  },
+  "contract_revision": "b31a6408f4fc698eff6d65083033113a8ca8ef88",
+  "counts": {
+    "active_validator_count": 726387,
+    "consolidation_registration_count": 0,
+    "pending_consolidation_count": 15558,
+    "pending_deposit_count": 3718,
+    "pending_partial_withdrawal_count": 1583,
+    "registration_count": 8192,
+    "self_registration_count": 8192,
+    "total_validator_balance_gwei": 44654934858019725,
+    "validator_count": 2422254
+  },
+  "expected_post_root": "0x175952a7bdd289cc497adc80aeedb051e890db398139773354f8fad702e75de2",
+  "expected_pre_upgrade_root": "0x0b738c7d1bdba8e2abb9ff4b4de23c6627b039fb6ebd16c54cef60a310ee47f2",
+  "fixture_release": "v0.3.1",
+  "format_version": 2,
+  "generator_implementation_revision": "600aa01953c3c3b94caa7a50d0398fd1276ccfd0",
+  "generator_source_sha256": {
+    "audit_inputs.py": "80575e1c2ba8c827dcf31d674c2b26465376c30c46fca3b284c7ebdbfb6a3e09",
+    "epoch_reference.py": "df9fb841398651c885833aa4d47b7a321a4885b0f674e4dde271df58ba7a4d43",
+    "indexed_pq.py": "51aaad2c7b1c5b27c22c53b4ef524d2010e0b8cbc3f24738567b4de15db73473",
+    "key_only.py": "c260a5cedfae57f23acab0935504741363b27e59985f4347291d2b07c541495e",
+    "package_release.py": "936a1642b0026c3e2b8e7c9510c2aedd6a570028f2d73e2e19fdb5cfb0920818",
+    "run_suite.py": "5af237755eb9b6329732ee6e1f3438108c7dd7477d76c43174dc6c1a90d74746",
+    "small_cases.py": "1b70076c5de121f73b0cf8c01cc469de99e9ee18408f3dd3e37334f838a6c4fc",
+    "suite.py": "29c68f3ce89b8f6ec3f828520da6892805f6eb5c16f82de3644247b0beb6dd62"
+  },
+  "output_counts": {
+    "attesting_candidate_count": 8192,
+    "candidate_effective_balance_max_gwei": 32000000000,
+    "candidate_effective_balance_median_gwei": 32000000000,
+    "candidate_effective_balance_min_gwei": 32000000000,
+    "candidate_effective_balance_sum_gwei": 262144000000000,
+    "remaining_valid_fork_consolidations": 0,
+    "total_validator_balance_gwei": 44655246114628063,
+    "validator_count": 2422256
+  },
+  "pq_epoch": 495295,
+  "pre_state_bytes": 341665867,
+  "pre_state_root": "0x763196334fecddfb034df7711dd50ed234a74e4623ad6e329f252d856f14850d",
+  "pre_state_sha256": "3dc363c19bb7004b1ef04713abe1b75a7d5e9b9b0cdce4933e28f212b6aab80b",
+  "preset": "mainnet",
+  "process_slot_completed": true,
+  "provenance": {
+    "preparation": "Exact pinned Fulu->Gloas->Heze upgrades at source slot; synthetic registrations before 32 skipped slots. No synthetic blocks or registration request payload history replayed. Historical roots before source retained, subsequent roots computed by pinned process_slot.",
+    "randao_mutations": [
+      {
+        "mix_index": 36541,
+        "selected_epoch": 495295,
+        "value": "0xfbf069291d565f8552a9c24404aebb8e08ad0026fb1764d621058a809a0695dd"
+      },
+      {
+        "mix_index": 36542,
+        "selected_epoch": 495296,
+        "value": "0xd54f5bb73ac67ef315a6937d8a03d20e25acfaf7fbdb5599f4d106dfd0b00d56"
+      }
+    ],
+    "registration_note": "Unique per-source entries equal to self-registration requests followed by matching nonself overwrites; auth/state predicates checked by generator. Saturated request volume is synthetic and not attainable within the single modeled epoch's payload limit.",
+    "seed_variant": 2,
+    "source_root": "0x4ea9ccebfcbc05206c482bac0b8f6d2c7d73678a032d7944534479e00f435784",
+    "source_sha256": "47d4656898cf297da3b61e867882df5d8fbf70cd5131415a3f6271cfd5ac9c14",
+    "source_slot": 15849408,
+    "staging_root": "0x8151bf1b3a9cd9ec88f41246caf8e6732d8d81cee8a4ceaaa97fc446dd32d3f1",
+    "staging_sha256": "eeded368ab6a3a16fc312733ab8e64509c15ca57630104f915bb362ba45fee0c"
+  },
+  "reference_implementation_revision": "600aa01953c3c3b94caa7a50d0398fd1276ccfd0",
+  "reference_verification": "reference-verification.json",
+  "reproduction_tool_revision": "fcbb459229a45285fd2def130c7b1bc197b872ce",
+  "scenario": "low-participation-seed-2",
+  "slots_per_epoch": 32,
+  "spec_sha": "b9bcbcc1829e2e674492847542f7e61049f62678",
+  "state_slot": 15849439
+}

@@ -1,0 +1,31 @@
+{
+  "checkpoint_root": "0x71eb253396c90cdda1afd4ac9596529826bdaff2f42dd58a99f8f131d9d58a7b",
+  "diagnostic_equivalence": "Complete encoded output SHA-256 and tree root equal across full upgrade and decoded-checkpoint remainder",
+  "full_post_ssz_sha256": "56f205137e0d062853e9cd62bea4032abd58208bdd2f0e12b625c34ef38e0c4f",
+  "helper_source_sha256": {
+    "audit_inputs.py": "80575e1c2ba8c827dcf31d674c2b26465376c30c46fca3b284c7ebdbfb6a3e09",
+    "epoch_reference.py": "df9fb841398651c885833aa4d47b7a321a4885b0f674e4dde271df58ba7a4d43",
+    "indexed_pq.py": "51aaad2c7b1c5b27c22c53b4ef524d2010e0b8cbc3f24738567b4de15db73473",
+    "key_only.py": "c260a5cedfae57f23acab0935504741363b27e59985f4347291d2b07c541495e",
+    "package_release.py": "936a1642b0026c3e2b8e7c9510c2aedd6a570028f2d73e2e19fdb5cfb0920818",
+    "run_suite.py": "5af237755eb9b6329732ee6e1f3438108c7dd7477d76c43174dc6c1a90d74746",
+    "small_cases.py": "1b70076c5de121f73b0cf8c01cc469de99e9ee18408f3dd3e37334f838a6c4fc",
+    "suite.py": "29c68f3ce89b8f6ec3f828520da6892805f6eb5c16f82de3644247b0beb6dd62"
+  },
+  "input_root": "0xed75915ddad8346e7c9954d34e273a22f199a36e97b3f0613ac02c109ae825ad",
+  "output_counts": {
+    "attesting_candidate_count": 524187,
+    "candidate_effective_balance_max_gwei": 2113000000000,
+    "candidate_effective_balance_median_gwei": 32000000000,
+    "candidate_effective_balance_min_gwei": 31000000000,
+    "candidate_effective_balance_sum_gwei": 42165313000000000,
+    "remaining_valid_fork_consolidations": 145999,
+    "total_validator_balance_gwei": 44655246114628063,
+    "validator_count": 2422256
+  },
+  "post_root": "0x6a42332549dc97e57b772ddfe4a1d173de3dc8e17e1debf2fd384887340a5bce",
+  "pre_upgrade_root": "0x157d18506c269036b36218dee145f9f1c8b7ecd376f352b46f4c684326b61609",
+  "remainder_post_ssz_sha256": "56f205137e0d062853e9cd62bea4032abd58208bdd2f0e12b625c34ef38e0c4f",
+  "spec_sha": "b9bcbcc1829e2e674492847542f7e61049f62678",
+  "verifier": "Pinned Python spec full Heze epoch, slot increment, and PQ upgrade, with small-case differentially checked helper indexing/memoization"
+}

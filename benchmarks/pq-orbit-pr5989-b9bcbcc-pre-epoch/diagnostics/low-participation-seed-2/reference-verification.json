@@ -1,0 +1,31 @@
+{
+  "checkpoint_root": "0x67f8095418f741bab268b3cec7d11aa8cdee956d7d703c4b5c62fdd4d7cbcb07",
+  "diagnostic_equivalence": "Complete encoded output SHA-256 and tree root equal across full upgrade and decoded-checkpoint remainder",
+  "full_post_ssz_sha256": "bce4cbd744e0b989536a4cae0623999348380ebaa24b06fb107ce192f2cb0c62",
+  "helper_source_sha256": {
+    "audit_inputs.py": "80575e1c2ba8c827dcf31d674c2b26465376c30c46fca3b284c7ebdbfb6a3e09",
+    "epoch_reference.py": "df9fb841398651c885833aa4d47b7a321a4885b0f674e4dde271df58ba7a4d43",
+    "indexed_pq.py": "51aaad2c7b1c5b27c22c53b4ef524d2010e0b8cbc3f24738567b4de15db73473",
+    "key_only.py": "c260a5cedfae57f23acab0935504741363b27e59985f4347291d2b07c541495e",
+    "package_release.py": "936a1642b0026c3e2b8e7c9510c2aedd6a570028f2d73e2e19fdb5cfb0920818",
+    "run_suite.py": "5af237755eb9b6329732ee6e1f3438108c7dd7477d76c43174dc6c1a90d74746",
+    "small_cases.py": "1b70076c5de121f73b0cf8c01cc469de99e9ee18408f3dd3e37334f838a6c4fc",
+    "suite.py": "29c68f3ce89b8f6ec3f828520da6892805f6eb5c16f82de3644247b0beb6dd62"
+  },
+  "input_root": "0x763196334fecddfb034df7711dd50ed234a74e4623ad6e329f252d856f14850d",
+  "output_counts": {
+    "attesting_candidate_count": 8192,
+    "candidate_effective_balance_max_gwei": 32000000000,
+    "candidate_effective_balance_median_gwei": 32000000000,
+    "candidate_effective_balance_min_gwei": 32000000000,
+    "candidate_effective_balance_sum_gwei": 262144000000000,
+    "remaining_valid_fork_consolidations": 0,
+    "total_validator_balance_gwei": 44655246114628063,
+    "validator_count": 2422256
+  },
+  "post_root": "0x175952a7bdd289cc497adc80aeedb051e890db398139773354f8fad702e75de2",
+  "pre_upgrade_root": "0x0b738c7d1bdba8e2abb9ff4b4de23c6627b039fb6ebd16c54cef60a310ee47f2",
+  "remainder_post_ssz_sha256": "bce4cbd744e0b989536a4cae0623999348380ebaa24b06fb107ce192f2cb0c62",
+  "spec_sha": "b9bcbcc1829e2e674492847542f7e61049f62678",
+  "verifier": "Pinned Python spec full Heze epoch, slot increment, and PQ upgrade, with small-case differentially checked helper indexing/memoization"
+}
