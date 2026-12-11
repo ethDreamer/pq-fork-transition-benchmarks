@@ -11,3 +11,7 @@ The initial benchmark follows Potuz's consensus-specs draft:
 https://github.com/potuz/consensus-specs/tree/b9bcbcc1829e2e674492847542f7e61049f62678
 Specification sources and their licensing remain attributable to their upstream
 authors. Distributed upstream files retain their applicable license notices.
+
+The pre-epoch C reference adapter also uses ordinary key-registration semantics
+from ethereum/consensus-specs@ba67f6b06e2bfd082f0b70688c47b55c01b75a63.
+Vendored specification text is CC0-1.0; see licenses/consensus-specs-CC0.txt.
