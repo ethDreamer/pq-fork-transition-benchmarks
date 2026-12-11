@@ -1,0 +1,2 @@
+# Preserve embedded diff context lines in the upstream integration patch.
+*.patch -whitespace
