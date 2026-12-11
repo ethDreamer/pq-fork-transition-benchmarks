@@ -13,13 +13,13 @@ This repository can host later revisions and other PQ transition proposals. Each
 3. Run the small correctness cases before the mainnet-sized scenarios.
 4. Follow the [measurement procedure](docs/measurement.md), then share raw results with the [required metadata](docs/results.md).
 
-**Initial release status:** preparation and independent validation are in progress. There is no verified fixture release yet. Instructions on `main` are a working draft until a release is tagged.
+**Initial experimental release:** [v0.1.0](https://github.com/ethDreamer/pq-fork-transition-benchmarks/releases/tag/v0.1.0) includes six independently verified mainnet-sized fixtures, 11 small correctness cases, and a reproducible Lighthouse integration patch. Start with the [download instructions](docs/fixtures.md). The full archive set is approximately 838 MiB; individual large scenarios are 131–180 MiB compressed.
 
 ## Benchmarks
 
 | Benchmark | Specification | Status |
 | --- | --- | --- |
-| [PQ-Orbit upgrade, PR #5989](benchmarks/pq-orbit-pr5989-b9bcbcc/README.md) | [`b9bcbcc1829e2e674492847542f7e61049f62678`](https://github.com/potuz/consensus-specs/tree/b9bcbcc1829e2e674492847542f7e61049f62678) | Initial suite in preparation |
+| [PQ-Orbit upgrade, PR #5989](benchmarks/pq-orbit-pr5989-b9bcbcc/README.md) | [`b9bcbcc1829e2e674492847542f7e61049f62678`](https://github.com/potuz/consensus-specs/tree/b9bcbcc1829e2e674492847542f7e61049f62678) | v0.1.0, experimental; fixtures independently verified |
 
 The spec pin is a draft commit, not an official Ethereum specification release.
 

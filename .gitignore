@@ -7,6 +7,7 @@
 downloads/
 extracted/
 local-results/
+lighthouse-benchmark/
 .venv/
 __pycache__/
 .DS_Store

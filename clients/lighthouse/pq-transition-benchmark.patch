@@ -1,0 +1,3334 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index a6aca3d9f9..5854aacbd4 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -7493,6 +7493,31 @@ dependencies = [
+  "zerocopy",
+ ]
+ 
++[[package]]
++name = "pq_transition_bench"
++version = "0.1.0"
++dependencies = [
++ "anyhow",
++ "bls",
++ "clap",
++ "ethereum_hashing",
++ "ethereum_ssz",
++ "ethereum_ssz_derive",
++ "hex",
++ "libc",
++ "milhouse",
++ "serde",
++ "serde_json",
++ "sha3 0.11.0",
++ "ssz_types",
++ "state_processing",
++ "swap_or_not_shuffle",
++ "tree_hash",
++ "tree_hash_derive",
++ "typenum",
++ "types",
++]
++
+ [[package]]
+ name = "predicates"
+ version = "3.1.4"
+diff --git a/Cargo.toml b/Cargo.toml
+index c430eeb5c9..ea31b22a05 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -72,6 +72,7 @@ members = [
+     "testing/ef_tests",
+     "testing/execution_engine_integration",
+     "testing/node_test_rig",
++    "testing/pq_transition_bench",
+     "testing/simulator",
+     "testing/state_transition_vectors",
+     "testing/validator_test_rig",
+diff --git a/testing/pq_transition_bench/.gitignore b/testing/pq_transition_bench/.gitignore
+new file mode 100644
+index 0000000000..5d6460bd31
+--- /dev/null
++++ b/testing/pq_transition_bench/.gitignore
+@@ -0,0 +1,4 @@
++__pycache__/
++*.py[cod]
++*.ssz
++*.tar.zst
+diff --git a/testing/pq_transition_bench/Cargo.toml b/testing/pq_transition_bench/Cargo.toml
+new file mode 100644
+index 0000000000..82e52e06b7
+--- /dev/null
++++ b/testing/pq_transition_bench/Cargo.toml
+@@ -0,0 +1,30 @@
++[package]
++name = "pq_transition_bench"
++version = "0.1.0"
++edition = { workspace = true }
++publish = false
++
++[[bin]]
++name = "pq-transition-bench"
++path = "src/main.rs"
++
++[dependencies]
++anyhow = { workspace = true }
++bls = { workspace = true }
++clap = { workspace = true }
++ethereum_hashing = { workspace = true }
++ethereum_ssz = { workspace = true }
++ethereum_ssz_derive = { workspace = true }
++hex = { workspace = true }
++libc = "0.2"
++milhouse = { workspace = true }
++serde = { workspace = true }
++serde_json = { workspace = true }
++sha3 = "0.11"
++ssz_types = { workspace = true }
++state_processing = { workspace = true }
++swap_or_not_shuffle = { workspace = true }
++tree_hash = { workspace = true }
++tree_hash_derive = { workspace = true }
++typenum = { workspace = true }
++types = { workspace = true }
+diff --git a/testing/pq_transition_bench/README.md b/testing/pq_transition_bench/README.md
+new file mode 100644
+index 0000000000..a2c76525ec
+--- /dev/null
++++ b/testing/pq_transition_bench/README.md
+@@ -0,0 +1,227 @@
++# PQ-Orbit upgrade-only benchmark
++
++This isolated experiment implements `upgrade_to_pq` from Potuz's draft PR 5989
++(`b9bcbcc1829e2e674492847542f7e61049f62678`) on Lighthouse upstream `unstable`
++`b1a5f6cb5065a48bfeb9d1da918fa641877ef110`. It does not add a production PQ fork,
++post-fork block, networking, signing, or validator-client support.
++
++The experiment has two parts:
++
++1. Shared fixture preparation writes a **client-neutral SSZ using the exact pinned Heze schema**,
++   `manifest.json`, full pinned `config.yaml` and `presets/*.yaml`. The state is
++   **after the final Heze epoch processing and slot increment, immediately before
++   `upgrade_to_pq`**. Another client can use those same bytes without implementing
++   snapshot preparation or registration scenario generation.
++2. The thin `run` command loads/decodes that state outside the primary timer,
++   consumes it in `upgrade_to_pq`, and measures the post-state root and derived
++   caches separately. It must not process another epoch or slot.
++
++The exact pinned Heze and PQ wire schemas live in `src/types.rs`. Their progressive
++container masks and field order are explicit. The upstream Heze type lacks the
++registration fields and still retains four fields removed by the pinned Heze spec;
++`from_upstream` reconciles these schemas during preparation. This benchmark uses
++real Lighthouse/milhouse persistent lists and SSZ/tree hashing, with a complete
++standalone PQ output state, rather than a registry-only estimate or fake root.
++
++## Build and run
++
++From this worktree:
++
++```sh
++cargo build --release -p pq_transition_bench
++cargo check -p pq_transition_bench
++cargo nextest run -p pq_transition_bench
++
++BENCH_DATA=/absolute/path/to/pq_transition_benchmark
++# SOURCE_ROOT is the state_root in a finalized header, not the block root.
++target/release/pq-transition-bench prepare \
++  --source "$BENCH_DATA/mainnet.ssz" \
++  --source-root 0x4ea9ccebfcbc05206c482bac0b8f6d2c7d73678a032d7944534479e00f435784 \
++  --output "$BENCH_DATA/fixtures/all-self" --scenario all-self
++
++target/release/pq-transition-bench derive \
++  --fixture "$BENCH_DATA/fixtures/all-self" \
++  --output "$BENCH_DATA/fixtures/consolidate" \
++  --scenario consolidate --group-size 256
++
++/usr/bin/time -l target/release/pq-transition-bench run \
++  --fixture "$BENCH_DATA/fixtures/consolidate" --runs 10 \
++  --cache-policy cold --output "$BENCH_DATA/results/consolidate-cold.json"
++```
++
++`/usr/bin/time -l` is the macOS process-memory wrapper; use `/usr/bin/time -v` on
++Linux. The runner also records process peak RSS on supported Unix systems. This
++high-water mark includes fixture bytes, decoding, validation, both state lifetimes
++and caches; it is not incremental memory allocated by one migration phase.
++Existing `state.ssz` files are never overwritten by `prepare` or `derive`.
++`--write-post` optionally writes the full PQ output SSZ outside the timer.
++
++`prepare` currently takes a finalized **Fulu/mainnet-preset** snapshot. It verifies
++its root, applies upstream Gloas and Heze upgrades under a synthetic schedule,
++advances one skipped Heze epoch, flushes deferred tree updates, adapts to the exact
++pinned schema, and seeds the requested registration history. The file is a
++synthetic benchmark fixture, not a claimed replay of a future canonical chain.
++Historical roots during preparation reflect upstream's retained-field Heze schema;
++they are preserved as opaque history in the portable fixture. This limitation is
++recorded in every manifest. Scenario registrations do not change epoch processing
++for the surviving eligible sources, but their earlier ingestion and intermediate
++historical roots are not replayed. Replaying exact pinned Heze history remains
++separate work; it is not part of any timing reported here.
++
++The original finalized snapshot and its header stay outside git. The manifest
++records source root/slot, prepared root, SHA-256, byte length, boundary, exact spec
++pin, scenario and queue counts. `expected_post_root` is **null until independently
++reference-verified**. A deterministic root generated by this Rust implementation
++alone is not labeled an expected reference root.
++
++## Scenarios and what they isolate
++
++All scenarios retain every historical validator and its index, all balances, and
++the same observed queues after synthetic epoch processing. Consolidation zeros and
++exits sources; it does not shrink the serialized registry.
++
++- `all-self`: every eligible source self-registers with its original 32/2048 ETH
++  ceiling. The fork still applies compounding credentials and its anti-churn floor.
++- `threshold-only`: identical self registrations, with an 8192 ETH requested
++  threshold. This separates requested threshold choice from consolidation.
++- `consolidate`: saturated registrations with interleaved source groups and valid
++  matching self-registered targets, default maximum group size 256. Sources which
++  are targets of ordinary pending consolidations remain self-registered.
++- `mixed`: half of those prospective donor positions remain self-registered.
++- `high-fan-in`: maximum donor edges among this snapshot's eligible sources and
++  preserved pending-consolidation constraints, all pointing at one target. When
++  possible that target is already forced to stay self-registered by its incoming
++  ordinary consolidation. This intentionally coordinated stress case is not a
++  prediction of operator behavior.
++- `low-participation`: 8192 active, unslashed 32 ETH self-registered survivors,
++  exercising placeholder-key work and proposer rejection sampling. `derive --seed-id
++  1` and `--seed-id 2` produce deterministic sensitivity variants by replacing just
++  the two RANDAO mixes used for current/next-epoch selection. The manifest records
++  seed IDs, exact changed indices and the SHA-256 construction. These are explicit
++  synthetic inputs, not claimed observed mainnet randomness.
++- `stale`: legal target self-registration overwrite after donors registered;
++  source entries retain old PQ data and are ignored at the fork. Primarily a
++  correctness/control case, not automatically a worst performance case.
++
++One source has one state registration. Maximum self-registration work and maximum
++consolidation-edge work cannot occur simultaneously. The pinned request handler
++checks source withdrawal-address authority but **does not require source and target
++withdrawal addresses to match**. Stress fixtures assume every source authorizes its
++request. Key material is unique deterministic structural data, not operational XMSS
++signing keys. No signature verification or key generation belongs in this upgrade.
++
++No arbitrary unbounded queue filling or malformed state is called reachable. Queue
++edge conditions are in the small reference cases. Mainnet timing comparisons change
++registrations while preserving the observed pending queues. No full Cartesian
++scenario matrix or universal worst-case claim is intended.
++
++## Timing contract
++
++The primary `upgrade_ms` includes:
++
++- Legacy XMSS derivation across the complete registry, indexed reserved-key checks,
++  registration filtering and index construction (computed once and reused).
++- Matching one-hop consolidation resolution, balance/source writes, thresholds and
++  real persistent balance-tree updates.
++- Full validator-key migration and persistent list construction, including legacy
++  VRF derivation for every unregistered/historical validator.
++- Indexed pending-deposit rewriting, builder migration/payment settlement,
++  state assembly and PTC truncation.
++- Core ranking, orbit sampling and 64 proposer selections for the two epochs.
++- Destruction of the consumed old-state fields and temporary indexes when they
++  leave the upgrade's scope. Phase subtotals omit some inter-phase cleanup; the
++  total remains authoritative and includes it.
++
++File loading, SSZ decoding, registration validation and optional pre-tree hashing
++are separate. Every iteration freshly decodes the fixture; the input is uniquely
++owned and no state cloning is hidden outside the timer. `cold` means no explicit
++pre-state tree hash. It does **not** mean a cold OS page cache or cold CPU cache:
++decoding and validation have touched the state. `tree-warm` explicitly hashes the
++pre-state outside the upgrade timer and reports that warmup cost. Persistent-list
++hash caches on untouched transferred fields therefore differ by policy.
++
++`post_root_ms` hashes the full exact PQ state. `key_and_committee_cache_ms` builds a
++36-byte-key-to-validator-index HashMap and sorted attesting indices. These are
++explicit benchmark-local derived caches, **not all production Lighthouse caches**.
++Exit/slashings/epoch/progressive-balance caches, global beacon-chain databases,
++proposer/VC service readiness and signing caches are not implemented for this
++standalone fork. Post-invariant checks and destruction of the post-state/caches are
++reported separately. Do not call the sum a full client slot-boundary latency.
++
++Use phase costs and operation counts to attribute work. End-to-end consolidation
++minus all-self is not a pure cost of balance transfers: it also changes placeholder
++key counts, surviving candidates, sorting and proposer rejection probabilities.
++The default is ten repetitions, with raw results labeling the first upgrade in the
++process separately from repeated fresh-decode upgrades. For a primary comparison,
++run at least ten separate processes with `--runs 1` as well as ten fresh-decode
++iterations in one process. Preserve all individual observations and summarize first
++and repeated runs separately. Three-run outputs from early development are
++exploratory only; no p95 claim is made. CPU model/architecture, compiler, optimization
++profile, target, binary SHA-256 and thread policy are recorded. Set
++`PQ_BENCH_REVISION` to the exact benchmark source commit before building.
++
++The uniquely owned baseline is an explicit comparison policy, not a requirement to
++redesign another client's state ownership. A client can additionally report its
++normal shared-state/clone/cache path as a separately labeled variant, recording
++clone and pre-existing cache costs and any retained pre-state. Do not compare that
++variant as if ownership/caches matched the baseline. No migration-specific index,
++legacy-key material or committee selection may be precomputed outside the primary
++timer for the baseline.
++
++## Correctness and independent reference
++
++`reference/check.py` constructs small fixtures using the exact pinned Python Heze
++request processor, runs the literal Python PQ upgrade, then compares **every output
++SSZ byte and the full state root** against this runner. It covers eleven cases:
++all-self; threshold boundaries/fallbacks; valid consolidation; stale key; stale
++threshold; B→C overwriting B→B while A→B remains; reserved legacy-key collisions;
++slashed/exited validators; source deposits/partial withdrawals; ordinary pending
++consolidations; and builder registration/payment-quorum edges.
++
++The source key and queue fixture tests are structural; they do not benchmark BLS or
++XMSS cryptography. Rust unit tests separately check SHAKE domain vectors and strict
++threshold/anti-churn edges. Runtime checks cover full-registry length, balance
++conservation, duplicate output keys, proposer bounds and deterministic roots. An
++independently supplied expected root is required to match when present.
++
++Generate the pinned Python modules from its markdown sources in an isolated
++reference environment (its `eth-ssz-specs==0.2.0` dependency matters):
++
++```sh
++# SPEC_SNAPSHOT is an extracted copy of potuz/consensus-specs at the pinned SHA.
++uv venv --python 3.13 "$BENCH_DATA/reference_venv"
++uv pip install --python "$BENCH_DATA/reference_venv/bin/python" -e "$SPEC_SNAPSHOT[test]"
++# In SPEC_SNAPSHOT, generate phase0, altair, bellatrix, capella, deneb, electra,
++# fulu, gloas, heze and pq, each with:
++# PYTHONPATH=. <python> -m pysetup.generate_specs --fork <fork> \
++#   --build-targets 'mainnet:presets/mainnet:configs/mainnet.yaml'
++PYTHONPATH="$SPEC_SNAPSHOT/tests/core/pyspec" \
++  "$BENCH_DATA/reference_venv/bin/python" testing/pq_transition_bench/reference/check.py \
++  --output "$BENCH_DATA/reference_cases" --binary "$PWD/target/release/pq-transition-bench"
++```
++
++`reference/verify_large.py` can independently verify a full prepared fixture using
++indexed Python lookups in place of the spec's quadratic list membership/search,
++immutable candidate/balance-vector caching and a single-index projection of the
++spec's full swap-or-not permutation. All substitutions are differentially checked
++against the literal small cases, including direct shuffle-permutation comparisons.
++This is validation, never a competing client timing. It updates the manifest's
++expected post-root only after successful reference computation. Its extra memory
++and CPU work should run separately from measurement runs.
++
++
++For a reproducible stronger comparison, the sequential launcher preserves every
++fresh-process and repeated-process raw JSON file and reports separate summaries:
++
++```sh
++python3 testing/pq_transition_bench/reference/run_protocol.py \
++  --binary "$PWD/target/release/pq-transition-bench" \
++  --fixture "$BENCH_DATA/fixtures/all-self" \
++  --output "$BENCH_DATA/protocol/all-self" \
++  --fresh-processes 10 --repeated-runs 10
++```
++
++Run this after correctness verification and compression have finished, without
++other benchmark/build jobs. The output directory must be new. The launcher does
++not infer p95/p99 from this small sample and does not count loading, decoding or
++post-root/cache costs as primary upgrade time.
+diff --git a/testing/pq_transition_bench/build.rs b/testing/pq_transition_bench/build.rs
+new file mode 100644
+index 0000000000..ee8e7e67d0
+--- /dev/null
++++ b/testing/pq_transition_bench/build.rs
+@@ -0,0 +1,28 @@
++use std::process::Command;
++fn main() {
++    println!("cargo:rerun-if-env-changed=PQ_BENCH_REVISION");
++    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
++    let version = Command::new(rustc)
++        .arg("--version")
++        .output()
++        .ok()
++        .filter(|o| o.status.success())
++        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
++        .unwrap_or_else(|| "unknown".into());
++    println!("cargo:rustc-env=PQ_BENCH_RUSTC={version}");
++    for (source, target) in [
++        ("TARGET", "PQ_BENCH_TARGET"),
++        ("PROFILE", "PQ_BENCH_PROFILE"),
++        ("OPT_LEVEL", "PQ_BENCH_OPT_LEVEL"),
++    ] {
++        println!(
++            "cargo:rustc-env={target}={}",
++            std::env::var(source).unwrap_or_default()
++        );
++    }
++    println!(
++        "cargo:rustc-env=PQ_BENCH_REVISION={}",
++        std::env::var("PQ_BENCH_REVISION")
++            .unwrap_or_else(|_| "uncommitted-development-build".into())
++    );
++}
+diff --git a/testing/pq_transition_bench/reference/check.py b/testing/pq_transition_bench/reference/check.py
+new file mode 100644
+index 0000000000..a7e0ed9ece
+--- /dev/null
++++ b/testing/pq_transition_bench/reference/check.py
+@@ -0,0 +1,301 @@
++#!/usr/bin/env python3
++"""Generate small fixtures through literal pinned Heze requests/PQ upgrade; compare runner SSZ.
++Run with pinned generated eth_consensus_specs modules on PYTHONPATH. Never used for timings.
++"""
++
++import argparse, hashlib, json, pathlib, subprocess
++from eth_consensus_specs.heze import mainnet as h
++from eth_consensus_specs.pq import mainnet as p
++from indexed_reference import configure, indexed, check_shuffle_equivalence
++from ruamel.yaml import YAML
++
++PIN = "b9bcbcc1829e2e674492847542f7e61049f62678"
++
++
++def pq_data(index, revision=0):
++    value = index.to_bytes(8, "little")
++    return h.Bytes72(
++        hashlib.shake_256(value + bytes([revision + 10])).digest(36)
++        + hashlib.shake_256(value + bytes([revision + 11])).digest(36)
++    )
++
++
++def request(s, source, target, threshold=8192, data=None):
++    h.process_validator_pq_registration_request(
++        s,
++        h.ValidatorPQRegistrationRequest(
++            source_address=h.ExecutionAddress(
++                s.validators[source].withdrawal_credentials[12:]
++            ),
++            source_pubkey=s.validators[source].pubkey,
++            target_pubkey=s.validators[target].pubkey,
++            pq_data=data if data is not None else pq_data(target),
++            sweep_threshold=h.Uint16(threshold),
++        ),
++    )
++
++
++def base():
++    s = h.BeaconState.empty()
++    s.slot = h.Slot(320)
++    s.fork = h.Fork(
++        previous_version=h.Version(bytes([6, 0, 0, 0])),
++        current_version=h.Version(bytes([8, 0, 0, 0])),
++        epoch=h.Epoch(9),
++    )
++    for i in range(8):
++        v = h.Validator(
++            pubkey=h.BLSPubkey(bytes([128]) + i.to_bytes(47, "little")),
++            withdrawal_credentials=h.Bytes32(
++                bytes([1 if i % 2 else 2]) + bytes(11) + (i + 1).to_bytes(20, "little")
++            ),
++            effective_balance=h.Gwei(32 * 10**9),
++            slashed=h.Boolean(False),
++            activation_eligibility_epoch=h.Epoch(0),
++            activation_epoch=h.Epoch(0),
++            exit_epoch=h.FAR_FUTURE_EPOCH,
++            withdrawable_epoch=h.FAR_FUTURE_EPOCH,
++        )
++        s.validators.append(v)
++        s.balances.append(h.Gwei(32 * 10**9))
++        s.previous_epoch_participation.append(h.ParticipationFlags(0))
++        s.current_epoch_participation.append(h.ParticipationFlags(0))
++        s.inactivity_scores.append(h.Uint64(0))
++    for i in range(8):
++        request(s, i, i)
++    return s
++
++
++def cases():
++    yield "all-self", base()
++    s = base()
++    for i in range(8):
++        request(s, i, i, 32)
++    s.balances[0] = h.Gwei(33 * 10**9)
++    s.balances[1] = h.Gwei(33 * 10**9 + 1)
++    s.balances[2] = h.Gwei(100 * 10**9)
++    request(s, 3, 3, 0)
++    request(s, 4, 4, 65535)
++    yield "threshold-edges", s
++    s = base()
++    for i in [1, 2, 3, 4]:
++        request(s, i, 0)
++    yield "consolidations", s
++    s = base()
++    request(s, 1, 0)
++    request(s, 0, 0, data=pq_data(0, 3))
++    yield "stale-key", s
++    s = base()
++    request(s, 1, 0)
++    request(s, 0, 0, 4096)
++    yield "stale-threshold", s
++    s = base()
++    request(s, 1, 0)
++    request(s, 0, 2)
++    yield "one-hop-overwrite", s
++    s = base()
++    legacy = h.Bytes72(
++        bytes(p.compute_legacy_xmss_pubkey(s.validators[7].pubkey)) + bytes(36)
++    )
++    request(s, 0, 0, data=legacy)
++    request(s, 1, 0, data=legacy)
++    yield "reserved-legacy", s
++    s = base()
++    s.validator_pq_registrations = h.ValidatorPQRegistrations(
++        data=[
++            r for r in s.validator_pq_registrations if r.validator_index not in (6, 7)
++        ]
++    )
++    s.validators[6].slashed = h.Boolean(True)
++    s.validators[6].exit_epoch = h.Epoch(12)
++    s.validators[6].withdrawable_epoch = h.Epoch(20000)
++    s.validators[7].exit_epoch = h.Epoch(5)
++    s.validators[7].withdrawable_epoch = h.Epoch(9)
++    yield "slashed-and-exited", s
++    s = base()
++    request(s, 1, 0)
++    for public_key in [
++        s.validators[0].pubkey,
++        s.validators[1].pubkey,
++        h.BLSPubkey(bytes([129]) + bytes(47)),
++    ]:
++        s.pending_deposits.append(
++            h.PendingDeposit(
++                pubkey=public_key,
++                withdrawal_credentials=s.validators[0].withdrawal_credentials,
++                amount=h.Gwei(10**9),
++                signature=h.BLSSignature(bytes(96)),
++                slot=h.Slot(300),
++            )
++        )
++    s.pending_partial_withdrawals.append(
++        h.PendingPartialWithdrawal(
++            validator_index=h.ValidatorIndex(1),
++            amount=h.Gwei(10**9),
++            withdrawable_epoch=h.Epoch(11),
++        )
++    )
++    yield "source-deposits-and-withdrawals", s
++    s = base()
++    s.validator_pq_registrations = h.ValidatorPQRegistrations(
++        data=[r for r in s.validator_pq_registrations if r.validator_index != 6]
++    )
++    s.validators[6].exit_epoch = h.Epoch(12)
++    s.validators[6].withdrawable_epoch = h.Epoch(300)
++    s.pending_consolidations.append(
++        h.PendingConsolidation(
++            source_index=h.ValidatorIndex(6), target_index=h.ValidatorIndex(7)
++        )
++    )
++    yield "ordinary-pending-consolidation", s
++    s = base()
++    for i in range(2):
++        s.builders.append(
++            h.Builder(
++                pubkey=h.BLSPubkey(bytes([130 + i]) + bytes(47)),
++                version=h.Uint8(0),
++                execution_address=h.ExecutionAddress(bytes(20)),
++                balance=h.Gwei(10**9),
++                deposit_epoch=h.Epoch(1),
++                withdrawable_epoch=h.FAR_FUTURE_EPOCH,
++            )
++        )
++    s.builder_pq_registrations.append(
++        h.BuilderPQRegistration(
++            builder_pubkey=s.builders[0].pubkey,
++            pq_data=h.Bytes36(bytes(pq_data(100))[:36]),
++        )
++    )
++    quorum = h.get_builder_payment_quorum_threshold(s)
++    for position, (index, weight) in enumerate(
++        [(0, quorum), (1, quorum), (1, quorum - 1)]
++    ):
++        s.builder_pending_payments[position] = h.BuilderPendingPayment(
++            weight=h.Gwei(weight),
++            withdrawal=h.BuilderPendingWithdrawal(
++                fee_recipient=h.ExecutionAddress(bytes(20)),
++                amount=h.Gwei(10**9),
++                builder_index=h.BuilderIndex(index),
++            ),
++            proposer_index=h.ValidatorIndex(0),
++        )
++    yield "builder-payment-quorum", s
++
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--output", type=pathlib.Path, required=True)
++    ap.add_argument("--binary", type=pathlib.Path, required=True)
++    args = ap.parse_args()
++    check_shuffle_equivalence()
++    summary = []
++    for name, s in cases():
++        path = args.output / name
++        path.mkdir(parents=True, exist_ok=True)
++        config = YAML(typ="base").load(
++            (pathlib.Path(__file__).parent / "config/mainnet.yaml").read_text()
++        )
++        config.update(PQ_FORK_EPOCH="10", GLOAS_FORK_EPOCH="9", HEZE_FORK_EPOCH="9")
++        with (path / "config.yaml").open("w") as f:
++            YAML().dump(config, f)
++        configure(path)
++        effective = dict(
++            PRESET_BASE="mainnet",
++            SPEC_SHA=PIN,
++            PQ_FORK_EPOCH=10,
++            PQ_FORK_VERSION="0xef000000",
++            CORE_SIZE=6144,
++            ORBIT_SIZE=2048,
++            PTC_SIZE_PQ=32,
++            MAX_EFFECTIVE_BALANCE_PQ=8192000000000,
++            UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY=16384,
++            SHUFFLE_ROUND_COUNT=90,
++            MIN_SEED_LOOKAHEAD=1,
++            SLOTS_PER_EPOCH=32,
++            ATTESTING_SET_EPOCHS=3,
++            ATTESTING_SET_LIMIT=16384,
++        )
++        (path / "config.json").write_text(json.dumps(effective, indent=2))
++        pre = s.encode_bytes()
++        pre_root = "0x" + s.hash_tree_root().hex()
++        post = p.upgrade_to_pq(s)
++        expected = "0x" + post.hash_tree_root().hex()
++        copy = h.BeaconState.decode_bytes(pre)
++        with indexed(copy):
++            indexed_post = p.upgrade_to_pq(copy)
++        assert indexed_post.encode_bytes() == post.encode_bytes(), (
++            name + " indexed reference differs from literal spec"
++        )
++        (path / "state.ssz").write_bytes(pre)
++        (path / "reference-post.ssz").write_bytes(post.encode_bytes())
++        regs = s.validator_pq_registrations
++        manifest = dict(
++            format_version=1,
++            spec_sha=PIN,
++            lighthouse_sha="b1a5f6cb5065a48bfeb9d1da918fa641877ef110",
++            preset="mainnet",
++            scenario="all-self",
++            group_size=256,
++            source_state_root=pre_root,
++            source_slot=320,
++            pre_state_root=pre_root,
++            pre_state_sha256=hashlib.sha256(pre).hexdigest(),
++            pre_state_bytes=len(pre),
++            pq_epoch=10,
++            boundary="After epoch, before upgrade; synthetic small reference case",
++            history_note="Requests constructed with literal pinned Heze request processing; synthetic balances and queues",
++            validator_count=8,
++            registration_count=len(regs),
++            self_registration_count=sum(
++                r.validator_index == r.target_index for r in regs
++            ),
++            consolidation_registration_count=sum(
++                r.validator_index != r.target_index for r in regs
++            ),
++            pending_deposit_count=len(s.pending_deposits),
++            pending_consolidation_count=len(s.pending_consolidations),
++            pending_partial_withdrawal_count=len(s.pending_partial_withdrawals),
++            expected_post_root=expected,
++            reference_verification="Literal pinned Python upgrade and full SSZ bytes",
++        )
++        (path / "manifest.json").write_text(json.dumps(manifest, indent=2))
++        subprocess.run(
++            [
++                str(args.binary),
++                "run",
++                "--fixture",
++                str(path),
++                "--runs",
++                "1",
++                "--output",
++                str(path / "result.json"),
++                "--cache-policy",
++                "tree-warm",
++                "--write-post",
++            ],
++            check=True,
++        )
++        assert (path / "post.ssz").read_bytes() == (
++            path / "reference-post.ssz"
++        ).read_bytes(), name + " full serialized state mismatch"
++        summary.append(dict(case=name, root=expected, bytes=len(pre)))
++        print(name, "PASS", expected, flush=True)
++    (args.output / "summary.json").write_text(json.dumps(summary, indent=2))
++    (args.output / "validation-evidence.json").write_text(
++        json.dumps(
++            dict(
++                spec_sha=PIN,
++                cases=summary,
++                checks=[
++                    "literal Python post-state SSZ and root versus Rust",
++                    "indexed Python post-state SSZ versus literal Python",
++                    "single-index shuffle versus full permutation for every index at counts 1,2,3,8,32,257 and seeds SHA256(0), SHA256(1), SHA256(2)",
++                ],
++            ),
++            indent=2,
++        )
++    )
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/testing/pq_transition_bench/reference/config/mainnet.yaml b/testing/pq_transition_bench/reference/config/mainnet.yaml
+new file mode 100644
+index 0000000000..ac8d83393e
+--- /dev/null
++++ b/testing/pq_transition_bench/reference/config/mainnet.yaml
+@@ -0,0 +1,271 @@
++# Mainnet config
++
++# Extends the mainnet preset
++PRESET_BASE: 'mainnet'
++
++# Free-form short name of the network that this configuration applies to - known
++# canonical network names include:
++# * 'mainnet' - there can be only one
++# * 'sepolia' - testnet
++# * 'holesky' - testnet
++# * 'hoodi' - testnet
++# Must match the regex: [a-z0-9\-]
++CONFIG_NAME: 'mainnet'
++
++# Transition
++# ---------------------------------------------------------------
++# Estimated on Sept 15, 2022
++TERMINAL_TOTAL_DIFFICULTY: 58750000000000000000000
++# By default, don't use these params
++TERMINAL_BLOCK_HASH: 0x0000000000000000000000000000000000000000000000000000000000000000
++TERMINAL_BLOCK_HASH_ACTIVATION_EPOCH: 18446744073709551615
++
++# Genesis
++# ---------------------------------------------------------------
++# 2**14 (= 16,384) validators
++MIN_GENESIS_ACTIVE_VALIDATOR_COUNT: 16384
++# Dec 1, 2020, 12pm UTC
++MIN_GENESIS_TIME: 1606824000
++# Initial fork version for mainnet
++GENESIS_FORK_VERSION: 0x00000000
++# 7 * 24 * 3,600 (= 604,800) seconds, 7 days
++GENESIS_DELAY: 604800
++
++# Forking
++# ---------------------------------------------------------------
++# Some forks are disabled for now:
++#  - These may be re-assigned to another fork-version later
++#  - Temporarily set to max Uint64 value: 2**64 - 1
++
++# Altair
++ALTAIR_FORK_VERSION: 0x01000000
++ALTAIR_FORK_EPOCH: 74240  # Oct 27, 2021, 10:56:23am UTC
++# Bellatrix
++BELLATRIX_FORK_VERSION: 0x02000000
++BELLATRIX_FORK_EPOCH: 144896  # Sept 6, 2022, 11:34:47am UTC
++# Capella
++CAPELLA_FORK_VERSION: 0x03000000
++CAPELLA_FORK_EPOCH: 194048  # April 12, 2023, 10:27:35pm UTC
++# Deneb
++DENEB_FORK_VERSION: 0x04000000
++DENEB_FORK_EPOCH: 269568  # March 13, 2024, 01:55:35pm UTC
++# Electra
++ELECTRA_FORK_VERSION: 0x05000000
++ELECTRA_FORK_EPOCH: 364032  # May 7, 2025, 10:05:11am UTC
++# Fulu
++FULU_FORK_VERSION: 0x06000000
++FULU_FORK_EPOCH: 411392  # December 3, 2025, 09:49:11pm UTC
++# Gloas
++GLOAS_FORK_VERSION: 0x07000000
++GLOAS_FORK_EPOCH: 18446744073709551615
++# Heze
++HEZE_FORK_VERSION: 0x08000000
++HEZE_FORK_EPOCH: 18446744073709551615
++# EIP7805
++EIP7805_FORK_VERSION: 0xe7805000
++EIP7805_FORK_EPOCH: 18446744073709551615
++# EIP8198
++EIP8198_FORK_VERSION: 0xe8198000
++EIP8198_FORK_EPOCH: 18446744073709551615
++# PQ
++PQ_FORK_VERSION: 0xef000000
++PQ_FORK_EPOCH: 18446744073709551615
++
++# Time parameters
++# ---------------------------------------------------------------
++# 12000 milliseconds
++SLOT_DURATION_MS: 12000
++# 14 (estimate from Eth1 mainnet)
++SECONDS_PER_ETH1_BLOCK: 14
++# 2**8 (= 256) epochs
++MIN_VALIDATOR_WITHDRAWABILITY_DELAY: 256
++# 2**8 (= 256) epochs
++SHARD_COMMITTEE_PERIOD: 256
++# 2**11 (= 2,048) Eth1 blocks
++ETH1_FOLLOW_DISTANCE: 2048
++# 1667 basis points, ~17% of SLOT_DURATION_MS
++PROPOSER_REORG_CUTOFF_BPS: 1667
++# 3333 basis points, ~33% of SLOT_DURATION_MS
++ATTESTATION_DUE_BPS: 3333
++# 6667 basis points, ~67% of SLOT_DURATION_MS
++AGGREGATE_DUE_BPS: 6667
++
++# Altair
++# 3333 basis points, ~33% of SLOT_DURATION_MS
++SYNC_MESSAGE_DUE_BPS: 3333
++# 6667 basis points, ~67% of SLOT_DURATION_MS
++CONTRIBUTION_DUE_BPS: 6667
++
++# Gloas
++# 2**6 (= 64) epochs
++MIN_BUILDER_WITHDRAWABILITY_DELAY: 64
++# 2500 basis points, 25% of SLOT_DURATION_MS
++ATTESTATION_DUE_BPS_GLOAS: 2500
++# 5000 basis points, 50% of SLOT_DURATION_MS
++AGGREGATE_DUE_BPS_GLOAS: 5000
++# 2500 basis points, 25% of SLOT_DURATION_MS
++SYNC_MESSAGE_DUE_BPS_GLOAS: 2500
++# 5000 basis points, 50% of SLOT_DURATION_MS
++CONTRIBUTION_DUE_BPS_GLOAS: 5000
++# 5000 basis points, 50% of SLOT_DURATION_MS
++PAYLOAD_DUE_BPS: 5000
++# 7500 basis points, 75% of SLOT_DURATION_MS
++PAYLOAD_ATTESTATION_DUE_BPS: 7500
++
++# EIP7805
++# 7500 basis points, 75% of SLOT_DURATION_MS
++INCLUSION_LIST_DUE_BPS: 7500
++
++# EIP8198
++# 10000 milliseconds
++SLOT_DURATION_MS_EIP8198: 10000
++
++# Validator cycle
++# ---------------------------------------------------------------
++# 2**2 (= 4)
++INACTIVITY_SCORE_BIAS: 4
++# 2**4 (= 16)
++INACTIVITY_SCORE_RECOVERY_RATE: 16
++# 2**4 * 10**9 (= 16,000,000,000) Gwei
++EJECTION_BALANCE: 16000000000
++# 2**2 (= 4) validators
++MIN_PER_EPOCH_CHURN_LIMIT: 4
++# 2**16 (= 65,536)
++CHURN_LIMIT_QUOTIENT: 65536
++
++# Deneb
++# 2**3 (= 8) (*deprecated*)
++MAX_PER_EPOCH_ACTIVATION_CHURN_LIMIT: 8
++
++# Electra
++# 2**7 * 10**9 (= 128,000,000,000) Gwei
++MIN_PER_EPOCH_CHURN_LIMIT_ELECTRA: 128000000000
++# 2**8 * 10**9 (= 256,000,000,000) Gwei
++MAX_PER_EPOCH_ACTIVATION_EXIT_CHURN_LIMIT: 256000000000
++
++# Gloas
++# 2**15 (= 32,768)
++CHURN_LIMIT_QUOTIENT_GLOAS: 32768
++# 2**16 (= 65,536)
++CONSOLIDATION_CHURN_LIMIT_QUOTIENT: 65536
++# 2**8 * 10**9 (= 256,000,000,000) Gwei
++MAX_PER_EPOCH_ACTIVATION_CHURN_LIMIT_GLOAS: 256000000000
++
++# PQ
++# 2**14 (= 16,384) epochs
++UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY: 16384
++# 6,144 validators in the core
++CORE_SIZE: 6144
++# 2**11 (= 2,048) validators in the orbit
++ORBIT_SIZE: 2048
++
++# Fork choice
++# ---------------------------------------------------------------
++# 40%
++PROPOSER_SCORE_BOOST: 40
++# 20%
++REORG_HEAD_WEIGHT_THRESHOLD: 20
++# 160%
++REORG_PARENT_WEIGHT_THRESHOLD: 160
++# 2 epochs
++REORG_MAX_EPOCHS_SINCE_FINALIZATION: 2
++
++# Deposit contract
++# ---------------------------------------------------------------
++# Ethereum PoW Mainnet
++DEPOSIT_CHAIN_ID: 1
++DEPOSIT_NETWORK_ID: 1
++DEPOSIT_CONTRACT_ADDRESS: 0x00000000219ab540356cBB839Cbe05303d7705Fa
++
++# Networking
++# ---------------------------------------------------------------
++# 10 * 2**20 (= 10,485,760) bytes, 10 MiB
++MAX_PAYLOAD_SIZE: 10485760
++# 2**10 (= 1,024) blocks
++MAX_REQUEST_BLOCKS: 1024
++# 2**8 (= 256) epochs
++EPOCHS_PER_SUBNET_SUBSCRIPTION: 256
++# 2**5 (= 32) slots
++ATTESTATION_PROPAGATION_SLOT_RANGE: 32
++# 500ms
++MAXIMUM_GOSSIP_CLOCK_DISPARITY: 500
++MESSAGE_DOMAIN_INVALID_SNAPPY: 0x00000000
++MESSAGE_DOMAIN_VALID_SNAPPY: 0x01000000
++# 2 subnets per node
++SUBNETS_PER_NODE: 2
++# 2**6 (= 64) subnets
++ATTESTATION_SUBNET_COUNT: 64
++# 0 bits
++ATTESTATION_SUBNET_EXTRA_BITS: 0
++
++# Deneb
++# 2**7 (= 128) blocks
++MAX_REQUEST_BLOCKS_DENEB: 128
++# 2**12 (= 4,096) epochs
++MIN_EPOCHS_FOR_BLOB_SIDECARS_REQUESTS: 4096
++# 6 subnets
++BLOB_SIDECAR_SUBNET_COUNT: 6
++# 6 blobs
++MAX_BLOBS_PER_BLOCK: 6
++
++# Electra
++# 9 subnets
++BLOB_SIDECAR_SUBNET_COUNT_ELECTRA: 9
++# 9 blobs
++MAX_BLOBS_PER_BLOCK_ELECTRA: 9
++
++# Fulu
++# 2**7 (= 128) groups
++NUMBER_OF_CUSTODY_GROUPS: 128
++# 2**7 (= 128) subnets
++DATA_COLUMN_SIDECAR_SUBNET_COUNT: 128
++# 2**3 (= 8) samples
++SAMPLES_PER_SLOT: 8
++# 2**2 (= 4) sidecars
++CUSTODY_REQUIREMENT: 4
++# 2**3 (= 8) sidecars
++VALIDATOR_CUSTODY_REQUIREMENT: 8
++# 2**5 * 10**9 (= 32,000,000,000) Gwei
++BALANCE_PER_ADDITIONAL_CUSTODY_GROUP: 32000000000
++# 2**12 (= 4,096) epochs
++MIN_EPOCHS_FOR_DATA_COLUMN_SIDECARS_REQUESTS: 4096
++
++# Gloas
++# 2**7 (= 128) payloads
++MAX_REQUEST_PAYLOADS: 128
++# 2**12 (= 4,096) gas
++MIN_TRANSACTION_GAS: 4096
++
++# EIP7805
++# 2**4 (= 16) inclusion lists
++MAX_REQUEST_INCLUSION_LIST: 16
++# 1 slots
++MIN_SLOTS_FOR_INCLUSION_LISTS_REQUESTS: 1
++# 2**13 (= 8,192) bytes
++MAX_TRANSACTIONS_BYTES_PER_INCLUSION_LIST: 8192
++
++# EIP8198
++# 2**12 * 32 * 12,000 (= 1,572,864,000) milliseconds, ~18 days
++MIN_BLOB_DATA_RETENTION_MS: 1572864000
++
++# PQ
++# 1 subnet
++ATTESTATION_SUBNET_COUNT_PQ: 1
++# 1 subnet per node
++SUBNETS_PER_NODE_PQ: 1
++
++
++# Scheduling
++# ---------------------------------------------------------------
++
++BLOB_SCHEDULE:
++  - EPOCH: 412672  # December 9, 2025, 02:21:11pm UTC
++    MAX_BLOBS_PER_BLOCK: 15
++  - EPOCH: 419072  # January 7, 2026, 01:01:11am UTC
++    MAX_BLOBS_PER_BLOCK: 21
++
++GAS_LIMIT_SCHEDULE: []
++
++# Fast Confirmation Rule
++# ---------------------------------------------------------------
++CONFIRMATION_BYZANTINE_THRESHOLD: 25
+diff --git a/testing/pq_transition_bench/reference/config/presets/altair.yaml b/testing/pq_transition_bench/reference/config/presets/altair.yaml
+new file mode 100644
+index 0000000000..0d8c7a63f9
+--- /dev/null
++++ b/testing/pq_transition_bench/reference/config/presets/altair.yaml
+@@ -0,0 +1,24 @@
++# Mainnet preset - Altair
++
++# Rewards and penalties
++# ---------------------------------------------------------------
++# 3 * 2**24 (= 50,331,648)
++INACTIVITY_PENALTY_QUOTIENT_ALTAIR: 50331648
++# 2**6 (= 64)
++MIN_SLASHING_PENALTY_QUOTIENT_ALTAIR: 64
++# 2
++PROPORTIONAL_SLASHING_MULTIPLIER_ALTAIR: 2
++
++# Sync committee
++# ---------------------------------------------------------------
++# 2**9 (= 512) participants
++SYNC_COMMITTEE_SIZE: 512
++# 2**8 (= 256) epochs
++EPOCHS_PER_SYNC_COMMITTEE_PERIOD: 256
++
++# Sync protocol
++# ---------------------------------------------------------------
++# 2**0 (= 1) participants
++MIN_SYNC_COMMITTEE_PARTICIPANTS: 1
++# SLOTS_PER_EPOCH * EPOCHS_PER_SYNC_COMMITTEE_PERIOD (= 32 * 256) epochs
++UPDATE_TIMEOUT: 8192
+diff --git a/testing/pq_transition_bench/reference/config/presets/bellatrix.yaml b/testing/pq_transition_bench/reference/config/presets/bellatrix.yaml
+new file mode 100644
+index 0000000000..268a0e75f4
+--- /dev/null
++++ b/testing/pq_transition_bench/reference/config/presets/bellatrix.yaml
+@@ -0,0 +1,21 @@
++# Mainnet preset - Bellatrix
++
++# Rewards and penalties
++# ---------------------------------------------------------------
++# 2**24 (= 16,777,216)
++INACTIVITY_PENALTY_QUOTIENT_BELLATRIX: 16777216
++# 2**5 (= 32)
++MIN_SLASHING_PENALTY_QUOTIENT_BELLATRIX: 32
++# 3
++PROPORTIONAL_SLASHING_MULTIPLIER_BELLATRIX: 3
++
++# Execution
++# ---------------------------------------------------------------
++# 2**30 (= 1,073,741,824) bytes
++MAX_BYTES_PER_TRANSACTION: 1073741824
++# 2**20 (= 1,048,576) transactions
++MAX_TRANSACTIONS_PER_PAYLOAD: 1048576
++# 2**8 (= 256) bytes
++BYTES_PER_LOGS_BLOOM: 256
++# 2**5 (= 32) bytes
++MAX_EXTRA_DATA_BYTES: 32
+diff --git a/testing/pq_transition_bench/reference/config/presets/capella.yaml b/testing/pq_transition_bench/reference/config/presets/capella.yaml
+new file mode 100644
+index 0000000000..bb7eb8e00a
+--- /dev/null
++++ b/testing/pq_transition_bench/reference/config/presets/capella.yaml
+@@ -0,0 +1,16 @@
++# Mainnet preset - Capella
++
++# Max operations per block
++# ---------------------------------------------------------------
++# 2**4 (= 16) credential changes
++MAX_BLS_TO_EXECUTION_CHANGES: 16
++
++# Execution
++# ---------------------------------------------------------------
++# 2**4 (= 16) withdrawals
++MAX_WITHDRAWALS_PER_PAYLOAD: 16
++
++# Withdrawals processing
++# ---------------------------------------------------------------
++# 2**14 (= 16,384) validators
++MAX_VALIDATORS_PER_WITHDRAWALS_SWEEP: 16384
+diff --git a/testing/pq_transition_bench/reference/config/presets/deneb.yaml b/testing/pq_transition_bench/reference/config/presets/deneb.yaml
+new file mode 100644
+index 0000000000..dd78388646
+--- /dev/null
++++ b/testing/pq_transition_bench/reference/config/presets/deneb.yaml
+@@ -0,0 +1,16 @@
++# Mainnet preset - Deneb
++
++# Execution
++# ---------------------------------------------------------------
++# 2**12 (= 4,096) commitments
++MAX_BLOB_COMMITMENTS_PER_BLOCK: 4096
++
++# Networking
++# ---------------------------------------------------------------
++# floorlog2(get_generalized_index(BeaconBlockBody, 'blob_kzg_commitments')) + 1 + ceillog2(MAX_BLOB_COMMITMENTS_PER_BLOCK) (= 4 + 1 + 12 = 17)
++KZG_COMMITMENT_INCLUSION_PROOF_DEPTH: 17
++
++# Blob
++# ---------------------------------------------------------------
++# 2**12 (= 4,096) field elements
++FIELD_ELEMENTS_PER_BLOB: 4096
+diff --git a/testing/pq_transition_bench/reference/config/presets/eip7716.yaml b/testing/pq_transition_bench/reference/config/presets/eip7716.yaml
+new file mode 100644
+index 0000000000..f3cc27de83
+--- /dev/null
++++ b/testing/pq_transition_bench/reference/config/presets/eip7716.yaml
+@@ -0,0 +1,10 @@
++# Mainnet preset - EIP7716
++
++# Penalty factor
++# ---------------------------------------------------------------
++# 2**8 (= 256)
++MAX_PENALTY_FACTOR: 256
++# 3 * (MAX_PENALTY_FACTOR - 1)
++PENALTY_SLOPE: 765
++# 2**16 (= 65,536)
++OFFLINE_BALANCE_SMOOTHING_FACTOR: 65536
+diff --git a/testing/pq_transition_bench/reference/config/presets/eip7805.yaml b/testing/pq_transition_bench/reference/config/presets/eip7805.yaml
+new file mode 100644
+index 0000000000..598a9ae5a2
+--- /dev/null
++++ b/testing/pq_transition_bench/reference/config/presets/eip7805.yaml
+@@ -0,0 +1,11 @@
++# Mainnet preset - EIP7805
++
++# Inclusion list committee
++# ---------------------------------------------------------------
++# 2**4 (= 16) validators
++INCLUSION_LIST_COMMITTEE_SIZE: 16
++
++# Type-specific SSZ bounds
++# ---------------------------------------------------------------
++# 41,112 bytes, ~40 KiB
++MAX_SIGNED_INCLUSION_LIST_SIZE: 41112
+diff --git a/testing/pq_transition_bench/reference/config/presets/eip8148.yaml b/testing/pq_transition_bench/reference/config/presets/eip8148.yaml
+new file mode 100644
+index 0000000000..751bf996f6
+--- /dev/null
++++ b/testing/pq_transition_bench/reference/config/presets/eip8148.yaml
+@@ -0,0 +1,6 @@
++# Mainnet preset - EIP8148
++
++# Execution
++# ---------------------------------------------------------------
++# 2**4 (= 16)
++MAX_SET_SWEEP_THRESHOLD_REQUESTS_PER_PAYLOAD: 16
+diff --git a/testing/pq_transition_bench/reference/config/presets/eip8205.yaml b/testing/pq_transition_bench/reference/config/presets/eip8205.yaml
+new file mode 100644
+index 0000000000..4a16b941eb
+--- /dev/null
++++ b/testing/pq_transition_bench/reference/config/presets/eip8205.yaml
+@@ -0,0 +1,10 @@
++# Mainnet preset - EIP8205
++
++# Execution
++# ---------------------------------------------------------------
++# 2**2 (= 4)
++MAX_PREREGISTRATION_REQUESTS_PER_PAYLOAD: 4
++# 2**19 (= 524,288)
++PREREGISTRATIONS_LIMIT: 524288
++# 2**18 (= 262,144)
++PREREGISTRATION_EXPIRY_SLOTS: 262144
+diff --git a/testing/pq_transition_bench/reference/config/presets/electra.yaml b/testing/pq_transition_bench/reference/config/presets/electra.yaml
+new file mode 100644
+index 0000000000..55308d5b1c
+--- /dev/null
++++ b/testing/pq_transition_bench/reference/config/presets/electra.yaml
+@@ -0,0 +1,50 @@
++# Mainnet preset - Electra
++
++# Gwei values
++# ---------------------------------------------------------------
++# 2**5 * 10**9 (= 32,000,000,000) Gwei
++MIN_ACTIVATION_BALANCE: 32000000000
++# 2**11 * 10**9 (= 2,048,000,000,000) Gwei
++MAX_EFFECTIVE_BALANCE_ELECTRA: 2048000000000
++
++# Rewards and penalties
++# ---------------------------------------------------------------
++# 2**12 (= 4,096)
++MIN_SLASHING_PENALTY_QUOTIENT_ELECTRA: 4096
++# 2**12 (= 4,096)
++WHISTLEBLOWER_REWARD_QUOTIENT_ELECTRA: 4096
++
++# State list lengths
++# ---------------------------------------------------------------
++# 2**27 (= 134,217,728) pending deposits
++PENDING_DEPOSITS_LIMIT: 134217728
++# 2**27 (= 134,217,728) pending partial withdrawals
++PENDING_PARTIAL_WITHDRAWALS_LIMIT: 134217728
++# 2**18 (= 262,144) pending consolidations
++PENDING_CONSOLIDATIONS_LIMIT: 262144
++
++# Max operations per block
++# ---------------------------------------------------------------
++# 2**0 (= 1) attester slashings
++MAX_ATTESTER_SLASHINGS_ELECTRA: 1
++# 2**3 (= 8) attestations
++MAX_ATTESTATIONS_ELECTRA: 8
++
++# Execution
++# ---------------------------------------------------------------
++# 2**13 (= 8,192) deposit requests
++MAX_DEPOSIT_REQUESTS_PER_PAYLOAD: 8192
++# 2**4 (= 16) withdrawal requests
++MAX_WITHDRAWAL_REQUESTS_PER_PAYLOAD: 16
++# 2**1 (= 2) consolidation requests
++MAX_CONSOLIDATION_REQUESTS_PER_PAYLOAD: 2
++
++# Withdrawals processing
++# ---------------------------------------------------------------
++# 2**3 (= 8) pending withdrawals
++MAX_PENDING_PARTIALS_PER_WITHDRAWALS_SWEEP: 8
++
++# Pending deposits processing
++# ---------------------------------------------------------------
++# 2**4 (= 16) pending deposits
++MAX_PENDING_DEPOSITS_PER_EPOCH: 16
+diff --git a/testing/pq_transition_bench/reference/config/presets/fulu.yaml b/testing/pq_transition_bench/reference/config/presets/fulu.yaml
+new file mode 100644
+index 0000000000..762feb7ada
+--- /dev/null
++++ b/testing/pq_transition_bench/reference/config/presets/fulu.yaml
+@@ -0,0 +1,17 @@
++# Mainnet preset - Fulu
++
++# Networking
++# ---------------------------------------------------------------
++# floorlog2(get_generalized_index(BeaconBlockBody, 'blob_kzg_commitments')) (= 4)
++KZG_COMMITMENTS_INCLUSION_PROOF_DEPTH: 4
++
++# Blob
++# ---------------------------------------------------------------
++# 2**6 (= 64) field elements
++FIELD_ELEMENTS_PER_CELL: 64
++# 2**1 * FIELD_ELEMENTS_PER_BLOB (= 8,192) field elements
++FIELD_ELEMENTS_PER_EXT_BLOB: 8192
++# FIELD_ELEMENTS_PER_EXT_BLOB // FIELD_ELEMENTS_PER_CELL (= 128) cells
++CELLS_PER_EXT_BLOB: 128
++# CELLS_PER_EXT_BLOB (= 128) columns
++NUMBER_OF_COLUMNS: 128
+diff --git a/testing/pq_transition_bench/reference/config/presets/gloas.yaml b/testing/pq_transition_bench/reference/config/presets/gloas.yaml
+new file mode 100644
+index 0000000000..3c8cd9409a
+--- /dev/null
++++ b/testing/pq_transition_bench/reference/config/presets/gloas.yaml
+@@ -0,0 +1,23 @@
++# Mainnet preset - Gloas
++
++# Misc
++# ---------------------------------------------------------------
++# 2**9 (= 512) validators
++PTC_SIZE: 512
++
++# Max operations per block
++# ---------------------------------------------------------------
++# 2**2 (= 4) attestations
++MAX_PAYLOAD_ATTESTATIONS: 4
++
++# Execution
++# ---------------------------------------------------------------
++# 2**6 (= 64) builder deposit requests
++MAX_BUILDER_DEPOSIT_REQUESTS_PER_PAYLOAD: 64
++# 2**4 (= 16) builder exit requests
++MAX_BUILDER_EXIT_REQUESTS_PER_PAYLOAD: 16
++
++# Withdrawals processing
++# ---------------------------------------------------------------
++# 2**14 (= 16,384) builders
++MAX_BUILDERS_PER_WITHDRAWALS_SWEEP: 16384
+diff --git a/testing/pq_transition_bench/reference/config/presets/heze.yaml b/testing/pq_transition_bench/reference/config/presets/heze.yaml
+new file mode 100644
+index 0000000000..8e56cdb0b2
+--- /dev/null
++++ b/testing/pq_transition_bench/reference/config/presets/heze.yaml
+@@ -0,0 +1,8 @@
++# Mainnet preset - Heze
++
++# Execution
++# ---------------------------------------------------------------
++# 2**10 (= 1,024)
++MAX_VALIDATOR_PQ_REGISTRATION_REQUESTS_PER_PAYLOAD: 1024
++# 2**10 (= 1,024)
++MAX_BUILDER_PQ_REGISTRATION_REQUESTS_PER_PAYLOAD: 1024
+diff --git a/testing/pq_transition_bench/reference/config/presets/phase0.yaml b/testing/pq_transition_bench/reference/config/presets/phase0.yaml
+new file mode 100644
+index 0000000000..44030cc5b9
+--- /dev/null
++++ b/testing/pq_transition_bench/reference/config/presets/phase0.yaml
+@@ -0,0 +1,83 @@
++# Mainnet preset - Phase0
++
++# Misc
++# ---------------------------------------------------------------
++# 2**6 (= 64) committees
++MAX_COMMITTEES_PER_SLOT: 64
++# 2**7 (= 128) committees
++TARGET_COMMITTEE_SIZE: 128
++# 2**11 (= 2,048) validators
++MAX_VALIDATORS_PER_COMMITTEE: 2048
++# See issue 563
++SHUFFLE_ROUND_COUNT: 90
++# 4
++HYSTERESIS_QUOTIENT: 4
++# 1 (minus 0.25)
++HYSTERESIS_DOWNWARD_MULTIPLIER: 1
++# 5 (plus 1.25)
++HYSTERESIS_UPWARD_MULTIPLIER: 5
++
++# Gwei values
++# ---------------------------------------------------------------
++# 2**0 * 10**9 (= 1,000,000,000) Gwei
++MIN_DEPOSIT_AMOUNT: 1000000000
++# 2**5 * 10**9 (= 32,000,000,000) Gwei
++MAX_EFFECTIVE_BALANCE: 32000000000
++# 2**0 * 10**9 (= 1,000,000,000) Gwei
++EFFECTIVE_BALANCE_INCREMENT: 1000000000
++
++# Time parameters
++# ---------------------------------------------------------------
++# 2**0 (= 1) slots
++MIN_ATTESTATION_INCLUSION_DELAY: 1
++# 2**5 (= 32) slots
++SLOTS_PER_EPOCH: 32
++# 2**0 (= 1) epochs
++MIN_SEED_LOOKAHEAD: 1
++# 2**2 (= 4) epochs
++MAX_SEED_LOOKAHEAD: 4
++# 2**6 (= 64) epochs
++EPOCHS_PER_ETH1_VOTING_PERIOD: 64
++# 2**13 (= 8,192) slots
++SLOTS_PER_HISTORICAL_ROOT: 8192
++# 2**2 (= 4) epochs
++MIN_EPOCHS_TO_INACTIVITY_PENALTY: 4
++
++# State list lengths
++# ---------------------------------------------------------------
++# 2**16 (= 65,536) epochs
++EPOCHS_PER_HISTORICAL_VECTOR: 65536
++# 2**13 (= 8,192) epochs
++EPOCHS_PER_SLASHINGS_VECTOR: 8192
++# 2**24 (= 16,777,216) historical roots
++HISTORICAL_ROOTS_LIMIT: 16777216
++# 2**40 (= 1,099,511,627,776) validator spots
++VALIDATOR_REGISTRY_LIMIT: 1099511627776
++
++# Rewards and penalties
++# ---------------------------------------------------------------
++# 2**6 (= 64)
++BASE_REWARD_FACTOR: 64
++# 2**9 (= 512)
++WHISTLEBLOWER_REWARD_QUOTIENT: 512
++# 2**3 (= 8)
++PROPOSER_REWARD_QUOTIENT: 8
++# 2**26 (= 67,108,864)
++INACTIVITY_PENALTY_QUOTIENT: 67108864
++# 2**7 (= 128) (lower safety margin at Phase0 genesis)
++MIN_SLASHING_PENALTY_QUOTIENT: 128
++# 1 (lower safety margin at Phase0 genesis)
++PROPORTIONAL_SLASHING_MULTIPLIER: 1
++
++# Max operations per block
++# ---------------------------------------------------------------
++# 2**4 (= 16) proposer slashings
++MAX_PROPOSER_SLASHINGS: 16
++# 2**1 (= 2) attester slashings
++MAX_ATTESTER_SLASHINGS: 2
++# 2**7 (= 128) attestations
++MAX_ATTESTATIONS: 128
++# 2**4 (= 16) deposits
++MAX_DEPOSITS: 16
++# 2**4 (= 16) voluntary exits
++MAX_VOLUNTARY_EXITS: 16
+diff --git a/testing/pq_transition_bench/reference/config/presets/pq.yaml b/testing/pq_transition_bench/reference/config/presets/pq.yaml
+new file mode 100644
+index 0000000000..ba356a2a2c
+--- /dev/null
++++ b/testing/pq_transition_bench/reference/config/presets/pq.yaml
+@@ -0,0 +1,39 @@
++# Mainnet preset - PQ
++
++# Misc
++# ---------------------------------------------------------------
++# 2**5 (= 32) validators
++PTC_SIZE_PQ: 32
++# 3 epochs
++ATTESTING_SET_EPOCHS: 3
++# 2**14 (= 16,384) validators
++ATTESTING_SET_LIMIT: 16384
++
++# Gwei values
++# ---------------------------------------------------------------
++# 2**13 * 10**9 (= 8,192,000,000,000) Gwei
++MAX_EFFECTIVE_BALANCE_PQ: 8192000000000
++
++# Max operations per block
++# ---------------------------------------------------------------
++# 2**4 (= 16)
++MAX_ATTESTATIONS_PQ: 16
++# 2**10 (= 1,024) signatures
++MAX_ATTESTATION_SIGNATURES_PER_BLOCK: 1024
++# 2**7 (= 128) signatures
++MAX_ATTESTER_SLASHING_SIGNATURES_PER_BLOCK: 128
++# 2**6 (= 64) attester slashings
++MAX_ATTESTER_SLASHINGS_PQ: 64
++
++# Execution
++# ---------------------------------------------------------------
++# 2**4 (= 16)
++MAX_VOLUNTARY_EXIT_REQUESTS_PER_PAYLOAD: 16
++# 2**6 (= 64)
++MAX_VALIDATOR_PREREGISTRATION_REQUESTS_PER_PAYLOAD: 64
++# 2**2 (= 4)
++MAX_BUILDER_PREREGISTRATION_REQUESTS_PER_PAYLOAD: 4
++# 2**19 (= 524,288)
++PREREGISTRATIONS_LIMIT: 524288
++# 2**13 (= 8,192) epochs
++PREREGISTRATION_EXPIRY_EPOCHS: 8192
+diff --git a/testing/pq_transition_bench/reference/indexed_reference.py b/testing/pq_transition_bench/reference/indexed_reference.py
+new file mode 100644
+index 0000000000..6f10eed176
+--- /dev/null
++++ b/testing/pq_transition_bench/reference/indexed_reference.py
+@@ -0,0 +1,197 @@
++"""Semantics-preserving indexing/memoization for the independently generated Python spec.
++Every substitution is differentially checked against the literal spec on small states.
++"""
++
++from contextlib import contextmanager
++from hashlib import sha256
++from ruamel.yaml import YAML
++from eth_consensus_specs.heze import mainnet as h
++from eth_consensus_specs.pq import mainnet as p
++
++
++def configure(folder):
++    values = YAML(typ="base").load((folder / "config.yaml").read_text())
++    for module in (h, p):
++        changes = {}
++        for name in module.config._fields:
++            if name not in values:
++                continue
++            value = values[name]
++            old = getattr(module.config, name)
++            if isinstance(old, bytes):
++                changes[name] = type(old)(bytes.fromhex(value.removeprefix("0x")))
++            elif isinstance(old, int):
++                changes[name] = type(old)(int(value, 0))
++            elif isinstance(old, str):
++                changes[name] = value
++            elif isinstance(old, (list, tuple)):
++                if value and old:
++                    entry = type(old[0])
++                    changes[name] = type(old)(
++                        entry(**{k: int(v, 0) for k, v in x.items()}) for x in value
++                    )
++                else:
++                    changes[name] = type(old)()
++            else:
++                raise TypeError((name, type(old)))
++        module.config = module.config._replace(**changes)
++    # This runner/reference build is mainnet-preset-only: don't silently accept changed presets.
++    for file in (folder / "presets").glob("*.yaml"):
++        for name, value in (YAML(typ="base").load(file.read_text()) or {}).items():
++            if hasattr(p, name):
++                try:
++                    expected = int(value, 0)
++                except (TypeError, ValueError):
++                    continue
++                actual = getattr(p, name)
++                if isinstance(actual, int):
++                    assert int(actual) == expected, (name, actual, expected)
++
++
++def shuffled_index(index, count, seed):
++    """Project the spec's full swap-or-not permutation onto a single index."""
++    index = int(index)
++    count = int(count)
++    seed = bytes(seed)
++    assert 0 <= index < count
++    for rnd in range(int(p.SHUFFLE_ROUND_COUNT)):
++        rnd = bytes([rnd])
++        pivot = int.from_bytes(sha256(seed + rnd).digest()[:8], "little") % count
++        flip = (pivot + count - index) % count
++        position = max(index, flip)
++        source = sha256(seed + rnd + (position // 256).to_bytes(4, "little")).digest()
++        if (source[(position % 256) // 8] >> (position % 8)) & 1:
++            index = flip
++    return p.Uint64(index)
++
++
++def check_shuffle_equivalence():
++    for count in [1, 2, 3, 8, 32, 257]:
++        for tag in [0, 1, 2]:
++            seed = p.Bytes32(sha256(bytes([tag])).digest())
++            expected = p.compute_shuffled_permutation(p.Uint64(count), seed)
++            assert [shuffled_index(i, count, seed) for i in range(count)] == list(
++                expected
++            )
++
++
++@contextmanager
++def indexed(state, log=lambda _: None):
++    names = [
++        "get_validator_pq_registrations",
++        "compute_pending_deposits",
++        "get_core_rank",
++        "get_attesting_candidates",
++        "compute_shuffled_index",
++        "compute_balance_weighted_selection",
++    ]
++    originals = {name: getattr(p, name) for name in names}
++    legacy = {bytes(p.compute_legacy_xmss_pubkey(v.pubkey)) for v in state.validators}
++    registrations = [
++        r
++        for r in state.validator_pq_registrations
++        if r.target_index == r.validator_index and bytes(r.pq_data[:36]) not in legacy
++    ]
++    del legacy
++    p.get_validator_pq_registrations = lambda pre: registrations
++    pubkeys = {bytes(v.pubkey): i for i, v in enumerate(state.validators)}
++
++    def deposits(pre, validators):
++        values = []
++        for d in pre.pending_deposits:
++            index = pubkeys.get(bytes(d.pubkey))
++            values.append(
++                p.PendingDeposit(
++                    pubkey=p.Bytes48(p.XMSS_DEPOSIT_PREFIX + validators[index].pubkey)
++                    if index is not None
++                    else d.pubkey,
++                    withdrawal_credentials=d.withdrawal_credentials,
++                    amount=d.amount,
++                    signature=d.signature,
++                    slot=d.slot,
++                )
++            )
++        return p.PendingDeposits(data=values)
++
++    p.compute_pending_deposits = deposits
++    rank_seeds = {}
++
++    def rank(post, epoch, index):
++        if int(epoch) not in rank_seeds:
++            rank_seeds[int(epoch)] = p.get_seed(post, epoch, p.DOMAIN_ORBIT)
++        seed = rank_seeds[int(epoch)]
++        return (
++            p.Gwei(
++                p.MAX_EFFECTIVE_BALANCE_PQ - post.validators[index].effective_balance
++            ),
++            p.bytes_to_uint64(p.sha256(seed + p.uint_to_bytes(index))[:8]),
++            index,
++        )
++
++    p.get_core_rank = rank
++    candidate_cache = {}
++
++    def candidates(post, epoch):
++        if int(epoch) not in candidate_cache:
++            candidate_cache[int(epoch)] = originals["get_attesting_candidates"](
++                post, epoch
++            )
++        return candidate_cache[int(epoch)]
++
++    p.get_attesting_candidates = candidates
++    p.compute_shuffled_index = shuffled_index
++    balance_cache = {}
++
++    def selection(post, indices, seed, size, shuffle_indices):
++        cache_key = id(indices)
++        if cache_key not in balance_cache:
++            balance_cache[cache_key] = [
++                int(post.validators[index].effective_balance) for index in indices
++            ]
++        balances = balance_cache[cache_key]
++        selected = []
++        i = 0
++        total = len(indices)
++        assert total > 0
++        while len(selected) < int(size):
++            offset = i % 16 * 2
++            if offset == 0:
++                random = sha256(bytes(seed) + (i // 16).to_bytes(8, "little")).digest()
++            index = (
++                int(shuffled_index(i % total, total, seed))
++                if shuffle_indices
++                else i % total
++            )
++            value = int.from_bytes(random[offset : offset + 2], "little")
++            if balances[index] * 65535 >= int(p.MAX_EFFECTIVE_BALANCE_PQ) * value:
++                selected.append(indices[index])
++            i += 1
++        return selected
++
++    p.compute_balance_weighted_selection = selection
++    phases = [
++        "process_validator_pq_registrations",
++        "compute_validators",
++        "compute_builders",
++        "initialize_attesting_sets",
++        "initialize_proposer_lookahead",
++    ]
++    wrapped = {}
++    for name in phases:
++        if not hasattr(p, name):
++            continue
++        function = getattr(p, name)
++        wrapped[name] = function
++
++        def logged(*args, _name=name, _function=function, **kwargs):
++            log("begin " + _name)
++            result = _function(*args, **kwargs)
++            log("end " + _name)
++            return result
++
++        setattr(p, name, logged)
++    try:
++        yield
++    finally:
++        for name, function in {**originals, **wrapped}.items():
++            setattr(p, name, function)
+diff --git a/testing/pq_transition_bench/reference/run_protocol.py b/testing/pq_transition_bench/reference/run_protocol.py
+new file mode 100644
+index 0000000000..cea3089bee
+--- /dev/null
++++ b/testing/pq_transition_bench/reference/run_protocol.py
+@@ -0,0 +1,85 @@
++#!/usr/bin/env python3
++"""Run fresh-process and repeated-fresh-decode measurements sequentially.
++Do not run this alongside verification, compression, builds, or other benchmark jobs.
++"""
++
++import argparse
++import json
++import pathlib
++import statistics
++import subprocess
++
++
++def stats(rows):
++    fields = [
++        "upgrade_ms",
++        "post_root_ms",
++        "key_and_committee_cache_ms",
++        "decode_ms",
++        "teardown_ms",
++    ]
++    return (
++        {
++            field: {
++                "n": len(rows),
++                "median": statistics.median(row[field] for row in rows),
++                "min": min(row[field] for row in rows),
++                "max": max(row[field] for row in rows),
++            }
++            for field in fields
++        }
++        if rows
++        else {}
++    )
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--binary", type=pathlib.Path, required=True)
++    parser.add_argument("--fixture", type=pathlib.Path, required=True)
++    parser.add_argument("--output", type=pathlib.Path, required=True)
++    parser.add_argument("--fresh-processes", type=int, default=10)
++    parser.add_argument("--repeated-runs", type=int, default=10)
++    parser.add_argument("--cache-policy", choices=["cold", "tree-warm"], default="cold")
++    args = parser.parse_args()
++    assert args.fresh_processes > 0 and args.repeated_runs > 0
++    args.output.mkdir(parents=True, exist_ok=False)
++    command = [
++        str(args.binary.resolve()),
++        "run",
++        "--fixture",
++        str(args.fixture.resolve()),
++        "--cache-policy",
++        args.cache_policy,
++    ]
++    fresh = []
++    for index in range(args.fresh_processes):
++        output = args.output / f"fresh-{index:02}.json"
++        subprocess.run(command + ["--runs", "1", "--output", str(output)], check=True)
++        fresh.extend(json.loads(output.read_text())["results"])
++    output = args.output / "repeated.json"
++    subprocess.run(
++        command + ["--runs", str(args.repeated_runs), "--output", str(output)],
++        check=True,
++    )
++    repeated = json.loads(output.read_text())
++    summary = {
++        "fixture_id": args.fixture.name,
++        "cache_policy": args.cache_policy,
++        "protocol": "sequential fresh processes, followed by one process with fresh SSZ decode for every upgrade; no overlapping verification/build/compression",
++        "build": repeated["build"],
++        "fresh_process": stats(fresh),
++        "repeated_process_first": stats(repeated["results"][:1]),
++        "repeated_process_subsequent": stats(repeated["results"][1:]),
++        "peak_process_rss_bytes": max(
++            row["peak_process_rss_bytes"] for row in fresh + repeated["results"]
++        ),
++        "rss_scope": "process lifetime high-water, including loading/decoding/validation, not incremental migration allocation",
++        "tail_statistics": "No p95/p99 inference from this sample size",
++    }
++    (args.output / "summary.json").write_text(json.dumps(summary, indent=2))
++    print(json.dumps(summary, indent=2))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/testing/pq_transition_bench/reference/verify_large.py b/testing/pq_transition_bench/reference/verify_large.py
+new file mode 100644
+index 0000000000..137c1acc05
+--- /dev/null
++++ b/testing/pq_transition_bench/reference/verify_large.py
+@@ -0,0 +1,57 @@
++#!/usr/bin/env python3
++"""Independent full-state reference verification, never a performance measurement."""
++
++import argparse, hashlib, json, pathlib, time
++from eth_consensus_specs.heze import mainnet as h
++from eth_consensus_specs.pq import mainnet as p
++from indexed_reference import configure, indexed
++
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--fixture", type=pathlib.Path, required=True)
++    args = ap.parse_args()
++    folder = args.fixture
++    manifest = json.loads((folder / "manifest.json").read_text())
++    configure(folder)
++    assert int(p.config.PQ_FORK_EPOCH) == manifest["pq_epoch"]
++    start = time.monotonic()
++
++    def log(msg):
++        print(f"{time.monotonic() - start:.1f}s {msg}", flush=True)
++
++    blob = (folder / "state.ssz").read_bytes()
++    assert hashlib.sha256(blob).hexdigest() == manifest["pre_state_sha256"]
++    log("decoding canonical Heze SSZ")
++    state = h.BeaconState.decode_bytes(blob)
++    del blob
++    assert "0x" + state.hash_tree_root().hex() == manifest["pre_state_root"]
++    log("pre root verified")
++    with indexed(state, log):
++        log("running indexed Python upgrade")
++        post = p.upgrade_to_pq(state)
++        log("upgrade complete, hashing post-state")
++    root = "0x" + post.hash_tree_root().hex()
++    log("post root " + root)
++    existing = folder / "rust-post-root.txt"
++    if existing.exists():
++        assert root == existing.read_text().strip(), (root, existing.read_text())
++    manifest["expected_post_root"] = root
++    manifest["reference_verification"] = (
++        "Pinned Python spec with fixture config; indexed legacy/deposit lookups, cached immutable selection inputs and single-index projection of the exact swap-or-not permutation. Optimizations differentially tested against literal small cases. Full large pre/post roots verified."
++    )
++    (folder / "manifest.json").write_text(json.dumps(manifest, indent=2))
++    (folder / "reference-verification.json").write_text(
++        json.dumps(
++            dict(
++                post_root=root,
++                elapsed_seconds=time.monotonic() - start,
++                method=manifest["reference_verification"],
++            ),
++            indent=2,
++        )
++    )
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/testing/pq_transition_bench/src/fixture.rs b/testing/pq_transition_bench/src/fixture.rs
+new file mode 100644
+index 0000000000..b60e7f19db
+--- /dev/null
++++ b/testing/pq_transition_bench/src/fixture.rs
+@@ -0,0 +1,582 @@
++use crate::{
++    types::*,
++    upgrade::{FAR, INCREMENT, SPEC_SHA, checked, key},
++};
++use anyhow::{Context, Result, ensure};
++use milhouse::ProgressiveList;
++use serde::{Deserialize, Serialize};
++use ssz::{Decode, Encode};
++use state_processing::all_caches::AllCaches;
++use std::{
++    collections::{HashMap, HashSet},
++    fs,
++    path::Path,
++};
++use tree_hash::TreeHash;
++use types::{BeaconState, BeaconStateFulu, BeaconStateHeze, ChainSpec, MainnetEthSpec, Slot};
++
++#[derive(Clone, Copy, Debug, clap::ValueEnum, Serialize, Deserialize)]
++#[serde(rename_all = "kebab-case")]
++pub enum Scenario {
++    AllSelf,
++    ThresholdOnly,
++    Consolidate,
++    HighFanIn,
++    Mixed,
++    Stale,
++    LowParticipation,
++}
++#[derive(Serialize, Deserialize)]
++pub struct Manifest {
++    pub format_version: u64,
++    pub spec_sha: String,
++    pub lighthouse_sha: String,
++    pub preset: String,
++    pub scenario: Scenario,
++    pub group_size: usize,
++    #[serde(default)]
++    pub seed_id: Option<u64>,
++    #[serde(default)]
++    pub selection_seed: Option<serde_json::Value>,
++    #[serde(default)]
++    pub synthetic_randao_mix_indices: Vec<u64>,
++    pub source_state_root: String,
++    pub source_slot: u64,
++    pub pre_state_root: String,
++    pub pre_state_sha256: String,
++    pub pre_state_bytes: usize,
++    pub pq_epoch: u64,
++    pub boundary: String,
++    pub history_note: String,
++    pub validator_count: usize,
++    pub registration_count: usize,
++    pub self_registration_count: usize,
++    pub consolidation_registration_count: usize,
++    pub pending_deposit_count: usize,
++    pub pending_consolidation_count: usize,
++    pub pending_partial_withdrawal_count: usize,
++    pub expected_post_root: Option<String>,
++    pub reference_verification: String,
++}
++
++pub fn from_upstream(pre: BeaconStateHeze<MainnetEthSpec>) -> HezeState {
++    HezeState {
++        genesis_time: pre.genesis_time,
++        genesis_validators_root: pre.genesis_validators_root,
++        slot: pre.slot,
++        fork: pre.fork,
++        latest_block_header: pre.latest_block_header,
++        block_roots: pre.block_roots,
++        state_roots: pre.state_roots,
++        historical_roots: pre.historical_roots,
++        validators: pre.validators,
++        balances: pre.balances,
++        randao_mixes: pre.randao_mixes,
++        slashings: pre.slashings,
++        previous_epoch_participation: pre.previous_epoch_participation,
++        current_epoch_participation: pre.current_epoch_participation,
++        justification_bits: pre.justification_bits,
++        previous_justified_checkpoint: pre.previous_justified_checkpoint,
++        current_justified_checkpoint: pre.current_justified_checkpoint,
++        finalized_checkpoint: pre.finalized_checkpoint,
++        inactivity_scores: pre.inactivity_scores,
++        current_sync_committee: pre.current_sync_committee,
++        next_sync_committee: pre.next_sync_committee,
++        latest_block_hash: pre.latest_block_hash,
++        next_withdrawal_index: pre.next_withdrawal_index,
++        next_withdrawal_validator_index: pre.next_withdrawal_validator_index,
++        historical_summaries: pre.historical_summaries,
++        deposit_balance_to_consume: pre.deposit_balance_to_consume,
++        exit_balance_to_consume: pre.exit_balance_to_consume,
++        earliest_exit_epoch: pre.earliest_exit_epoch,
++        consolidation_balance_to_consume: pre.consolidation_balance_to_consume,
++        earliest_consolidation_epoch: pre.earliest_consolidation_epoch,
++        pending_deposits: pre.pending_deposits,
++        pending_partial_withdrawals: pre.pending_partial_withdrawals,
++        pending_consolidations: pre.pending_consolidations,
++        proposer_lookahead: pre.proposer_lookahead,
++        builders: pre.builders,
++        next_withdrawal_builder_index: pre.next_withdrawal_builder_index,
++        execution_payload_availability: pre.execution_payload_availability,
++        builder_pending_payments: pre.builder_pending_payments,
++        builder_pending_withdrawals: pre.builder_pending_withdrawals,
++        latest_execution_payload_bid: pre.latest_execution_payload_bid,
++        payload_expected_withdrawals: pre.payload_expected_withdrawals,
++        ptc_window: pre.ptc_window,
++        validator_pq_registrations: ProgressiveList::default(),
++        builder_pq_registrations: ProgressiveList::default(),
++    }
++}
++
++pub fn data(index: usize, revision: u8) -> Result<[u8; 72]> {
++    let mut out = [0u8; 72];
++    let index = u64::try_from(index)?.to_le_bytes();
++    out.get_mut(..36)
++        .context("key bytes")?
++        .copy_from_slice(&key(&index, revision.saturating_add(10)));
++    out.get_mut(36..)
++        .context("VRF bytes")?
++        .copy_from_slice(&key(&index, revision.saturating_add(11)));
++    Ok(out)
++}
++pub fn seed_scenario(pre: &mut HezeState, scenario: Scenario, group_size: usize) -> Result<()> {
++    ensure!(group_size >= 2, "group size must be at least 2");
++    let pending_targets: HashSet<_> = pre
++        .pending_consolidations
++        .iter()
++        .map(|p| p.target_index as usize)
++        .collect();
++    let eligible: Vec<usize> = pre
++        .validators
++        .iter()
++        .enumerate()
++        .filter(|(_, v)| {
++            v.exit_epoch == FAR
++                && matches!(v.withdrawal_credentials.as_slice().first(), Some(1 | 2))
++        })
++        .map(|(i, _)| i)
++        .collect();
++    ensure!(!eligible.is_empty(), "no eligible registration source");
++    let mut regs = HashMap::new();
++    for index in &eligible {
++        let v = pre.validators.get(*index).context("eligible validator")?;
++        let original = if v.withdrawal_credentials.as_slice().first() == Some(&2) {
++            2048
++        } else {
++            32
++        };
++        let threshold = if matches!(scenario, Scenario::AllSelf) {
++            original
++        } else {
++            8192
++        };
++        regs.insert(
++            *index,
++            Registration {
++                validator_index: *index as u64,
++                target_index: *index as u64,
++                pq_data: data(*index, 0)?,
++                sweep_threshold: threshold,
++            },
++        );
++    }
++    if matches!(
++        scenario,
++        Scenario::Consolidate | Scenario::Mixed | Scenario::Stale
++    ) {
++        // Interleaved groups spread both sources and targets across the registry. Fixed group size
++        // controls fan-in without changing source eligibility. Every source authorizes its request;
++        // the pinned spec does not require equal source/target withdrawal addresses.
++        let sources: Vec<_> = eligible
++            .iter()
++            .copied()
++            .filter(|i| !pending_targets.contains(i))
++            .collect();
++        let target_count = sources.len().div_ceil(group_size).max(1);
++        for (position, source) in sources.iter().enumerate().skip(target_count) {
++            if matches!(scenario, Scenario::Mixed) && position % 2 == 0 {
++                continue;
++            }
++            let target = *sources
++                .get(position % target_count)
++                .context("target group")?;
++            let target_reg = regs
++                .get(&target)
++                .context("target self-registration")?
++                .clone();
++            regs.insert(
++                *source,
++                Registration {
++                    validator_index: *source as u64,
++                    target_index: target as u64,
++                    pq_data: target_reg.pq_data,
++                    sweep_threshold: target_reg.sweep_threshold,
++                },
++            );
++        }
++        if matches!(scenario, Scenario::Stale) {
++            // Legal overwrite history: self register targets, add source registrations, then
++            // overwrite target PQ data. Source entries remain and are ignored at the fork.
++            for target in sources.iter().take(target_count) {
++                regs.get_mut(target).context("stale target")?.pq_data = data(*target, 3)?;
++            }
++        }
++    }
++    if matches!(scenario, Scenario::HighFanIn) {
++        // An already-required self-registered pending-consolidation target can receive
++        // every eligible donor. Otherwise retaining one donor as target is necessary.
++        let target = eligible
++            .iter()
++            .find(|i| pending_targets.contains(i))
++            .or_else(|| eligible.first())
++            .copied()
++            .context("high fan-in target")?;
++        let target_reg = regs
++            .get(&target)
++            .context("high fan-in self registration")?
++            .clone();
++        for source in &eligible {
++            if *source == target || pending_targets.contains(source) {
++                continue;
++            }
++            regs.insert(
++                *source,
++                Registration {
++                    validator_index: *source as u64,
++                    target_index: target as u64,
++                    pq_data: target_reg.pq_data,
++                    sweep_threshold: target_reg.sweep_threshold,
++                },
++            );
++        }
++    }
++    if matches!(scenario, Scenario::LowParticipation) {
++        let epoch = pre.slot.epoch(32);
++        let keep: HashSet<_> = eligible
++            .iter()
++            .filter(|i| {
++                pre.validators.get(**i).is_some_and(|v| {
++                    v.activation_epoch <= epoch
++                        && !v.slashed
++                        && v.effective_balance == 32 * INCREMENT
++                })
++            })
++            .take(8192)
++            .copied()
++            .collect();
++        ensure!(!keep.is_empty(), "no active unslashed 32 ETH survivor");
++        regs.retain(|i, _| keep.contains(i));
++    }
++    let mut regs: Vec<_> = regs.into_values().collect();
++    regs.sort_unstable_by_key(|r| r.validator_index);
++    pre.validator_pq_registrations = checked(ProgressiveList::try_from_iter(regs))?;
++    // Synthetic PQ material is unique and reserved-key collisions are checked in validate().
++    // Proofs/signatures were verified on ingestion and are absent from the state/upgrade.
++    validate(pre)?;
++    Ok(())
++}
++pub fn validate(pre: &HezeState) -> Result<()> {
++    ensure!(
++        pre.validators.len() == pre.balances.len(),
++        "registry/balance length mismatch"
++    );
++    ensure!(
++        pre.slot.as_u64() % 32 == 0,
++        "fixture is not on the fork boundary"
++    );
++    let mut seen = HashSet::new();
++    let mut keys = HashSet::new();
++
++    let pending_sources: HashSet<_> = pre
++        .pending_consolidations
++        .iter()
++        .map(|p| p.source_index)
++        .collect();
++    let pending_targets: HashSet<_> = pre
++        .pending_consolidations
++        .iter()
++        .map(|p| p.target_index)
++        .collect();
++    for r in pre.validator_pq_registrations.iter() {
++        ensure!(
++            seen.insert(r.validator_index),
++            "duplicate registration source"
++        );
++        let v = pre
++            .validators
++            .get(usize::try_from(r.validator_index)?)
++            .context("registration source out of range")?;
++        ensure!(v.exit_epoch == FAR, "exited registration source");
++        ensure!(
++            matches!(v.withdrawal_credentials.as_slice().first(), Some(1 | 2)),
++            "non-execution registration source"
++        );
++        ensure!(
++            !pending_sources.contains(&r.validator_index),
++            "registration source is pending ordinary consolidation"
++        );
++        if r.validator_index == r.target_index {
++            ensure!(
++                keys.insert(crate::upgrade::registration_key(r)?),
++                "duplicate self key"
++            );
++        } else {
++            ensure!(
++                !pending_targets.contains(&r.validator_index),
++                "PQ consolidation source has incoming ordinary consolidation"
++            );
++            ensure!(
++                pre.validators
++                    .get(usize::try_from(r.target_index)?)
++                    .is_some(),
++                "target out of range"
++            );
++        }
++    }
++    // Stale entries need not match current target data: this is explicitly allowed by Heze upserts.
++
++    Ok(())
++}
++
++pub fn prepare(
++    source: &Path,
++    source_root: &str,
++    output: &Path,
++    scenario: Scenario,
++    group_size: usize,
++) -> Result<Manifest> {
++    ensure!(
++        !output.join("state.ssz").exists(),
++        "refusing to overwrite prepared fixture"
++    );
++    fs::create_dir_all(output)?;
++    let bytes = fs::read(source)?;
++    let mut state = BeaconState::Fulu(checked(BeaconStateFulu::<MainnetEthSpec>::from_ssz_bytes(
++        &bytes,
++    ))?);
++    drop(bytes);
++    let actual = checked(state.update_tree_hash_cache())?;
++    ensure!(
++        format!("{actual:#x}") == source_root,
++        "source state root mismatch: {actual:#x}"
++    );
++    let source_slot = state.slot().as_u64();
++    let mut spec = ChainSpec::mainnet();
++    let epoch = state.current_epoch();
++    // Synthetic preparation: advance one Heze epoch with skipped blocks, then stop before PQ.
++    spec.gloas_fork_epoch = Some(epoch);
++    spec.heze_fork_epoch = Some(epoch);
++    checked(state_processing::upgrade::upgrade_to_gloas(
++        &mut state,
++        state_processing::upgrade::gloas::GloasVerificationContext::FullVerification,
++        &spec,
++    ))?;
++    checked(state_processing::upgrade::upgrade_to_heze(
++        &mut state, &spec,
++    ))?;
++    checked(state.build_all_caches(&spec))?;
++    let target = Slot::new(
++        epoch
++            .as_u64()
++            .checked_add(1)
++            .and_then(|e| e.checked_mul(32))
++            .context("target epoch overflow")?,
++    );
++    checked(state_processing::state_advance::complete_state_advance(
++        &mut state, None, target, None, &spec,
++    ))?;
++    checked(state.update_tree_hash_cache())?;
++    let mut pre = match state {
++        BeaconState::Heze(pre) => from_upstream(pre),
++        _ => anyhow::bail!("expected Heze"),
++    };
++    seed_scenario(&mut pre, scenario, group_size)?;
++    let root = pre.tree_hash_root();
++    let bytes = pre.as_ssz_bytes();
++    let manifest=Manifest {
++  format_version:1,spec_sha:SPEC_SHA.into(),lighthouse_sha:"b1a5f6cb5065a48bfeb9d1da918fa641877ef110".into(),preset:"mainnet".into(),scenario,group_size,seed_id:None,selection_seed:None,synthetic_randao_mix_indices:vec![],
++  source_state_root:source_root.into(),source_slot,pre_state_root:format!("{root:#x}"),pre_state_sha256:hex::encode(ethereum_hashing::hash(&bytes)),pre_state_bytes:bytes.len(),pq_epoch:pre.slot.as_u64()/32,
++  boundary:"After final Heze epoch processing and slot increment, immediately before upgrade_to_pq; runner MUST NOT process epoch or slot again".into(),
++  history_note:"Synthetic mainnet-derived fixture: original Fulu SSZ root verified; upstream Gloas and Heze upgrades, one skipped Heze epoch, then exact pinned Heze schema adapter and authorized registration-history seeding. Historical roots reflect upstream's older retained-field schema during preparation; this is not a replay-verified canonical chain history. PQ keys are deterministic unique structural fixtures, not signing keys. Queues are observed after synthetic epoch processing, not inflated.".into(),
++  validator_count:pre.validators.len(),registration_count:pre.validator_pq_registrations.len(),self_registration_count:pre.validator_pq_registrations.iter().filter(|r|r.validator_index==r.target_index).count(),consolidation_registration_count:pre.validator_pq_registrations.iter().filter(|r|r.validator_index!=r.target_index).count(),pending_deposit_count:pre.pending_deposits.len(),pending_consolidation_count:pre.pending_consolidations.len(),pending_partial_withdrawal_count:pre.pending_partial_withdrawals.len(),expected_post_root:None,reference_verification:"Pending independent reference verification; no expected post-root claimed".into(),
++ };
++    fs::write(output.join("state.ssz"), bytes)?;
++    fs::write(
++        output.join("manifest.json"),
++        serde_json::to_vec_pretty(&manifest)?,
++    )?;
++    let config = serde_json::json!({"PRESET_BASE":"mainnet","SPEC_SHA":SPEC_SHA,"PQ_FORK_EPOCH":manifest.pq_epoch,"PQ_FORK_VERSION":"0xef000000","CORE_SIZE":6144,"ORBIT_SIZE":2048,"PTC_SIZE_PQ":32,"MAX_EFFECTIVE_BALANCE_PQ":8192000000000u64,"UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY":16384,"SHUFFLE_ROUND_COUNT":90,"MIN_SEED_LOOKAHEAD":1,"SLOTS_PER_EPOCH":32,"ATTESTING_SET_EPOCHS":3,"ATTESTING_SET_LIMIT":16384});
++    fs::write(
++        output.join("config.json"),
++        serde_json::to_vec_pretty(&config)?,
++    )?;
++    write_config_bundle(output, manifest.pq_epoch)?;
++    Ok(manifest)
++}
++
++/// Reuse exactly the same prepared post-epoch state and observed queues across scenarios.
++pub fn derive(
++    input: &Path,
++    output: &Path,
++    scenario: Scenario,
++    group_size: usize,
++    seed_id: Option<u64>,
++) -> Result<Manifest> {
++    ensure!(
++        !output.join("state.ssz").exists(),
++        "refusing to overwrite prepared fixture"
++    );
++    let mut manifest: Manifest = serde_json::from_slice(&fs::read(input.join("manifest.json"))?)?;
++    ensure!(manifest.spec_sha == SPEC_SHA, "spec mismatch");
++    let bytes = fs::read(input.join("state.ssz"))?;
++    ensure!(
++        hex::encode(ethereum_hashing::hash(&bytes)) == manifest.pre_state_sha256,
++        "input digest mismatch"
++    );
++    let mut pre = checked(HezeState::from_ssz_bytes(&bytes))?;
++    drop(bytes);
++    seed_scenario(&mut pre, scenario, group_size)?;
++    if let Some(seed_id) = seed_id {
++        let epoch = pre.slot.as_u64() / 32;
++        manifest.synthetic_randao_mix_indices.clear();
++        for selected_epoch in [epoch, epoch.checked_add(1).context("seed epoch")?] {
++            let index = selected_epoch
++                .checked_add(65536)
++                .and_then(|x| x.checked_sub(2))
++                .context("seed mix index")?
++                % 65536;
++            let mut input = b"pq-orbit-benchmark-seed-v1".to_vec();
++            input.extend_from_slice(&seed_id.to_le_bytes());
++            input.extend_from_slice(&selected_epoch.to_le_bytes());
++            let value = types::Hash256::from_slice(&ethereum_hashing::hash(&input));
++            *pre.randao_mixes
++                .get_mut(usize::try_from(index)?)
++                .context("seed mix")? = value;
++            manifest.synthetic_randao_mix_indices.push(index);
++        }
++        checked(pre.randao_mixes.apply_updates())?;
++        manifest.seed_id = Some(seed_id);
++        manifest.selection_seed = Some(
++            serde_json::json!({"id":seed_id,"domain_utf8":"pq-orbit-benchmark-seed-v1","digest":"SHA256","input":"domain_utf8 bytes || seed_id unsigned LE64 || selected_epoch unsigned LE64","selected_epochs":[epoch,epoch.checked_add(1).context("seed epoch")?],"randao_index":"(selected_epoch + 65536 - 2) % 65536","source_fixture_sha256":manifest.pre_state_sha256}),
++        );
++        manifest.history_note.push_str(" Synthetic selection-sensitivity variant: the two RANDAO mixes used for current/next-epoch selection are SHA256(domain || seed_id_le64 || selected_epoch_le64); original mainnet provenance is retained but these inputs are deliberately changed.");
++    }
++    manifest.scenario = scenario;
++    manifest.group_size = group_size;
++    manifest.registration_count = pre.validator_pq_registrations.len();
++    manifest.self_registration_count = pre
++        .validator_pq_registrations
++        .iter()
++        .filter(|r| r.validator_index == r.target_index)
++        .count();
++    manifest.consolidation_registration_count = manifest
++        .registration_count
++        .saturating_sub(manifest.self_registration_count);
++    manifest.pre_state_root = format!("{:#x}", pre.tree_hash_root());
++    let bytes = pre.as_ssz_bytes();
++    manifest.pre_state_bytes = bytes.len();
++    manifest.pre_state_sha256 = hex::encode(ethereum_hashing::hash(&bytes));
++    manifest.expected_post_root = None;
++    manifest.reference_verification="Implementation differential-checked against 11 literal Python spec cases; this mainnet-sized post-root has not independently been verified".into();
++    fs::create_dir_all(output)?;
++    fs::write(output.join("state.ssz"), bytes)?;
++    fs::write(
++        output.join("manifest.json"),
++        serde_json::to_vec_pretty(&manifest)?,
++    )?;
++    let mut config: serde_json::Value =
++        serde_json::from_slice(&fs::read(input.join("config.json"))?)?;
++    config["PQ_FORK_VERSION"] = serde_json::Value::String("0xef000000".into());
++    fs::write(
++        output.join("config.json"),
++        serde_json::to_vec_pretty(&config)?,
++    )?;
++    write_config_bundle(output, manifest.pq_epoch)?;
++    Ok(manifest)
++}
++
++pub fn write_config_bundle(output: &Path, pq_epoch: u64) -> Result<()> {
++    let base = include_str!("../reference/config/mainnet.yaml");
++    let mut config = String::new();
++    for line in base.lines() {
++        if line.starts_with("PQ_FORK_EPOCH:") {
++            config.push_str(&format!("PQ_FORK_EPOCH: {pq_epoch}\n"));
++        } else if line.starts_with("GLOAS_FORK_EPOCH:") || line.starts_with("HEZE_FORK_EPOCH:") {
++            let name = line.split_once(':').context("fork config")?.0;
++            config.push_str(&format!("{name}: {}\n", pq_epoch.saturating_sub(1)));
++        } else {
++            config.push_str(line);
++            config.push('\n');
++        }
++    }
++    fs::write(output.join("config.yaml"), config)?;
++    fs::create_dir_all(output.join("presets"))?;
++    fs::write(
++        output.join("presets/altair.yaml"),
++        include_str!("../reference/config/presets/altair.yaml"),
++    )?;
++    fs::write(
++        output.join("presets/bellatrix.yaml"),
++        include_str!("../reference/config/presets/bellatrix.yaml"),
++    )?;
++    fs::write(
++        output.join("presets/capella.yaml"),
++        include_str!("../reference/config/presets/capella.yaml"),
++    )?;
++    fs::write(
++        output.join("presets/deneb.yaml"),
++        include_str!("../reference/config/presets/deneb.yaml"),
++    )?;
++    fs::write(
++        output.join("presets/eip7716.yaml"),
++        include_str!("../reference/config/presets/eip7716.yaml"),
++    )?;
++    fs::write(
++        output.join("presets/eip7805.yaml"),
++        include_str!("../reference/config/presets/eip7805.yaml"),
++    )?;
++    fs::write(
++        output.join("presets/eip8148.yaml"),
++        include_str!("../reference/config/presets/eip8148.yaml"),
++    )?;
++    fs::write(
++        output.join("presets/eip8205.yaml"),
++        include_str!("../reference/config/presets/eip8205.yaml"),
++    )?;
++    fs::write(
++        output.join("presets/electra.yaml"),
++        include_str!("../reference/config/presets/electra.yaml"),
++    )?;
++    fs::write(
++        output.join("presets/fulu.yaml"),
++        include_str!("../reference/config/presets/fulu.yaml"),
++    )?;
++    fs::write(
++        output.join("presets/gloas.yaml"),
++        include_str!("../reference/config/presets/gloas.yaml"),
++    )?;
++    fs::write(
++        output.join("presets/heze.yaml"),
++        include_str!("../reference/config/presets/heze.yaml"),
++    )?;
++    fs::write(
++        output.join("presets/phase0.yaml"),
++        include_str!("../reference/config/presets/phase0.yaml"),
++    )?;
++    fs::write(
++        output.join("presets/pq.yaml"),
++        include_str!("../reference/config/presets/pq.yaml"),
++    )?;
++    Ok(())
++}
++
++pub fn validate_config(folder: &Path, pq_epoch: u64) -> Result<()> {
++    let config: serde_json::Value = serde_json::from_slice(&fs::read(folder.join("config.json"))?)?;
++    for (name, value) in [
++        ("PQ_FORK_EPOCH", pq_epoch),
++        ("CORE_SIZE", 6144),
++        ("ORBIT_SIZE", 2048),
++        ("PTC_SIZE_PQ", 32),
++        ("MAX_EFFECTIVE_BALANCE_PQ", 8192000000000),
++        ("UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY", 16384),
++        ("SHUFFLE_ROUND_COUNT", 90),
++        ("MIN_SEED_LOOKAHEAD", 1),
++        ("SLOTS_PER_EPOCH", 32),
++        ("ATTESTING_SET_EPOCHS", 3),
++        ("ATTESTING_SET_LIMIT", 16384),
++    ] {
++        ensure!(
++            config.get(name).and_then(|v| v.as_u64()) == Some(value),
++            "unsupported/mismatched fixture config {name}"
++        );
++    }
++    ensure!(
++        config.get("PQ_FORK_VERSION").and_then(|v| v.as_str()) == Some("0xef000000"),
++        "unsupported PQ fork version"
++    );
++    ensure!(
++        config.get("SPEC_SHA").and_then(|v| v.as_str()) == Some(SPEC_SHA),
++        "config spec pin mismatch"
++    );
++    Ok(())
++}
+diff --git a/testing/pq_transition_bench/src/main.rs b/testing/pq_transition_bench/src/main.rs
+new file mode 100644
+index 0000000000..e42deba35c
+--- /dev/null
++++ b/testing/pq_transition_bench/src/main.rs
+@@ -0,0 +1,251 @@
++mod fixture;
++mod types;
++mod upgrade;
++use crate::{
++    types::{HezeState, Key},
++    upgrade::checked,
++};
++use anyhow::{Result, ensure};
++use clap::{Parser, Subcommand, ValueEnum};
++use serde_json::json;
++use ssz::{Decode, Encode};
++use std::{
++    collections::{BTreeMap, HashMap},
++    fs,
++    path::PathBuf,
++    time::Instant,
++};
++use tree_hash::TreeHash;
++#[derive(Parser)]
++#[command(about = "Standalone PQ-Orbit upgrade benchmark; fixture preparation is outside timing")]
++struct Cli {
++    #[command(subcommand)]
++    command: Command,
++}
++#[derive(Clone, Copy, Debug, ValueEnum)]
++enum CachePolicy {
++    Cold,
++    TreeWarm,
++}
++#[derive(Subcommand)]
++enum Command {
++    Derive {
++        #[arg(long)]
++        fixture: PathBuf,
++        #[arg(long)]
++        output: PathBuf,
++        #[arg(long, value_enum)]
++        scenario: fixture::Scenario,
++        #[arg(long, default_value_t = 256)]
++        group_size: usize,
++        #[arg(long)]
++        seed_id: Option<u64>,
++    },
++    Prepare {
++        #[arg(long)]
++        source: PathBuf,
++        #[arg(long)]
++        source_root: String,
++        #[arg(long)]
++        output: PathBuf,
++        #[arg(long, value_enum)]
++        scenario: fixture::Scenario,
++        #[arg(long, default_value_t = 256)]
++        group_size: usize,
++    },
++    Run {
++        #[arg(long)]
++        fixture: PathBuf,
++        #[arg(long, default_value_t = 10)]
++        runs: usize,
++        #[arg(long)]
++        output: PathBuf,
++        #[arg(long, value_enum, default_value = "cold")]
++        cache_policy: CachePolicy,
++        #[arg(long)]
++        write_post: bool,
++    },
++}
++fn main() -> Result<()> {
++    match Cli::parse().command {
++        Command::Derive {
++            fixture,
++            output,
++            scenario,
++            group_size,
++            seed_id,
++        } => {
++            let m = fixture::derive(&fixture, &output, scenario, group_size, seed_id)?;
++            println!("{}", serde_json::to_string_pretty(&m)?);
++        }
++        Command::Prepare {
++            source,
++            source_root,
++            output,
++            scenario,
++            group_size,
++        } => {
++            let start = Instant::now();
++            let m = fixture::prepare(&source, &source_root, &output, scenario, group_size)?;
++            println!(
++                "{}",
++                serde_json::to_string_pretty(
++                    &json!({"fixture":output,"prep_seconds":start.elapsed().as_secs_f64(),"manifest":m})
++                )?
++            );
++        }
++        Command::Run {
++            fixture,
++            runs,
++            output,
++            cache_policy,
++            write_post,
++        } => run(fixture, runs, output, cache_policy, write_post)?,
++    }
++    Ok(())
++}
++fn run(
++    directory: PathBuf,
++    runs: usize,
++    output: PathBuf,
++    cache_policy: CachePolicy,
++    write_post: bool,
++) -> Result<()> {
++    ensure!(runs > 0, "at least one run required");
++    let manifest: fixture::Manifest =
++        serde_json::from_slice(&fs::read(directory.join("manifest.json"))?)?;
++    ensure!(manifest.spec_sha == upgrade::SPEC_SHA, "spec pin mismatch");
++    ensure!(
++        manifest.preset == "mainnet",
++        "only mainnet preset supported"
++    );
++    fixture::validate_config(&directory, manifest.pq_epoch)?;
++    let load = Instant::now();
++    let bytes = fs::read(directory.join("state.ssz"))?;
++    let load_ms = load.elapsed().as_secs_f64() * 1000.0;
++    ensure!(
++        hex::encode(ethereum_hashing::hash(&bytes)) == manifest.pre_state_sha256,
++        "fixture digest mismatch"
++    );
++    let mut results = Vec::new();
++    let mut roots = std::collections::HashSet::new();
++    for iteration in 0..runs {
++        let start = Instant::now();
++        let pre = checked(HezeState::from_ssz_bytes(&bytes))?;
++        let decode_ms = start.elapsed().as_secs_f64() * 1000.0;
++        let validation = Instant::now();
++        fixture::validate(&pre)?;
++        let pre_balance: u128 = pre.balances.iter().map(|b| u128::from(*b)).sum();
++        let original_len = pre.validators.len();
++        let validation_ms = validation.elapsed().as_secs_f64() * 1000.0;
++        let warm = Instant::now();
++        if matches!(cache_policy, CachePolicy::TreeWarm) {
++            ensure!(
++                format!("{:#x}", pre.tree_hash_root()) == manifest.pre_state_root,
++                "pre root mismatch"
++            );
++        }
++        let warmup_ms = warm.elapsed().as_secs_f64() * 1000.0;
++        // The primary timer consumes a freshly decoded, uniquely owned pre-state: no epoch,
++        // disk load, SSZ decoding, cloning, scenario construction or pre-key-cache build.
++        let start = Instant::now();
++        let (post, report) = upgrade::upgrade_to_pq(pre)?;
++        let upgrade_ms = start.elapsed().as_secs_f64() * 1000.0;
++        let start = Instant::now();
++        let root = post.tree_hash_root();
++        let hash_ms = start.elapsed().as_secs_f64() * 1000.0;
++        roots.insert(format!("{root:#x}"));
++        if let Some(expected) = &manifest.expected_post_root {
++            ensure!(
++                &format!("{root:#x}") == expected,
++                "reference post-root mismatch"
++            );
++        }
++        let start = Instant::now();
++        let mut pubkey_cache: HashMap<Key, usize> = HashMap::with_capacity(post.validators.len());
++        for (index, v) in post.validators.iter().enumerate() {
++            ensure!(
++                pubkey_cache.insert(v.pubkey, index).is_none(),
++                "duplicate post key"
++            );
++        }
++        let mut committees = BTreeMap::new();
++        for set in post.attesting_sets.iter() {
++            let mut indices: Vec<_> = set.core.iter().chain(set.orbit.iter()).copied().collect();
++            indices.sort_unstable();
++            committees.insert(set.epoch, indices);
++        }
++        let cache_ms = start.elapsed().as_secs_f64() * 1000.0;
++        let start = Instant::now();
++        ensure!(
++            post.validators.len() == original_len,
++            "registry indices changed"
++        );
++        ensure!(
++            post.balances.iter().map(|b| u128::from(*b)).sum::<u128>() == pre_balance,
++            "balance conservation"
++        );
++        for index in post.proposer_lookahead.iter() {
++            ensure!(
++                (*index as usize) < post.validators.len(),
++                "proposer index out of range"
++            );
++        }
++        let invariant_ms = start.elapsed().as_secs_f64() * 1000.0;
++        if write_post && iteration == 0 {
++            fs::write(directory.join("post.ssz"), post.as_ssz_bytes())?;
++        }
++        let start = Instant::now();
++        drop(pubkey_cache);
++        drop(committees);
++        drop(post);
++        let teardown_ms = start.elapsed().as_secs_f64() * 1000.0;
++        let item = json!({"iteration":iteration,"run_kind":if iteration==0 {"first-in-process"} else {"repeated-in-process"},"load_file_ms_once":load_ms,"decode_ms":decode_ms,"pre_validation_ms":validation_ms,"tree_warmup_ms":warmup_ms,"upgrade_ms":upgrade_ms,"post_root_ms":hash_ms,"key_and_committee_cache_ms":cache_ms,"post_invariants_ms":invariant_ms,"teardown_ms":teardown_ms,"post_root":format!("{root:#x}"),"peak_process_rss_bytes":peak_rss_bytes()?,"report":report});
++        eprintln!(
++            "run {iteration}: upgrade {upgrade_ms:.2} ms, hash {hash_ms:.2} ms, caches {cache_ms:.2} ms"
++        );
++        results.push(item);
++    }
++    ensure!(roots.len() == 1, "nondeterministic post root");
++    let result = json!({"scope":"complete standalone upgrade_to_pq plus separately measured root and limited derived caches; no block, epoch or networking","cache_policy":format!("{cache_policy:?}"),"cow":"fresh SSZ decode per run, uniquely owned input; file bytes retained; no clone excluded from timer","allocator":"Rust system allocator","architecture":std::env::consts::ARCH,"build":build_metadata()?,"manifest":manifest,"results":results});
++    if let Some(parent) = output.parent() {
++        fs::create_dir_all(parent)?;
++    }
++    fs::write(output, serde_json::to_vec_pretty(&result)?)?;
++    Ok(())
++}
++
++fn peak_rss_bytes() -> Result<u64> {
++    let mut usage = std::mem::MaybeUninit::<libc::rusage>::uninit();
++    // SAFETY: getrusage writes a complete rusage on success; only then is it read.
++    let status = unsafe { libc::getrusage(libc::RUSAGE_SELF, usage.as_mut_ptr()) };
++    ensure!(
++        status == 0,
++        "getrusage failed: {}",
++        std::io::Error::last_os_error()
++    );
++    let usage = unsafe { usage.assume_init() };
++    let rss = u64::try_from(usage.ru_maxrss)?;
++    #[cfg(target_os = "macos")]
++    return Ok(rss);
++    #[cfg(not(target_os = "macos"))]
++    return rss
++        .checked_mul(1024)
++        .ok_or_else(|| anyhow::anyhow!("RSS overflow"));
++}
++
++fn build_metadata() -> Result<serde_json::Value> {
++    let binary = fs::read(std::env::current_exe()?)?;
++    let cpu = if cfg!(target_os = "macos") {
++        std::process::Command::new("sysctl")
++            .args(["-n", "machdep.cpu.brand_string"])
++            .output()
++            .ok()
++            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
++    } else {
++        None
++    };
++    Ok(
++        json!({"binary_sha256":hex::encode(ethereum_hashing::hash(&binary)),"rustc":env!("PQ_BENCH_RUSTC"),"target":env!("PQ_BENCH_TARGET"),"profile":env!("PQ_BENCH_PROFILE"),"opt_level":env!("PQ_BENCH_OPT_LEVEL"),"bench_revision":env!("PQ_BENCH_REVISION"),"cpu_model":cpu,"logical_cpus_available":std::thread::available_parallelism().ok().map(|n|n.get()),"upgrade_threading":"serial migration/selection; no explicit Rayon parallelism","os":std::env::consts::OS,"peak_rss_scope":"fresh process per fixture recommended; getrusage lifetime high-water including load/decode/validation, NOT incremental upgrade allocation"}),
++    )
++}
+diff --git a/testing/pq_transition_bench/src/types.rs b/testing/pq_transition_bench/src/types.rs
+new file mode 100644
+index 0000000000..6f48fe5f9b
+--- /dev/null
++++ b/testing/pq_transition_bench/src/types.rs
+@@ -0,0 +1,184 @@
++//! Standalone wire types pinned to consensus-specs PR 5989 b9bcbcc182.
++//! No production fork enum, networking or signing code is changed.
++use milhouse::{List, ProgressiveList, Vector};
++use ssz_derive::{Decode, Encode};
++use std::collections::BTreeMap;
++use tree_hash_derive::TreeHash;
++use typenum::{U3, U32};
++use types::*;
++
++type E = MainnetEthSpec;
++pub type Key = [u8; 36];
++pub type Validators = ProgressiveList<PqValidator, BTreeMap<usize, PqValidator>>;
++
++#[derive(Debug, Clone, PartialEq, Eq, Encode, Decode, TreeHash)]
++pub struct Registration {
++    pub validator_index: u64,
++    pub target_index: u64,
++    pub pq_data: [u8; 72],
++    pub sweep_threshold: u16,
++}
++#[derive(Debug, Clone, PartialEq, Eq, Encode, Decode, TreeHash)]
++pub struct PqValidator {
++    pub pubkey: Key,
++    pub vrf_root: Key,
++    pub withdrawal_credentials: Hash256,
++    pub effective_balance: u64,
++    pub slashed: bool,
++    pub activation_eligibility_epoch: Epoch,
++    pub activation_epoch: Epoch,
++    pub exit_epoch: Epoch,
++    pub withdrawable_epoch: Epoch,
++}
++#[derive(Debug, Clone, PartialEq, Eq, Encode, Decode, TreeHash)]
++pub struct PqBuilder {
++    pub pubkey: Key,
++    pub version: u8,
++    pub execution_address: Address,
++    pub balance: u64,
++    pub deposit_epoch: Epoch,
++    pub withdrawable_epoch: Epoch,
++}
++#[derive(Debug, Clone, PartialEq, Eq, Encode, Decode, TreeHash)]
++pub struct ValidatorPreregistration {
++    pub pubkey: Key,
++    pub withdrawal_credentials: Hash256,
++    pub vrf_root: Key,
++    pub expiry_epoch: Epoch,
++}
++#[derive(Debug, Clone, PartialEq, Eq, Encode, Decode, TreeHash)]
++pub struct BuilderPreregistration {
++    pub pubkey: Key,
++    pub withdrawal_credentials: Hash256,
++    pub expiry_epoch: Epoch,
++}
++#[derive(Debug, Clone, PartialEq, Encode, Decode, TreeHash, Default)]
++pub struct AttestingSet {
++    pub epoch: Epoch,
++    pub core: ProgressiveList<u64>,
++    pub orbit: ProgressiveList<u64>,
++    pub orbit_candidate_count: u64,
++}
++
++#[derive(Debug, Clone, PartialEq, Encode, Decode, TreeHash)]
++#[tree_hash(
++    struct_behaviour = "progressive_container",
++    active_fields(
++        1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 1,
++        1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1, 1
++    )
++)]
++pub struct PqState {
++    pub genesis_time: u64,
++    pub genesis_validators_root: Hash256,
++    pub slot: Slot,
++    pub fork: Fork,
++    pub latest_block_header: BeaconBlockHeader,
++    pub block_roots: Vector<Hash256, <E as EthSpec>::SlotsPerHistoricalRoot>,
++    pub state_roots: Vector<Hash256, <E as EthSpec>::SlotsPerHistoricalRoot>,
++    pub historical_roots: List<Hash256, <E as EthSpec>::HistoricalRootsLimit>,
++    pub validators: Validators,
++    pub balances: ProgressiveList<u64>,
++    pub randao_mixes: Vector<Hash256, <E as EthSpec>::EpochsPerHistoricalVector>,
++    pub slashings: Vector<u64, <E as EthSpec>::EpochsPerSlashingsVector>,
++    pub previous_epoch_participation: ProgressiveList<ParticipationFlags>,
++    pub current_epoch_participation: ProgressiveList<ParticipationFlags>,
++    pub justification_bits: ssz_types::BitVector<<E as EthSpec>::JustificationBitsLength>,
++    pub previous_justified_checkpoint: Checkpoint,
++    pub current_justified_checkpoint: Checkpoint,
++    pub finalized_checkpoint: Checkpoint,
++    pub inactivity_scores: ProgressiveList<u64>,
++    pub latest_block_hash: ExecutionBlockHash,
++    pub next_withdrawal_index: u64,
++    pub next_withdrawal_validator_index: u64,
++    pub historical_summaries: List<HistoricalSummary, <E as EthSpec>::HistoricalRootsLimit>,
++    pub deposit_balance_to_consume: u64,
++    pub exit_balance_to_consume: u64,
++    pub earliest_exit_epoch: Epoch,
++    pub consolidation_balance_to_consume: u64,
++    pub earliest_consolidation_epoch: Epoch,
++    pub pending_deposits: ProgressiveList<PendingDeposit>,
++    pub pending_partial_withdrawals: ProgressiveList<PendingPartialWithdrawal>,
++    pub pending_consolidations: ProgressiveList<PendingConsolidation>,
++    pub proposer_lookahead: Vector<u64, <E as EthSpec>::ProposerLookaheadSlots>,
++    pub builders: ProgressiveList<PqBuilder>,
++    pub next_withdrawal_builder_index: u64,
++    pub execution_payload_availability:
++        ssz_types::BitVector<<E as EthSpec>::SlotsPerHistoricalRoot>,
++    pub builder_pending_payments:
++        Vector<BuilderPendingPayment, <E as EthSpec>::BuilderPendingPaymentsLimit>,
++    pub builder_pending_withdrawals: ProgressiveList<BuilderPendingWithdrawal>,
++    pub latest_execution_payload_bid: ExecutionPayloadBid<E>,
++    pub payload_expected_withdrawals: ProgressiveList<Withdrawal>,
++    pub ptc_window: Vector<ssz_types::FixedVector<u64, U32>, <E as EthSpec>::PtcWindowLength>,
++    pub validator_preregistrations: ProgressiveList<ValidatorPreregistration>,
++    pub builder_preregistrations: ProgressiveList<BuilderPreregistration>,
++    pub attesting_sets: Vector<AttestingSet, U3>,
++    pub core_entry_balance: u64,
++}
++
++#[derive(Debug, Clone, PartialEq, Eq, Encode, Decode, TreeHash)]
++pub struct BuilderRegistration {
++    pub builder_pubkey: bls::PublicKeyBytes,
++    pub pq_data: Key,
++}
++
++#[derive(Debug, Clone, PartialEq, Encode, Decode, TreeHash)]
++#[tree_hash(
++    struct_behaviour = "progressive_container",
++    active_fields(
++        1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1,
++        1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
++    )
++)]
++pub struct HezeState {
++    pub genesis_time: u64,
++    pub genesis_validators_root: Hash256,
++    pub slot: Slot,
++    pub fork: Fork,
++    pub latest_block_header: BeaconBlockHeader,
++    pub block_roots: Vector<Hash256, <E as EthSpec>::SlotsPerHistoricalRoot>,
++    pub state_roots: Vector<Hash256, <E as EthSpec>::SlotsPerHistoricalRoot>,
++    pub historical_roots: List<Hash256, <E as EthSpec>::HistoricalRootsLimit>,
++    pub validators: ProgressiveList<Validator, BTreeMap<usize, Validator>>,
++    pub balances: ProgressiveList<u64>,
++    pub randao_mixes: Vector<Hash256, <E as EthSpec>::EpochsPerHistoricalVector>,
++    pub slashings: Vector<u64, <E as EthSpec>::EpochsPerSlashingsVector>,
++    pub previous_epoch_participation: ProgressiveList<ParticipationFlags>,
++    pub current_epoch_participation: ProgressiveList<ParticipationFlags>,
++    pub justification_bits: ssz_types::BitVector<<E as EthSpec>::JustificationBitsLength>,
++    pub previous_justified_checkpoint: Checkpoint,
++    pub current_justified_checkpoint: Checkpoint,
++    pub finalized_checkpoint: Checkpoint,
++    pub inactivity_scores: ProgressiveList<u64>,
++    pub current_sync_committee: std::sync::Arc<SyncCommittee<E>>,
++    pub next_sync_committee: std::sync::Arc<SyncCommittee<E>>,
++    pub latest_block_hash: ExecutionBlockHash,
++    pub next_withdrawal_index: u64,
++    pub next_withdrawal_validator_index: u64,
++    pub historical_summaries: List<HistoricalSummary, <E as EthSpec>::HistoricalRootsLimit>,
++    pub deposit_balance_to_consume: u64,
++    pub exit_balance_to_consume: u64,
++    pub earliest_exit_epoch: Epoch,
++    pub consolidation_balance_to_consume: u64,
++    pub earliest_consolidation_epoch: Epoch,
++    pub pending_deposits: ProgressiveList<PendingDeposit>,
++    pub pending_partial_withdrawals: ProgressiveList<PendingPartialWithdrawal>,
++    pub pending_consolidations: ProgressiveList<PendingConsolidation>,
++    pub proposer_lookahead: Vector<u64, <E as EthSpec>::ProposerLookaheadSlots>,
++    pub builders: ProgressiveList<Builder>,
++    pub next_withdrawal_builder_index: u64,
++    pub execution_payload_availability:
++        ssz_types::BitVector<<E as EthSpec>::SlotsPerHistoricalRoot>,
++    pub builder_pending_payments:
++        Vector<BuilderPendingPayment, <E as EthSpec>::BuilderPendingPaymentsLimit>,
++    pub builder_pending_withdrawals: ProgressiveList<BuilderPendingWithdrawal>,
++    pub latest_execution_payload_bid: ExecutionPayloadBid<E>,
++    pub payload_expected_withdrawals: ProgressiveList<Withdrawal>,
++    pub ptc_window: Vector<
++        ssz_types::FixedVector<u64, <E as EthSpec>::PTCSize>,
++        <E as EthSpec>::PtcWindowLength,
++    >,
++    pub validator_pq_registrations: ProgressiveList<Registration>,
++    pub builder_pq_registrations: ProgressiveList<BuilderRegistration>,
++}
+diff --git a/testing/pq_transition_bench/src/upgrade.rs b/testing/pq_transition_bench/src/upgrade.rs
+new file mode 100644
+index 0000000000..3732cc4f8b
+--- /dev/null
++++ b/testing/pq_transition_bench/src/upgrade.rs
+@@ -0,0 +1,573 @@
++use crate::types::*;
++use anyhow::{Context, Result, anyhow, ensure};
++use ethereum_hashing::hash;
++use milhouse::{ProgressiveList, Vector};
++use serde::Serialize;
++use sha3::{
++    Shake256,
++    digest::{ExtendableOutput, Update, XofReader},
++};
++use std::{
++    collections::{BTreeMap, HashMap, HashSet},
++    time::Instant,
++};
++use types::{Epoch, Fork};
++
++pub const INCREMENT: u64 = 1_000_000_000;
++pub const MAX_BALANCE: u64 = 8192 * INCREMENT;
++pub const MIN_BALANCE: u64 = 32 * INCREMENT;
++pub const FAR: Epoch = Epoch::new(u64::MAX);
++pub const SPEC_SHA: &str = "b9bcbcc1829e2e674492847542f7e61049f62678";
++pub fn checked<T, E: std::fmt::Debug>(value: std::result::Result<T, E>) -> Result<T> {
++    value.map_err(|e| anyhow!("{e:?}"))
++}
++pub fn key(data: &[u8], domain: u8) -> Key {
++    let mut hasher = Shake256::default();
++    hasher.update(data);
++    hasher.update(&[domain]);
++    let mut out = [0; 36];
++    hasher.finalize_xof().read(&mut out);
++    out
++}
++pub fn registration_key(reg: &Registration) -> Result<Key> {
++    Ok(reg.pq_data.get(..36).context("PQ key")?.try_into()?)
++}
++#[derive(Default, Serialize)]
++pub struct UpgradeReport {
++    pub phases_ms: BTreeMap<String, f64>,
++    pub registrations: usize,
++    pub accepted_self_registrations: usize,
++    pub applied_consolidations: usize,
++    pub stale_consolidations: usize,
++    pub validator_count: usize,
++    pub legacy_vrf_derivations: usize,
++    pub pending_deposits: usize,
++    pub rank_hashes: usize,
++    pub proposer_candidate_attempts: usize,
++}
++fn record(report: &mut UpgradeReport, name: &str, start: Instant) {
++    report
++        .phases_ms
++        .insert(name.to_string(), start.elapsed().as_secs_f64() * 1000.0);
++}
++
++pub fn upgrade_to_pq(mut pre: HezeState) -> Result<(PqState, UpgradeReport)> {
++    ensure!(
++        pre.slot.as_u64() % 32 == 0,
++        "fixture must be at epoch boundary, after epoch processing"
++    );
++    let epoch = pre.slot.epoch(32);
++    let mut report = UpgradeReport {
++        registrations: pre.validator_pq_registrations.len(),
++        validator_count: pre.validators.len(),
++        ..Default::default()
++    };
++    let start = Instant::now();
++    let legacy: Vec<Key> = pre
++        .validators
++        .iter()
++        .map(|v| key(v.pubkey.as_serialized(), 0))
++        .collect();
++    let reserved: HashSet<Key> = legacy.iter().copied().collect();
++    let mut registered = HashMap::new();
++    for registration in pre.validator_pq_registrations.iter() {
++        if registration.validator_index == registration.target_index
++            && !reserved.contains(&registration_key(registration)?)
++        {
++            registered.insert(
++                usize::try_from(registration.validator_index)?,
++                registration.clone(),
++            );
++        }
++    }
++    drop(reserved);
++    report.accepted_self_registrations = registered.len();
++    report.legacy_vrf_derivations = pre.validators.len().saturating_sub(registered.len());
++    report.pending_deposits = pre.pending_deposits.len();
++    record(&mut report, "legacy_keys_and_registration_index", start);
++
++    let start = Instant::now();
++    let mut targets = HashSet::new();
++    for registration in pre.validator_pq_registrations.iter() {
++        if registration.validator_index == registration.target_index {
++            continue;
++        }
++        let source = usize::try_from(registration.validator_index)?;
++        let target = usize::try_from(registration.target_index)?;
++        let valid = registered.get(&target).is_some_and(|r| {
++            r.pq_data == registration.pq_data && r.sweep_threshold == registration.sweep_threshold
++        });
++        if !valid {
++            report.stale_consolidations += 1;
++            continue;
++        }
++        let amount = *pre
++            .balances
++            .get(source)
++            .context("consolidation source balance")?;
++        let balance = pre
++            .balances
++            .get_mut(target)
++            .context("consolidation target balance")?;
++        *balance = balance.checked_add(amount).context("balance overflow")?;
++        *pre.balances
++            .get_mut(source)
++            .context("consolidation source")? = 0;
++        let validator = pre.validators.get_mut(source).context("source validator")?;
++        validator.effective_balance = 0;
++        validator.exit_epoch = epoch;
++        validator.withdrawable_epoch = epoch;
++        targets.insert(target);
++        report.applied_consolidations += 1;
++    }
++    record(&mut report, "resolve_and_apply_consolidations", start);
++    let start = Instant::now();
++    // Iterate in state order, not randomized HashMap order, for reproducible memory access.
++    for registration in pre.validator_pq_registrations.iter() {
++        let index = usize::try_from(registration.validator_index)?;
++        if registration.target_index != registration.validator_index
++            || !registered.contains_key(&index)
++        {
++            continue;
++        }
++        let balance = *pre.balances.get(index).context("registered balance")?;
++        let validator = pre
++            .validators
++            .get_mut(index)
++            .context("registered validator")?;
++        let prefix = *validator
++            .withdrawal_credentials
++            .as_slice()
++            .first()
++            .context("credentials")?;
++        let maximum = upgrade_maximum(prefix, registration.sweep_threshold, balance)?;
++        if prefix == 1 || prefix == 2 {
++            let bytes = validator.withdrawal_credentials.as_mut_slice();
++            *bytes.first_mut().context("credentials prefix")? = 2;
++            bytes
++                .get_mut(1..3)
++                .context("threshold bytes")?
++                .copy_from_slice(&u16::try_from(maximum / INCREMENT)?.to_le_bytes());
++        }
++        if targets.contains(&index) {
++            validator.effective_balance = balance - balance % INCREMENT;
++        }
++        validator.effective_balance = validator.effective_balance.min(maximum);
++    }
++    checked(pre.balances.apply_updates())?;
++    record(&mut report, "thresholds_and_balance_tree_updates", start);
++
++    let start = Instant::now();
++    let mut migrated = Vec::with_capacity(pre.validators.len());
++    let withdrawable = Epoch::new(
++        epoch
++            .as_u64()
++            .checked_add(16384)
++            .context("withdrawable overflow")?,
++    );
++    for (index, validator) in pre.validators.iter().enumerate() {
++        let (pubkey, vrf_root, exit_epoch, withdrawable_epoch) =
++            if let Some(registration) = registered.get(&index) {
++                (
++                    registration_key(registration)?,
++                    registration
++                        .pq_data
++                        .get(36..)
++                        .context("VRF root")?
++                        .try_into()?,
++                    validator.exit_epoch,
++                    validator.withdrawable_epoch,
++                )
++            } else {
++                (
++                    *legacy.get(index).context("legacy key")?,
++                    key(validator.pubkey.as_serialized(), 1),
++                    validator.exit_epoch.min(epoch),
++                    if validator.slashed {
++                        validator.withdrawable_epoch
++                    } else {
++                        validator.withdrawable_epoch.min(withdrawable)
++                    },
++                )
++            };
++        migrated.push(PqValidator {
++            pubkey,
++            vrf_root,
++            withdrawal_credentials: validator.withdrawal_credentials,
++            effective_balance: validator.effective_balance,
++            slashed: validator.slashed,
++            activation_eligibility_epoch: validator.activation_eligibility_epoch,
++            activation_epoch: validator.activation_epoch,
++            exit_epoch,
++            withdrawable_epoch,
++        });
++    }
++    let validators = checked(Validators::try_from_iter(migrated))?;
++    record(
++        &mut report,
++        "validator_migration_and_tree_construction",
++        start,
++    );
++    drop(registered);
++    drop(legacy);
++
++    let start = Instant::now();
++    let mut pending_deposits = Vec::with_capacity(pre.pending_deposits.len());
++    if !pre.pending_deposits.is_empty() {
++        let pubkeys: HashMap<_, _> = pre
++            .validators
++            .iter()
++            .enumerate()
++            .map(|(i, v)| (v.pubkey, i))
++            .collect();
++        for deposit in pre.pending_deposits.iter() {
++            let mut deposit = deposit.clone();
++            if let Some(index) = pubkeys.get(&deposit.pubkey) {
++                let mut bytes = [0u8; 48];
++                bytes
++                    .get_mut(12..)
++                    .context("deposit prefix")?
++                    .copy_from_slice(&validators.get(*index).context("deposit validator")?.pubkey);
++                deposit.pubkey = bls::PublicKeyBytes::deserialize(&bytes)
++                    .map_err(|e| anyhow!("deposit bytes: {e:?}"))?;
++            }
++            pending_deposits.push(deposit);
++        }
++    }
++    let pending_deposits = checked(ProgressiveList::try_from_iter(pending_deposits))?;
++    record(&mut report, "pending_deposit_rewrite", start);
++
++    let start = Instant::now();
++    let builder_reserved: HashSet<Key> = pre
++        .builders
++        .iter()
++        .map(|b| key(b.pubkey.as_serialized(), 0))
++        .collect();
++    let builder_regs: HashMap<_, _> = pre
++        .builder_pq_registrations
++        .iter()
++        .filter(|r| !builder_reserved.contains(&r.pq_data))
++        .map(|r| (r.builder_pubkey, r.pq_data))
++        .collect();
++    let builders = checked(ProgressiveList::try_from_iter(pre.builders.iter().map(
++        |b| {
++            PqBuilder {
++                pubkey: builder_regs
++                    .get(&b.pubkey)
++                    .copied()
++                    .unwrap_or_else(|| key(b.pubkey.as_serialized(), 0)),
++                version: b.version,
++                execution_address: b.execution_address,
++                balance: b.balance,
++                deposit_epoch: b.deposit_epoch,
++                withdrawable_epoch: if builder_regs.contains_key(&b.pubkey) {
++                    b.withdrawable_epoch
++                } else {
++                    b.withdrawable_epoch.min(epoch)
++                },
++            }
++        },
++    )))?;
++    let active_balance = pre
++        .validators
++        .iter()
++        .filter(|v| v.activation_epoch <= epoch && epoch < v.exit_epoch)
++        .try_fold(0u64, |s, v| {
++            s.checked_add(v.effective_balance)
++                .context("active balance overflow")
++        })?
++        .max(INCREMENT);
++    let quorum = (active_balance / 32)
++        .checked_mul(6)
++        .context("quorum overflow")?
++        / 10;
++    let mut withdrawals = pre.builder_pending_withdrawals;
++    let mut payments = Vec::new();
++    for payment in pre.builder_pending_payments.iter() {
++        let unregistered = payment.withdrawal.amount > 0
++            && !builder_regs.contains_key(
++                &pre.builders
++                    .get(usize::try_from(payment.withdrawal.builder_index)?)
++                    .context("payment builder")?
++                    .pubkey,
++            );
++        if unregistered && payment.weight >= quorum {
++            checked(withdrawals.push(payment.withdrawal.clone()))?;
++        }
++        payments.push(if unregistered {
++            types::BuilderPendingPayment::default()
++        } else {
++            payment.clone()
++        });
++    }
++    checked(withdrawals.apply_updates())?;
++    let payments = checked(Vector::try_from_iter(payments))?;
++    record(
++        &mut report,
++        "builder_migration_and_payment_settlement",
++        start,
++    );
++
++    let start = Instant::now();
++    let ptcs = pre
++        .ptc_window
++        .iter()
++        .map(|ptc| {
++            checked(ssz_types::FixedVector::new(
++                ptc.iter().take(32).copied().collect(),
++            ))
++        })
++        .collect::<Result<Vec<_>>>()?;
++    let mut post = PqState {
++        genesis_time: pre.genesis_time,
++        genesis_validators_root: pre.genesis_validators_root,
++        slot: pre.slot,
++        fork: Fork {
++            previous_version: pre.fork.current_version,
++            current_version: [0xef, 0, 0, 0],
++            epoch,
++        },
++        latest_block_header: pre.latest_block_header,
++        block_roots: pre.block_roots,
++        state_roots: pre.state_roots,
++        historical_roots: pre.historical_roots,
++        validators,
++        balances: pre.balances,
++        randao_mixes: pre.randao_mixes,
++        slashings: pre.slashings,
++        previous_epoch_participation: pre.previous_epoch_participation,
++        current_epoch_participation: pre.current_epoch_participation,
++        justification_bits: pre.justification_bits,
++        previous_justified_checkpoint: pre.previous_justified_checkpoint,
++        current_justified_checkpoint: pre.current_justified_checkpoint,
++        finalized_checkpoint: pre.finalized_checkpoint,
++        inactivity_scores: pre.inactivity_scores,
++        latest_block_hash: pre.latest_block_hash,
++        next_withdrawal_index: pre.next_withdrawal_index,
++        next_withdrawal_validator_index: pre.next_withdrawal_validator_index,
++        historical_summaries: pre.historical_summaries,
++        deposit_balance_to_consume: pre.deposit_balance_to_consume,
++        exit_balance_to_consume: pre.exit_balance_to_consume,
++        earliest_exit_epoch: pre.earliest_exit_epoch,
++        consolidation_balance_to_consume: pre.consolidation_balance_to_consume,
++        earliest_consolidation_epoch: pre.earliest_consolidation_epoch,
++        pending_deposits,
++        pending_partial_withdrawals: pre.pending_partial_withdrawals,
++        pending_consolidations: pre.pending_consolidations,
++        proposer_lookahead: pre.proposer_lookahead,
++        builders,
++        next_withdrawal_builder_index: pre.next_withdrawal_builder_index,
++        execution_payload_availability: pre.execution_payload_availability,
++        builder_pending_payments: payments,
++        builder_pending_withdrawals: withdrawals,
++        latest_execution_payload_bid: pre.latest_execution_payload_bid,
++        payload_expected_withdrawals: pre.payload_expected_withdrawals,
++        ptc_window: checked(Vector::try_from_iter(ptcs))?,
++        validator_preregistrations: ProgressiveList::default(),
++        builder_preregistrations: ProgressiveList::default(),
++        attesting_sets: Vector::default(),
++        core_entry_balance: 0,
++    };
++    record(&mut report, "state_assembly_and_ptc_truncation", start);
++    let start = Instant::now();
++    report.rank_hashes = candidates(&post, epoch.as_u64())
++        .iter()
++        .filter(|i| {
++            post.validators
++                .get(**i as usize)
++                .is_some_and(|v| v.exit_epoch == FAR)
++        })
++        .count();
++    initialize_attesting_sets(&mut post)?;
++    record(&mut report, "attesting_sets", start);
++    let start = Instant::now();
++    report.proposer_candidate_attempts = initialize_proposers(&mut post)?;
++    record(&mut report, "proposer_lookahead", start);
++    Ok((post, report))
++}
++
++pub fn seed(state: &PqState, epoch: u64, domain: [u8; 4]) -> Result<[u8; 32]> {
++    let mix_index = epoch
++        .checked_add(65536)
++        .and_then(|x| x.checked_sub(2))
++        .context("seed epoch")?
++        % 65536;
++    let mix = state
++        .randao_mixes
++        .get(usize::try_from(mix_index)?)
++        .context("randao mix")?;
++    let mut bytes = Vec::with_capacity(44);
++    bytes.extend_from_slice(&domain);
++    bytes.extend_from_slice(&epoch.to_le_bytes());
++    bytes.extend_from_slice(mix.as_slice());
++    Ok(hash(&bytes).as_slice().try_into()?)
++}
++pub fn candidates(state: &PqState, epoch: u64) -> Vec<u64> {
++    state
++        .validators
++        .iter()
++        .enumerate()
++        .filter(|(_, v)| {
++            v.activation_epoch.as_u64() <= epoch && epoch < v.exit_epoch.as_u64() && !v.slashed
++        })
++        .map(|(i, _)| i as u64)
++        .collect()
++}
++pub fn initialize_attesting_sets(state: &mut PqState) -> Result<()> {
++    let epoch = state.slot.as_u64() / 32;
++    let orbit_seed = seed(state, epoch, [0x12, 0, 0, 0])?;
++    let mut ranks = Vec::new();
++    for index in candidates(state, epoch) {
++        let validator = state
++            .validators
++            .get(usize::try_from(index)?)
++            .context("candidate")?;
++        if validator.exit_epoch != FAR {
++            continue;
++        }
++        let mut bytes = orbit_seed.to_vec();
++        bytes.extend_from_slice(&index.to_le_bytes());
++        let tie = u64::from_le_bytes(hash(&bytes).get(..8).context("hash prefix")?.try_into()?);
++        ranks.push((
++            MAX_BALANCE
++                .checked_sub(validator.effective_balance)
++                .context("effective balance exceeds PQ cap")?,
++            tie,
++            index,
++        ));
++    }
++    ranks.sort_unstable();
++    let core: Vec<u64> = ranks.iter().take(6144).map(|x| x.2).collect();
++    let core_set: HashSet<u64> = core.iter().copied().collect();
++    let mut sets = vec![AttestingSet::default(); 3];
++    if epoch > 0 {
++        *sets
++            .get_mut(usize::try_from((epoch - 1) % 3)?)
++            .context("previous set")? = AttestingSet {
++            epoch: Epoch::new(epoch - 1),
++            ..Default::default()
++        };
++    }
++    for next in [epoch, epoch.checked_add(1).context("next epoch")?] {
++        let other: Vec<_> = candidates(state, next)
++            .into_iter()
++            .filter(|i| !core_set.contains(i))
++            .collect();
++        let mut orbit = Vec::new();
++        let seed = seed(state, next, [0x12, 0, 0, 0])?;
++        for i in 0..other.len().min(2048) {
++            let shuffled = swap_or_not_shuffle::compute_shuffled_index(i, other.len(), &seed, 90)
++                .context("orbit shuffle")?;
++            orbit.push(*other.get(shuffled).context("orbit candidate")?);
++        }
++        orbit.sort_unstable();
++        *sets
++            .get_mut(usize::try_from(next % 3)?)
++            .context("attesting set")? = AttestingSet {
++            epoch: Epoch::new(next),
++            core: checked(ProgressiveList::try_from_iter(core.iter().copied()))?,
++            orbit: checked(ProgressiveList::try_from_iter(orbit))?,
++            orbit_candidate_count: other.len() as u64,
++        };
++    }
++    state.attesting_sets = checked(Vector::try_from_iter(sets))?;
++    Ok(())
++}
++pub fn initialize_proposers(state: &mut PqState) -> Result<usize> {
++    let mut attempts = 0usize;
++    let epoch = state.slot.as_u64() / 32;
++    let mut lookahead = Vec::new();
++    for epoch in [epoch, epoch.checked_add(1).context("proposer next epoch")?] {
++        let indices = candidates(state, epoch);
++        ensure!(
++            !indices.is_empty(),
++            "no attesting candidates for proposer selection"
++        );
++        let epoch_seed = seed(state, epoch, [0, 0, 0, 0])?;
++        for slot_offset in 0..32u64 {
++            let slot = epoch
++                .checked_mul(32)
++                .and_then(|s| s.checked_add(slot_offset))
++                .context("proposer slot")?;
++            let mut bytes = epoch_seed.to_vec();
++            bytes.extend_from_slice(&slot.to_le_bytes());
++            let slot_seed = hash(&bytes);
++            let mut i = 0usize;
++            loop {
++                attempts = attempts.checked_add(1).context("total attempts")?;
++                let candidate = swap_or_not_shuffle::compute_shuffled_index(
++                    i % indices.len(),
++                    indices.len(),
++                    &slot_seed,
++                    90,
++                )
++                .context("proposer shuffle")?;
++                let index = *indices.get(candidate).context("proposer candidate")?;
++                let balance = state
++                    .validators
++                    .get(usize::try_from(index)?)
++                    .context("proposer validator")?
++                    .effective_balance;
++                let mut bytes = slot_seed.to_vec();
++                bytes.extend_from_slice(&(u64::try_from(i)? / 16).to_le_bytes());
++                let random = hash(&bytes);
++                let offset = (i % 16) * 2;
++                let value = u16::from_le_bytes(
++                    random
++                        .get(offset..offset + 2)
++                        .context("random bytes")?
++                        .try_into()?,
++                );
++                if u128::from(balance) * 65535 >= u128::from(MAX_BALANCE) * u128::from(value) {
++                    lookahead.push(index);
++                    break;
++                }
++                i = i.checked_add(1).context("selection counter")?;
++            }
++        }
++    }
++    state.proposer_lookahead = checked(Vector::try_from_iter(lookahead))?;
++    Ok(attempts)
++}
++
++fn upgrade_maximum(prefix: u8, threshold: u16, balance: u64) -> Result<u64> {
++    let mut maximum = u64::from(threshold)
++        .checked_mul(INCREMENT)
++        .context("threshold overflow")?;
++    if !(MIN_BALANCE..=MAX_BALANCE).contains(&maximum) {
++        maximum = if prefix == 2 {
++            2048 * INCREMENT
++        } else {
++            MIN_BALANCE
++        };
++    }
++    if maximum.checked_add(INCREMENT).context("ceiling overflow")? < balance {
++        maximum = (balance - balance % INCREMENT).min(MAX_BALANCE);
++    }
++    Ok(maximum)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    #[test]
++    fn threshold_strict_boundary_and_invalid_fallback() -> Result<()> {
++        assert_eq!(upgrade_maximum(1, 32, 33 * INCREMENT)?, 32 * INCREMENT);
++        assert_eq!(upgrade_maximum(1, 32, 33 * INCREMENT + 1)?, 33 * INCREMENT);
++        assert_eq!(upgrade_maximum(2, 0, 32 * INCREMENT)?, 2048 * INCREMENT);
++        assert_eq!(upgrade_maximum(1, 65535, 32 * INCREMENT)?, 32 * INCREMENT);
++        assert_eq!(upgrade_maximum(2, 32, 10000 * INCREMENT)?, MAX_BALANCE);
++        Ok(())
++    }
++    #[test]
++    fn legacy_domains_match_python_shake256() {
++        assert_eq!(
++            hex::encode(key(&[0; 48], 0)),
++            "a5940eb0a0d60995d6ef7bf5cacc5db27cfc7719965e5f2d9263ba23a0340ddb2187adda"
++        );
++        assert_eq!(
++            hex::encode(key(&[0; 48], 1)),
++            "682e1baca88794358fbeb0d1de6cfbf74e2f36f066864c547f8f52cee0dbdfcca3b48778"
++        );
++    }
++}

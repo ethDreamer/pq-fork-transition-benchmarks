@@ -1,0 +1,150 @@
+{
+  "catalog_format_version": 1,
+  "release": "v0.1.0",
+  "benchmark_id": "pq-orbit-pr5989-b9bcbcc",
+  "spec_commit": "b9bcbcc1829e2e674492847542f7e61049f62678",
+  "release_url": "https://github.com/ethDreamer/pq-fork-transition-benchmarks/releases/tag/v0.1.0",
+  "assets": [
+    {
+      "asset": "pq-orbit-pr5989-b9bcbcc-all-self.tar.zst",
+      "archive_sha256": "a90c49d676d5696fcd82ada787370065ec314a9144afb1739f2800c9a0a6ace8",
+      "compressed_bytes": 188876952,
+      "id": "all-self",
+      "kind": "performance",
+      "pre_state_sha256": "307f1bc6dec136d1741b320e844e95b77866ecc6a8ac2b9916334ac126ca93cd",
+      "pre_state_bytes": 401253563,
+      "pre_state_root": "0xa2778c42c56b7048a398dd5f137e0745f17d31bd6f0df998a2b7e6840847da98",
+      "expected_post_root": "0x536aa3747f8a67689b8f46083a8a9a598eb73a9898dd6f1d848cf298af03eb79",
+      "scenario": "all-self",
+      "seed_id": null
+    },
+    {
+      "asset": "pq-orbit-pr5989-b9bcbcc-consolidate.tar.zst",
+      "archive_sha256": "47032c9716e43caccebf7bfbbeea3358577d93b1b1c7001c263e86378e0234dc",
+      "compressed_bytes": 138893960,
+      "id": "consolidate",
+      "kind": "performance",
+      "pre_state_sha256": "f242d9767e984e78f1a280e7e0654e08f078f5b70ae2ff5262752433cd4190e0",
+      "pre_state_bytes": 401253563,
+      "pre_state_root": "0x7dc437cc0feea6e9cf750c089c7ef8a348ca2536ef8c577709667364b51c086f",
+      "expected_post_root": "0x618faaf671934d2ecf21912a390c4e25cf4cfff7e03b3ff54174940959ca3705",
+      "scenario": "consolidate",
+      "seed_id": null
+    },
+    {
+      "asset": "pq-orbit-pr5989-b9bcbcc-correctness.tar.zst",
+      "archive_sha256": "e900623ff35880bcdd78501f5a78866fb51866619d9c6b276c49a505dd3d5bdc",
+      "compressed_bytes": 109379,
+      "kind": "correctness",
+      "cases": [
+        {
+          "id": "all-self",
+          "pre_state_sha256": "437327d5fa86194c560bff9d76030dbe840888aabd7dff22d4fe2946c0a72527",
+          "expected_post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b"
+        },
+        {
+          "id": "threshold-edges",
+          "pre_state_sha256": "e0e3b79e80ab58654a3c4dd9cb7bfa91b868c07bd32cda3925a22795a965d193",
+          "expected_post_root": "0x24128a27ddf0af3e71cce4ecf0939c42689c32cc8c89aa331eec128687672c7e"
+        },
+        {
+          "id": "consolidations",
+          "pre_state_sha256": "2c79da7dca7d2df849fbcd0f98f2de316c3bc9b4a6904f8b2ca53d4a1077fb78",
+          "expected_post_root": "0x1a6d0eacaafe8bbd620b61789cf47b0b531357e99c55fe74b7b68b7d026c2ecb"
+        },
+        {
+          "id": "stale-key",
+          "pre_state_sha256": "62071332697f83f825ae92fb73224def4e60215a5bbec4eda856a71650e289d8",
+          "expected_post_root": "0x9ee9a7d6045ac25e60ae94e2379d661d238cb0839c95e6b15141ae4aaee054e7"
+        },
+        {
+          "id": "stale-threshold",
+          "pre_state_sha256": "471e916f57322c155c4d76238f2171569293275542a0718d0b5216189d00737c",
+          "expected_post_root": "0xc8abf8412e11b10b08a3dcad1a249768137836c412dad24bb54a18009dda84c0"
+        },
+        {
+          "id": "one-hop-overwrite",
+          "pre_state_sha256": "d1fd1b966cfcc39e5210f906b1aa956bfe60da4fcb3816309b991cf815569916",
+          "expected_post_root": "0xf2bf3032900f49e2d223a4c04c296d363270256446cd53c4b9e236ea266a056b"
+        },
+        {
+          "id": "reserved-legacy",
+          "pre_state_sha256": "abe2e2460284a3f5907ea4d27519aa6c3a880b22d1a9dd685611cbdbb1cfb744",
+          "expected_post_root": "0x611eaee595d0c994d6b9cf04c3dd14609162906e40e512d73511225f5416ccff"
+        },
+        {
+          "id": "slashed-and-exited",
+          "pre_state_sha256": "be4bacbbca001d7aa5bfd8d32d43593fc994b95fac6a114a32b8d5d919cb2ae1",
+          "expected_post_root": "0xcd73e37618c00b0e84f40f3967824a43500225b8892ee1ae106877e1a43b098c"
+        },
+        {
+          "id": "source-deposits-and-withdrawals",
+          "pre_state_sha256": "52d2253b5b8422dfbdcfce1c20cd1a4deba9eaf8e802961be312b8441a4d2f5d",
+          "expected_post_root": "0x916f3280759fe49baf7e171130f9f99cc912290da40624a520215a8ebaf8af28"
+        },
+        {
+          "id": "ordinary-pending-consolidation",
+          "pre_state_sha256": "05308e29d7f254fa4c2d536d61e866d89b5acc1146f7d800bb5290b09b4154ce",
+          "expected_post_root": "0x8c8af103990aa94570ac368be5509643e71b178e93424297cfe2f18de8a0b6ea"
+        },
+        {
+          "id": "builder-payment-quorum",
+          "pre_state_sha256": "14b768c6320c023e3f0b27bc52612a610e76f1a554bad47b99e8ff6662590633",
+          "expected_post_root": "0x56c5224e6793d89d12139bdd348aca43d0d333880357614f3cf29a1c5deacb46"
+        }
+      ]
+    },
+    {
+      "asset": "pq-orbit-pr5989-b9bcbcc-high-fan-in.tar.zst",
+      "archive_sha256": "fdce507c8af987ff9109b271e9d75a102da6868165d24aefdb429748c5a4fea5",
+      "compressed_bytes": 138154185,
+      "id": "high-fan-in",
+      "kind": "performance",
+      "pre_state_sha256": "b681a071fc75ab3c6db2a2897450c7b4b17565f775194cad91650c6bae3a7437",
+      "pre_state_bytes": 401253563,
+      "pre_state_root": "0x04c130a85cf457e41e0eac8035efe046607bd2351690e156691fba4996d29687",
+      "expected_post_root": "0x74a1b62513f39934d4ca86068f9e6a78ffa7eccd494edaacf564063c484bffb7",
+      "scenario": "high-fan-in",
+      "seed_id": null
+    },
+    {
+      "asset": "pq-orbit-pr5989-b9bcbcc-low-participation-seed-1.tar.zst",
+      "archive_sha256": "6315ef3e8d82d59d2cbffd339a7cddbb544f3d9d0d090e80d66fd6c83cbc4922",
+      "compressed_bytes": 137686141,
+      "id": "low-participation-seed-1",
+      "kind": "performance",
+      "pre_state_sha256": "ab64e7586431a4fafdc910e4ffc85e299f4a93a570240cd18d63df2f4bf58ae4",
+      "pre_state_bytes": 341665553,
+      "pre_state_root": "0x737149bdf8af673a457eb64d9babfd192ba9891015e0a1d61a5974f9812eaa24",
+      "expected_post_root": "0x4ef085ea4c665bd1b202c4a614872bd545741790de133d83a65cce1f05d58ff7",
+      "scenario": "low-participation",
+      "seed_id": 1
+    },
+    {
+      "asset": "pq-orbit-pr5989-b9bcbcc-low-participation-seed-2.tar.zst",
+      "archive_sha256": "cc706ea835abbe236194bf0982168454588bc92f1877413d844fdc7b00b46419",
+      "compressed_bytes": 137686146,
+      "id": "low-participation-seed-2",
+      "kind": "performance",
+      "pre_state_sha256": "1c80c7254b2ec51f859996de46927354d9f4b5097990f8479b973f1dcefee695",
+      "pre_state_bytes": 341665553,
+      "pre_state_root": "0x2859f26c8c11d4f9db002df2c0e2360d7658076c7430401f3074619aef73c311",
+      "expected_post_root": "0x2a408f40f0f5ed453ee895cd73a65a9ad5258e5364c46ea1fff2482b1e2f7933",
+      "scenario": "low-participation",
+      "seed_id": 2
+    },
+    {
+      "asset": "pq-orbit-pr5989-b9bcbcc-low-participation.tar.zst",
+      "archive_sha256": "6605b28a64c8b4e8c30c6d77cd0df110e1792f24abbded493a53b1677ba08f00",
+      "compressed_bytes": 137687739,
+      "id": "low-participation",
+      "kind": "performance",
+      "pre_state_sha256": "53cd60ecfea974cd8b9a5972b4594763cc8cf2a6779eeefcf225a330082812b7",
+      "pre_state_bytes": 341665553,
+      "pre_state_root": "0x5b89d3ca65f652bcb6285b536f8c0e7cb2fd802c594bf94742591b19c3b410ee",
+      "expected_post_root": "0xb188f7cf41f4123340b1ded6a70ecacdebdc37a061179375ca10f1f111175de7",
+      "scenario": "low-participation",
+      "seed_id": null
+    }
+  ]
+}

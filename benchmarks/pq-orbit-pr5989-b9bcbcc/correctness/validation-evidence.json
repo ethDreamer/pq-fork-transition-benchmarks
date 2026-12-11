@@ -1,0 +1,65 @@
+{
+  "spec_sha": "b9bcbcc1829e2e674492847542f7e61049f62678",
+  "cases": [
+    {
+      "case": "all-self",
+      "root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b",
+      "bytes": 3136817
+    },
+    {
+      "case": "threshold-edges",
+      "root": "0x24128a27ddf0af3e71cce4ecf0939c42689c32cc8c89aa331eec128687672c7e",
+      "bytes": 3136817
+    },
+    {
+      "case": "consolidations",
+      "root": "0x1a6d0eacaafe8bbd620b61789cf47b0b531357e99c55fe74b7b68b7d026c2ecb",
+      "bytes": 3136817
+    },
+    {
+      "case": "stale-key",
+      "root": "0x9ee9a7d6045ac25e60ae94e2379d661d238cb0839c95e6b15141ae4aaee054e7",
+      "bytes": 3136817
+    },
+    {
+      "case": "stale-threshold",
+      "root": "0xc8abf8412e11b10b08a3dcad1a249768137836c412dad24bb54a18009dda84c0",
+      "bytes": 3136817
+    },
+    {
+      "case": "one-hop-overwrite",
+      "root": "0xf2bf3032900f49e2d223a4c04c296d363270256446cd53c4b9e236ea266a056b",
+      "bytes": 3136817
+    },
+    {
+      "case": "reserved-legacy",
+      "root": "0x611eaee595d0c994d6b9cf04c3dd14609162906e40e512d73511225f5416ccff",
+      "bytes": 3136817
+    },
+    {
+      "case": "slashed-and-exited",
+      "root": "0xcd73e37618c00b0e84f40f3967824a43500225b8892ee1ae106877e1a43b098c",
+      "bytes": 3136637
+    },
+    {
+      "case": "source-deposits-and-withdrawals",
+      "root": "0x916f3280759fe49baf7e171130f9f99cc912290da40624a520215a8ebaf8af28",
+      "bytes": 3137417
+    },
+    {
+      "case": "ordinary-pending-consolidation",
+      "root": "0x8c8af103990aa94570ac368be5509643e71b178e93424297cfe2f18de8a0b6ea",
+      "bytes": 3136743
+    },
+    {
+      "case": "builder-payment-quorum",
+      "root": "0x56c5224e6793d89d12139bdd348aca43d0d333880357614f3cf29a1c5deacb46",
+      "bytes": 3137087
+    }
+  ],
+  "checks": [
+    "literal Python post-state SSZ and root versus Rust",
+    "indexed Python post-state SSZ versus literal Python",
+    "single-index shuffle versus full permutation for every index at counts 1,2,3,8,32,257 and seeds SHA256(0), SHA256(1), SHA256(2)"
+  ]
+}

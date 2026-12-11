@@ -1,0 +1,5 @@
+{
+  "post_root": "0x618faaf671934d2ecf21912a390c4e25cf4cfff7e03b3ff54174940959ca3705",
+  "elapsed_seconds": 159.56845004064962,
+  "method": "Pinned Python spec with fixture config; indexed legacy/deposit lookups, cached immutable selection inputs and single-index projection of the exact swap-or-not permutation. Optimizations differentially tested against literal small cases. Full large pre/post roots verified."
+}

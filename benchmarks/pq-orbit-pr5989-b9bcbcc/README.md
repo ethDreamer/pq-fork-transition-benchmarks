@@ -1,6 +1,6 @@
 # PQ-Orbit: PR #5989 upgrade benchmark
 
-**Status: preparation and validation in progress.** No fixture release is published yet.
+**Experimental release: v0.1.0.** All six distributed mainnet-sized fixtures have independently verified expected output roots. The small correctness suite covers 11 cases. See the [catalog](fixture-catalog.json), [checksums](SHA256SUMS), and [download instructions](../../docs/fixtures.md).
 
 ## Specification and boundary
 
@@ -24,29 +24,33 @@ The caveat concerns **history and provenance**. Preparation uses a synthetic for
 
 PQ key material is deterministic structural fixture data, not operational signing keys. Large scenarios preserve the observed queues instead of inflating them arbitrarily. Consolidation preserves validator indices and registry length.
 
-## Planned scenario set
+## Released scenario set
 
-| Scenario | What it probes |
-| --- | --- |
-| All self-registered | Large valid self-registration set and many surviving candidates |
-| Threshold only | All-self control with a higher requested sweep threshold |
-| Consolidation | Many valid one-hop consolidation edges into distributed targets |
-| Mixed | Intermediate self-registration/consolidation pattern |
-| Low-balance survivors | Placeholder-key work and proposer rejection sampling, with explicit seed variants |
-| High fan-in, optional | Coordinated many-to-one consolidation stress case |
+| Fixture ID | Compressed size | What it probes |
+| --- | ---: | --- |
+| `all-self` | 180.1 MiB | Large valid self-registration set and many surviving candidates |
+| `consolidate` | 132.5 MiB | Many valid one-hop consolidation edges into distributed targets |
+| `high-fan-in` | 131.8 MiB | Coordinated many-to-one consolidation, preserving ordinary pending-consolidation constraints |
+| `low-participation` | 131.3 MiB | 8,192 low-balance survivors, placeholder-key work and proposer rejection sampling |
+| `low-participation-seed-1` | 131.3 MiB | Same low-balance scenario with deterministic selection inputs, seed ID 1 |
+| `low-participation-seed-2` | 131.3 MiB | Same low-balance scenario with deterministic selection inputs, seed ID 2 |
 
-The release catalog will identify exactly which verified cases are distributed. Small correctness cases exercise threshold edges, stale registrations, one-hop overwrite behavior, reserved legacy keys, slashed/exited records, pending queues, and builder-payment behavior.
+The two synthetic seed variants replace the RANDAO mixes used for current/next-epoch selection with SHA256 of the domain `pq-orbit-benchmark-seed-v1`, the seed ID as unsigned little-endian 64 bits, and the selected epoch as unsigned little-endian 64 bits. Their manifests identify the precise mix indices, source fixture, and changed provenance. The unseeded case retains the prepared state's selection inputs.
+
+The separate correctness archive is approximately 107 KiB compressed. Its cases exercise threshold edges, stale registrations, one-hop overwrite behavior, reserved legacy keys, slashed/exited records, pending queues, and builder-payment behavior. All 11 cases match the literal Python spec's complete post-state SSZ bytes and root. The indexed Python reference was also checked against the literal implementation on those cases, including separate shuffle-projection comparisons; see [validation evidence](correctness/validation-evidence.json).
+
+Mixed and threshold-only generation modes remain available in the implementation for additional experiments. They are not part of this release's independently verified fixture set.
 
 The cases are selected controls and stresses, not a universal worst-case ranking. Consolidation changes both balance-transfer work and downstream candidate/key-processing work.
 
 ## Fixture package
 
-Each large fixture archive will contain a canonical `state.ssz`, a versioned `manifest.json`, the effective configuration and presets, and reference-verification evidence. The manifest identifies the boundary, source provenance, pre-state checksum/root, scenario/seed, counts, and expected post-state root.
+Each large fixture archive contains a canonical `state.ssz`, a versioned `manifest.json`, the effective configuration and presets, and reference-verification evidence. The manifest identifies the boundary, source provenance, pre-state checksum/root, scenario/seed, counts, and expected post-state root.
 
-Large files will be attached to a tagged release. Small manifests and the catalog will live alongside this definition. Read the release notes for validation status; an expected root is never promoted from the timed implementation alone.
+Large files are attached to the tagged release. Small manifests and the catalog live alongside this definition. An expected root is never promoted from the timed implementation alone.
 
 ## Initial implementation
 
-The first implementation is an isolated Lighthouse experiment based on upstream `unstable` commit `b1a5f6cb5065a48bfeb9d1da918fa641877ef110`. It implements the pinned schemas and complete upgrade without adding a production PQ fork. Its integration instructions and patch will be published after validation.
+The first implementation is an isolated Lighthouse experiment based on upstream `unstable` commit `b1a5f6cb5065a48bfeb9d1da918fa641877ef110`. It implements the pinned schemas and complete upgrade without adding a production PQ fork. See the [integration instructions and patch](../../clients/lighthouse/README.md).
 
 Other clients only need to load the prepared input and implement the pinned transition. They do not need the mainnet snapshot preparation pipeline.
