@@ -33,3 +33,9 @@ The small reference suite checks correctness and is distributed alongside perfor
 ## Client adapters and container interfaces
 
 A later client-adapter revision can target an existing immutable fixture release. Record both identities: the fixture release/checksum and the adapter's repository commit or image digest. Adding an optional container adapter does not change existing fixture bytes or expected outputs. The container interface has its own version; an adapter must identify the benchmark/spec versions it supports. Do not infer fixture compatibility from the image tag alone.
+
+## Contract-only prereleases
+
+A contract-only prerelease may publish a new boundary and result format before fixture generation or client implementation. It must be labeled prerelease and explicitly state that fixtures/images are unavailable. Do not imply old artifacts support it, invent checksums/roots, or overwrite released assets. A subsequent fixture-bearing release must independently verify the new inputs and intermediate/final roots. Pin the contract commit separately from later fixture and adapter releases.
+
+Protocol v0.3.0 changes category 2 to full epoch/pre-upgrade work and uses container interface v3 with manifest format v2. It is incompatible with the after-epoch meaning of v0.2; retain historical documents and schema versions.

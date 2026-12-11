@@ -1,66 +1,19 @@
-# Downloading and using fixtures
+# Fixtures: pre-epoch boundary
 
-Choose a repository release first. The initial experimental suite is [v0.1.0](https://github.com/ethDreamer/pq-fork-transition-benchmarks/releases/tag/v0.1.0), pinned to the PQ-Orbit draft commit `b9bcbcc1829e2e674492847542f7e61049f62678`.
+**The new pre-epoch fixture set is not published yet.** Protocol v0.3.0/interface v3 require new inputs. The released v0.1.0 archives are after-epoch states and remain available under the [legacy download instructions](fixtures-v0.1.md). They are not compatible with v3.
 
-Keep the fixture manifest, configuration, and expected roots together from one fixture release. A later measurement protocol or client adapter can explicitly target that release: protocol v0.2.0 and container interface v2 reuse the unchanged v0.1.0 fixture set. Record both versions. Requires Python 3, `curl`, `tar`, and `zstd` for the commands below.
+## Required new fixture package
 
-## Start with the correctness suite
+Each scenario contains `state.ssz`, a format-v2 `manifest.json`, pinned configuration/presets, provenance and independent reference-verification evidence. The input is exact pinned-spec Heze SSZ after the final slot's `process_slot`, immediately before final Heze `process_epoch`.
 
-From your checkout of this repository:
+The manifest records the new benchmark ID, `boundary_id: before_heze_epoch_processing`, `process_slot_completed: true`, `state_slot`, `pq_epoch`, `slots_per_epoch`, spec/configuration identity, input checksum/size/root, `expected_pre_upgrade_root` and `expected_post_root`. The intermediate root is after the Heze epoch transition and one slot increment; the final root is after the PQ upgrade. Use the fields in the [v3 result schema's manifest definition](../schemas/runner-result-v3.schema.json).
 
-```sh
-mkdir -p downloads extracted
-RELEASE_URL=https://github.com/ethDreamer/pq-fork-transition-benchmarks/releases/download/v0.1.0
-curl --fail --location "$RELEASE_URL/SHA256SUMS" -o downloads/SHA256SUMS
-curl --fail --location \
-  "$RELEASE_URL/pq-orbit-pr5989-b9bcbcc-correctness.tar.zst" \
-  -o downloads/pq-orbit-pr5989-b9bcbcc-correctness.tar.zst
-python3 tools/verify_downloads.py downloads
-zstd --decompress --stdout downloads/pq-orbit-pr5989-b9bcbcc-correctness.tar.zst \
-  | tar -xf - -C extracted
-python3 tools/verify_fixture.py extracted/correctness/all-self \
-  --spec b9bcbcc1829e2e674492847542f7e61049f62678
-```
+Retain archive SHA-256 verification, SSZ byte verification, independent root checks and all provenance caveats. Small correctness fixtures should include reference intermediate and final SSZ where practical. Large fixtures can supply verified roots rather than duplicate full states.
 
-The archive expands to `correctness/<case>/`. Every case includes its input, expected output SSZ, manifest, configuration, and presets. `correctness/validation-evidence.json` describes the independent checks. Run your implementation on all 11 cases and compare output roots; the expected output bytes are also available for debugging.
+## Generation requirements
 
-The verification helpers check downloaded file identity. They do not replace decoding the input, applying the transition, or checking its expected output root in your client.
+Regenerate from an earlier state. Apply scenario registrations before the final epoch transition, capture the input after `process_slot` and before `process_epoch`, then calculate both expected roots with an independent pinned-spec implementation. Reference verification must cover Heze epoch processing as well as the PQ upgrade.
 
-## Download a performance scenario
+Do not decrement an old fixture's slot and call it pre-epoch, reuse its expected roots without checking, or mutate registrations after the new checkpoint's epoch transition. A same-named scenario may produce different counts, balances and roots from the old release; record them rather than forcing old outputs.
 
-For example, download all-self registration:
-
-```sh
-curl --fail --location \
-  "$RELEASE_URL/pq-orbit-pr5989-b9bcbcc-all-self.tar.zst" \
-  -o downloads/pq-orbit-pr5989-b9bcbcc-all-self.tar.zst
-python3 tools/verify_downloads.py downloads
-zstd --decompress --stdout downloads/pq-orbit-pr5989-b9bcbcc-all-self.tar.zst \
-  | tar -xf - -C extracted
-python3 tools/verify_fixture.py extracted/all-self \
-  --spec b9bcbcc1829e2e674492847542f7e61049f62678
-```
-
-Use a fresh extraction directory for another release. `verify_downloads.py` checks whichever listed archives you downloaded; it skips absent archives, so downloading the entire suite is optional.
-
-Each large archive expands to `<fixture-id>/` with:
-
-```text
-state.ssz
-manifest.json
-config.yaml
-config.json
-presets/*.yaml
-reference-verification.json
-SPEC-LICENSE.txt
-```
-
-`config.yaml` and `presets/` describe the effective spec configuration. `config.json` is a convenience summary for the benchmark. The mainnet-sized output state is not included: its independently computed expected root is in the manifest, and clients compute their own output.
-
-The [catalog](../benchmarks/pq-orbit-pr5989-b9bcbcc/fixture-catalog.json) records archive checksums/sizes, input checksums/roots, and expected output roots. Small copies of the fixture metadata are also kept in Git for review.
-
-## Run the benchmark
-
-Implement the pinned Heze decoder and PQ upgrade in your client, or use the [Lighthouse integration](../clients/lighthouse/README.md). Do not advance another epoch or slot. Follow the [measurement contract](measurement.md), which separates the upgrade from decoding, hashing, and cache construction.
-
-Each fixture retains a mainnet-sized historical registry. Decompressed large states are approximately 326–383 MiB; the complete archive set is about 838 MiB compressed. Runtime memory is larger than file size and depends on the client and representation.
+The old `tools/verify_fixture.py` handles format-v1 archives only. It must be extended or replaced before new format-v2 fixtures ship; this contract update does not claim that current tooling or clients support the new boundary.

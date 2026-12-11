@@ -1,6 +1,6 @@
 # PQ-Orbit: PR #5989 upgrade benchmark
 
-**Experimental release: v0.1.0.** All six distributed mainnet-sized fixtures have independently verified expected output roots. The small correctness suite covers 11 cases. See the [catalog](fixture-catalog.json), [checksums](SHA256SUMS), and [download instructions](../../docs/fixtures.md).
+**Historical after-epoch suite, fixture release v0.1.0.** The [new pre-epoch contract](../pq-orbit-pr5989-b9bcbcc-pre-epoch/README.md) requires different inputs; this suite is unchanged. All six distributed mainnet-sized fixtures have independently verified expected output roots. The small correctness suite covers 11 cases. See the [catalog](fixture-catalog.json), [checksums](SHA256SUMS), and [download instructions](../../docs/fixtures-v0.1.md).
 
 ## Specification and boundary
 
@@ -10,9 +10,9 @@
 - Input boundary: after final Heze epoch processing and slot increment, immediately before the upgrade.
 - Preset: mainnet; use the release's complete configuration and preset files.
 
-The logical operation is the full upgrade. The primary comparison measures its residual work after preparation that can complete before the final Heze block, with ordinary operational caches available. Additional epoch/slot processing, post-fork blocks, networking, and signing are not executed by this fixture runner. Any new last-block-dependent PQ work moved into epoch processing must be reported separately; excluding ordinary epoch processing must not hide that additional cost. Cold and deliberately incomplete-cache runs are secondary experiments. The [current measurement protocol v0.2.0](../../docs/measurement.md) permits client-defined advance preparation, reported separately from remaining fork-time work. These same v0.1.0 fixtures and expected roots are reused unchanged. The original unprepared measurement procedure remains available in the v0.1.0 repository tag.
+The logical operation is the full upgrade. The primary comparison measures its residual work after preparation that can complete before the final Heze block, with ordinary operational caches available. Additional epoch/slot processing, post-fork blocks, networking, and signing are not executed by this fixture runner. Any new last-block-dependent PQ work moved into epoch processing must be reported separately; excluding ordinary epoch processing must not hide that additional cost. Cold and deliberately incomplete-cache runs are secondary experiments. The [measurement protocol v0.2.0](../../docs/measurement-v0.2.md) permits client-defined advance preparation, reported separately from remaining fork-time work. These same v0.1.0 fixtures and expected roots are reused unchanged. The original unprepared measurement procedure remains available in the v0.1.0 repository tag.
 
-Reports separate [preprocessing, additional pre-upgrade work, and upgrade work](../../docs/results.md#three-category-reporting-format). These fixtures directly exercise the third category; the second must be instrumented separately or explicitly marked unmeasured.
+Reports separate [preprocessing, additional pre-upgrade work, and upgrade work](../../docs/results-v0.2.md#three-category-reporting-format). These fixtures directly exercise the third category; the second must be instrumented separately or explicitly marked unmeasured.
 
 ## Fixture provenance
 
