@@ -1,30 +1,28 @@
 # Container runner
 
-This published wrapper implements [container interface v1](../../docs/container-interface-v1.md).
-The OCI label `org.ethereum.pq-benchmark.interface.version=1` identifies that contract.
-
-It supports the unprepared `cold` baseline and `tree-warm` pre-state hashing. It does
-not yet perform advance migration preparation. The [v2 contract](../../docs/container-interface.md)
-permits client-defined preparation policies without changing these existing images.
+The updated wrapper implements [container interface v2](../../docs/container-interface.md),
+identified by OCI label `org.ethereum.pq-benchmark.interface.version=2`.
+It supports `cold`, `tree-warm`, and `prepared-keys`. The last policy prepares only
+public-key-dependent work, with separate preparation costs and timed final reconciliation.
+The original v0.1.0 interface-v1 images remain available unchanged.
 
 ## Use the published image
 
 ```sh
-BENCH_IMAGE=ghcr.io/ethdreamer/pq-fork-transition-benchmarks/lighthouse:v0.1.0
+BENCH_IMAGE=ghcr.io/ethdreamer/pq-fork-transition-benchmarks/lighthouse:v0.2.0
 docker pull "$BENCH_IMAGE"
 ```
 
-Docker selects `linux/arm64` or `linux/amd64` automatically. Both architectures passed
-native hosted correctness tests, and anonymous pulls followed by reference runs passed.
-The immutable multi-platform manifest digest is
-`sha256:cada19aacdc61c94a81f31b00b38afbd5f82794cc1941637db2c6c5e75fb6406`.
-Use `ghcr.io/ethdreamer/pq-fork-transition-benchmarks/lighthouse@sha256:cada19aacdc61c94a81f31b00b38afbd5f82794cc1941637db2c6c5e75fb6406`
-to pin the exact published image set. See [publication and validation evidence](published-images.json).
+Docker selects `linux/arm64` or `linux/amd64` automatically. Use a native architecture
+for performance measurements. Publication digests and native validation evidence
+will be recorded in [published-images-v0.2.0.json](published-images-v0.2.0.json) after
+both architecture jobs complete. The earlier baseline evidence is retained in
+[published-images.json](published-images.json).
 
 ## Optional local build
 
 Build from the benchmark repository root using a checkout containing these Docker files.
-They were added after the v0.1.0 fixture release; record the adapter checkout commit
+Record the adapter checkout commit
 and built image digest while continuing to use the unchanged v0.1.0 fixture archives.
 The Dockerfile-specific ignore file keeps all large fixtures,
 results and unrelated files out of the build context. No fixture is embedded in the
@@ -32,9 +30,9 @@ image, and no image publishing is required.
 
 ```sh
 docker buildx build --load --platform linux/arm64 \
-  -f clients/lighthouse/Dockerfile -t pq-transition-bench:v0.1.0 .
+  -f clients/lighthouse/Dockerfile -t pq-transition-bench:v0.2.0 .
 # On an amd64 host, use --platform linux/amd64 instead.
-BENCH_IMAGE=pq-transition-bench:v0.1.0
+BENCH_IMAGE=pq-transition-bench:v0.2.0
 ```
 
 Use the architecture native to the host for performance measurements. Cross-building
@@ -61,7 +59,8 @@ docker run --rm --network none --read-only \
   --mount "type=bind,src=$FIXTURE_DIR,dst=/fixtures,readonly" \
   --mount "type=bind,src=$RESULTS_DIR,dst=/results" \
   "$BENCH_IMAGE" run --fixture /fixtures --runs 10 \
-  --cache-policy cold --output /results/repeated.json
+  --cache-policy prepared-keys \
+  --output /results/prepared.json
 ```
 
 The numeric UID/GID override lets the current host user own the output. The default
@@ -83,24 +82,30 @@ compression and other benchmarks stopped while measuring. `ru_maxrss` in the
 results is the runner process's lifetime RSS, not total VM/cgroup memory and not
 incremental migration allocation. A cgroup memory peak is a separate metric.
 
-For this baseline image, all migration-specific key/index/committee work remains
-inside upgrade time; hashing and the limited local key/attesting-index caches are
-separate. The newer preparation-aware contract permits other client policies;
-it does not retroactively change this image's measurements.
+Use complete `prepared-keys` for the main comparison, without a prefix restriction.
+The once-per-process `preprocessing` object measures new PQ key material.
+`setup` separately records reconstruction of the existing Lighthouse operational
+lookup. `pre_upgrade` explicitly reports `not_measured` with a null duration because
+additional live final-block/epoch maintenance is not instrumented. All actual
+upgrade work, including conservative final cache audit and first-use reserved-set
+binding, remains in `upgrade_ms`. Do not claim a complete post-cutoff total.
+
+Later identical trials reuse the reserved set; compare first and repeated runs
+separately. `--preparation-prefix N`, `cold` and `tree-warm` are secondary experiments.
+Prefix `2422254` creates two avoidable misses for the released mainnet fixtures:
+both keys were already in source pending deposits. See [accounting and
+availability](README.md#three-category-accounting) for full limitations.
 
 ## Validation status
 
-The image was built and run on native `linux/arm64` under Docker Desktop
-(Docker Engine 29.9.3), using Rust 1.91.0. All 11 small reference cases, a two-run
-`tree-warm` case, and the full 2,422,256-validator `all-self` fixture matched their
-independently verified expected roots. Read-only fixtures, a read-only root
-filesystem, disabled runtime networking, a writable results mount, and the current
-UID/GID override were exercised with a 1-CPU / 8-GiB container limit. A corrupted
-input and an incorrect expected root both failed with exit code 1.
+The updated runner is checked against all 11 small reference cases and all six
+mainnet-sized expected roots. Its differential `verify-preparation` command checks
+full output SSZ after unchanged preparation, missing keys, changed mutable fields,
+and replaced/removed/reordered unfinalized registry suffixes, including cache reuse.
+Native hosted builds must pass the small suite, prepared and empty-prefix repeated
+runs, differential checks, result schema, invalid prefix arguments, wrong expected
+root, and corrupt input before either architecture is pushed.
 
-Both published architectures subsequently passed all 11 reference cases, warm/repeated
-runs, and negative cases on native GitHub runners. Anonymous pulls of the combined tag
-and subsequent reference runs also passed for both architectures. The published image
-evidence is in [published-images.json](published-images.json); the earlier local ARM64
-full-state checks are in [docker-validation.json](docker-validation.json).
-These are correctness/runtime checks, not a controlled cross-host performance comparison.
+These are correctness/runtime checks, not a controlled cross-host performance
+comparison. The original image's historical validation remains in
+[docker-validation.json](docker-validation.json) and [published-images.json](published-images.json).

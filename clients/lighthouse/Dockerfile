@@ -7,8 +7,8 @@ FROM ${RUST_IMAGE} AS builder
 ARG RUST_IMAGE
 ENV PQ_BENCH_TOOLCHAIN_IMAGE=${RUST_IMAGE}
 ARG LIGHTHOUSE_REVISION=b1a5f6cb5065a48bfeb9d1da918fa641877ef110
-ARG PATCH_SHA256=24eb28d917cd6e6ccc2369db43d880548e880f7d876017e39d899871b76d0d97
-ARG PQ_BENCH_REVISION=f6cc7ee39f6d67dba5608418f5209f934d0651ac
+ARG PATCH_SHA256=37476727fadde264ed247ba91f0cdfd98c31739bfb9162af774678c970a259f7
+ARG PQ_BENCH_REVISION=e9489c64a5aa6ad8b6f512a8032c193e16b80ee7
 ARG TARGETARCH
 ENV CARGO_NET_GIT_FETCH_WITH_CLI=true CARGO_INCREMENTAL=0
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -19,7 +19,7 @@ RUN git init && git remote add origin https://github.com/sigp/lighthouse.git \
     && git fetch --depth 1 origin "${LIGHTHOUSE_REVISION}" \
     && git checkout --detach FETCH_HEAD \
     && test "$(git rev-parse HEAD)" = "${LIGHTHOUSE_REVISION}"
-COPY clients/lighthouse/pq-transition-benchmark.patch /tmp/benchmark.patch
+COPY clients/lighthouse/pq-transition-benchmark-v0.2.0.patch /tmp/benchmark.patch
 RUN printf '%s  /tmp/benchmark.patch\n' "${PATCH_SHA256}" | sha256sum -c - \
     && git apply --check /tmp/benchmark.patch && git apply /tmp/benchmark.patch
 RUN --mount=type=cache,id=pq-bench-cargo-registry-${TARGETARCH},target=/usr/local/cargo/registry \
@@ -42,11 +42,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=builder /out/pq-transition-bench /usr/local/bin/pq-transition-bench
 COPY --from=builder /out/build-info.txt /usr/local/share/pq-transition-bench/build-info.txt
 ARG LIGHTHOUSE_REVISION=b1a5f6cb5065a48bfeb9d1da918fa641877ef110
-ARG PQ_BENCH_REVISION=f6cc7ee39f6d67dba5608418f5209f934d0651ac
-ARG PATCH_SHA256=24eb28d917cd6e6ccc2369db43d880548e880f7d876017e39d899871b76d0d97
-LABEL org.ethereum.pq-benchmark.interface.version="1" \
+ARG PQ_BENCH_REVISION=e9489c64a5aa6ad8b6f512a8032c193e16b80ee7
+ARG PATCH_SHA256=37476727fadde264ed247ba91f0cdfd98c31739bfb9162af774678c970a259f7
+LABEL org.ethereum.pq-benchmark.interface.version="2" \
       org.opencontainers.image.revision="${PQ_BENCH_REVISION}" \
-      org.opencontainers.image.version="v0.1.0" \
+      org.opencontainers.image.version="v0.2.0" \
       io.ethdreamer.pq-benchmark.spec-revision="b9bcbcc1829e2e674492847542f7e61049f62678" \
       io.ethdreamer.pq-benchmark.lighthouse-revision="${LIGHTHOUSE_REVISION}" \
       io.ethdreamer.pq-benchmark.patch-sha256="${PATCH_SHA256}"

@@ -1,70 +1,71 @@
 # Lighthouse integration
 
-The initial implementation is a standalone benchmark crate added to Lighthouse at upstream commit `b1a5f6cb5065a48bfeb9d1da918fa641877ef110`. It uses Lighthouse's SSZ, persistent state collections, hashing, and existing preparation transitions, with explicit types and upgrade logic for the pinned PQ-Orbit draft.
+The v0.2.0 standalone runner models advance PQ key preparation using Lighthouse's SSZ, persistent state collections and ordinary `PubkeyCache`. It implements the pinned PQ-Orbit upgrade at upstream Lighthouse `b1a5f6cb5065a48bfeb9d1da918fa641877ef110`. This is an experimental benchmark adapter, not a production Lighthouse fork or a full client-readiness measurement.
 
-It is an experimental implementation of the upgrade, not a production Lighthouse PQ fork. In particular, its optional key/committee caches do not establish full beacon-node or validator-client readiness.
+Use the [v0.2.0 integration patch](pq-transition-benchmark-v0.2.0.patch), [Docker instructions](DOCKER.md), and unchanged v0.1.0 fixtures. The [original patch](pq-transition-benchmark.patch) and v0.1.0 images remain available unchanged. Record the implementation revision, adapter checkout and image digest separately from the measurement-protocol and fixture versions.
 
-The [integration patch](pq-transition-benchmark.patch) accompanies v0.1.0. It was checked against a clean Git index at the exact upstream base. Its SHA-256 is `24eb28d917cd6e6ccc2369db43d880548e880f7d876017e39d899871b76d0d97`.
-
-For a public multi-platform image, optional local build, and mounted-fixture invocation, see [Docker instructions](DOCKER.md). The published container implements the [original interface v1](../../docs/container-interface-v1.md). It is an unprepared/tree-hash-warm baseline, not an implementation of advance migration preparation. The [preparation-aware v2 contract](../../docs/container-interface.md) allows other client strategies. Record the adapter commit/image digest and continue using the unchanged v0.1.0 fixtures.
-
-## Build
-
-Use the same release tag of this repository as your fixture bundle. Starting in that checkout:
-
-```sh
-BENCH_REPO="$PWD"
-git clone --filter=blob:none https://github.com/sigp/lighthouse.git lighthouse-benchmark
-cd lighthouse-benchmark
-git checkout --detach b1a5f6cb5065a48bfeb9d1da918fa641877ef110
-git apply --check "$BENCH_REPO/clients/lighthouse/pq-transition-benchmark.patch"
-git apply "$BENCH_REPO/clients/lighthouse/pq-transition-benchmark.patch"
-PQ_BENCH_REVISION="$(git -C "$BENCH_REPO" rev-parse HEAD)" \
-  cargo build --release -p pq_transition_bench
-```
-
-Follow the pinned Lighthouse checkout's normal build prerequisites. Record the benchmark repository release, patch SHA-256, compiler version, build flags, and any local modifications alongside results. The patch is tied to the upstream base above and is not intended to apply to arbitrary later Lighthouse branches.
-
-## Run an extracted fixture
+## Main prepared run
 
 ```sh
 BENCH_FIXTURE=/absolute/path/to/extracted/fixture
 BENCH_RESULTS=/absolute/path/to/results
 mkdir -p "$BENCH_RESULTS"
 target/release/pq-transition-bench run \
-  --fixture "$BENCH_FIXTURE" --runs 10 --cache-policy cold \
-  --output "$BENCH_RESULTS/repeated.json"
+  --fixture "$BENCH_FIXTURE" --runs 10 --cache-policy prepared-keys \
+  --output "$BENCH_RESULTS/prepared.json"
 ```
 
-`cold` means no explicit pre-state tree-hash warmup, not a cold CPU or cold OS page cache. The input is freshly decoded for every iteration. The runner identifies the first iteration separately from subsequent ones. Use the versioned manifest's expected root for correctness; the runner rejects a mismatch.
+`prepared-keys` is the default. The main comparison prepares complete eligible key material; omit `--preparation-prefix`. Every trial freshly decodes a uniquely owned state, while key material is reused across trials. First and repeated upgrades remain distinct.
 
-For independent process memory measurements, run separate processes with one upgrade each:
+## Three-category accounting
+
+| Category | Lighthouse report |
+| --- | --- |
+| 1. Work possible before the final Heze block | `preprocessing`: measured deterministic legacy XMSS/VRF derivation and material storage, once per process |
+| 2. Additional PQ work during/after the final block or epoch, before upgrade | `pre_upgrade`: **not measured**, duration `null`; this after-epoch fixture does not instrument live final-block/epoch cache-maintenance hooks |
+| 3. Actual upgrade work | Per-row `upgrade_ms`, including final registry audit, reserved-set binding, remaining key repairs, all state changes and committee/proposer initialization |
+
+Do not add categories 1 and 3 and call that a complete post-cutoff cost; category 2 remains unmeasured. The [shared reporting contract](../../docs/results.md) defines these boundaries.
+
+`setup` separately measures reconstructing the ordinary lookup and extracting ordered pubkeys from SSZ. The runner uses upstream `types::PubkeyCache`, which [`add_validator_to_registry`](https://github.com/sigp/lighthouse/blob/b1a5f6cb5065a48bfeb9d1da918fa641877ef110/consensus/types/src/state/beacon_state.rs#L2394) already maintains. Its historical construction is not additional PQ work and is not charged to preprocessing.
+
+This standalone adapter conservatively scans the final registry to validate the cached pubkey/index correspondence inside the upgrade. It constructs the reserved legacy-key membership set on the first upgrade and reuses it for later identical trials. `report.preparation_reconciliation.reserved_set_rebuilt` makes this distinction visible. A production maintained PQ cache could avoid much of this scan/set work; it is measured implementation overhead, not proven unavoidable final-block-dependent work. No work is silently moved outside the three categories or setup.
+
+Registration validity, consolidation targets, balances, exits, thresholds, ranks and proposer selection always use the final state. Builder-key derivation and registration-index construction also remain in the upgrade; some of that work could be prepared further. The benchmark does not rerun ordinary block or epoch processing, and its limited post-state caches do not establish full beacon-node/validator-client readiness.
+
+## Availability, reuse and robustness
+
+All 2,422,254 source registry pubkeys match the final fixture prefix. The two additional validators' keys were already in source pending-deposit records 0 and 1. Thus complete public-key derivation can be modeled before the final block. [Provenance evidence](key-availability.json) records the source/fixture checksums and method. Preparing from the final fixture is still a simulation: it does not replay earlier state transitions or establish scheduling feasibility in a live client.
+
+`--preparation-prefix N` deliberately omits keys and is a secondary robustness experiment. In particular, prefix `2422254` introduces two avoidable misses and is **not** the main comparison. `cold` and `tree-warm` are also secondary baselines. They account for preprocessing as not applicable while reporting final-epoch PQ maintenance as unmeasured.
+
+`verify-preparation --fixture "$BENCH_FIXTURE" --output "$BENCH_RESULTS/reconciliation.json"` compares complete post-state SSZ with cold output and checks independently verified roots. It covers unchanged keys, missing prefixes, changed balances/registrations and replaced, removed or reordered unfinalized suffixes, followed by cache reuse.
+
+The PQ retained-payload lower bound excludes the ordinary persistent lookup allocation, hash-table control/spare buckets and allocator overhead. Process lifetime RSS includes setup, preparation and retained state. Cache cleanup is reported separately. Keep first/subsequent samples and reuse policies distinguishable.
+
+## Build from source
 
 ```sh
-for trial in 1 2 3 4 5 6 7 8 9 10; do
-  target/release/pq-transition-bench run \
-    --fixture "$BENCH_FIXTURE" --runs 1 --cache-policy cold \
-    --output "$BENCH_RESULTS/process-$trial.json"
-done
+BENCH_REPO="$PWD"
+git clone --filter=blob:none https://github.com/sigp/lighthouse.git lighthouse-benchmark
+cd lighthouse-benchmark
+git checkout --detach b1a5f6cb5065a48bfeb9d1da918fa641877ef110
+git apply --check "$BENCH_REPO/clients/lighthouse/pq-transition-benchmark-v0.2.0.patch"
+git apply "$BENCH_REPO/clients/lighthouse/pq-transition-benchmark-v0.2.0.patch"
+# Use the implementation revision pinned by the adapter Dockerfile.
+PQ_BENCH_REVISION="$(sed -n 's/^ARG PQ_BENCH_REVISION=//p' "$BENCH_REPO/clients/lighthouse/Dockerfile" | head -1)" \
+  cargo build --release -p pq_transition_bench
 ```
 
-The included launcher runs both modes sequentially and preserves raw output and separate summaries:
+Follow the upstream build prerequisites. The patch applies to that exact base, not arbitrary later Lighthouse branches. Its README includes fixture-generation and independent-reference tooling; clients consuming released fixtures do not need to regenerate them.
+
+For a controlled comparison, use the included sequential launcher after correctness checks and builds finish:
 
 ```sh
 python3 testing/pq_transition_bench/reference/run_protocol.py \
   --binary "$PWD/target/release/pq-transition-bench" \
   --fixture "$BENCH_FIXTURE" --output "$BENCH_RESULTS/protocol" \
-  --fresh-processes 10 --repeated-runs 10
+  --cache-policy prepared-keys --fresh-processes 10 --repeated-runs 10
 ```
 
-The launcher output directory must not already exist. Run the launcher or the manual commands above; they are alternative ways to collect the same trial modes.
-
-Run these sequentially, with fixture generation, reference verification, and compression stopped. The runner reports whole-process peak RSS. Linux `/usr/bin/time -v` or macOS `/usr/bin/time -l` can provide an independent process-level measurement; preserve its scope when reporting it.
-
-An optional `--cache-policy tree-warm` run hashes the pre-state before the upgrade and records the warmup time separately. Keep these results separate from the default baseline. The initial runner consumes a uniquely owned state; it does not simulate a full client's retained shared snapshots.
-
-The [measurement contract](../../docs/measurement.md) governs comparisons across clients. Phase timing and limited cache timings are diagnostic; the primary result is the complete upgrade time with its observed output root.
-
-## Fixture preparation and reference verification
-
-Clients using the release assets do not need to prepare states themselves. The integration patch includes preparation, scenario derivation, exact pinned wire types, and the Python reference-verification helpers under `testing/pq_transition_bench/`. Its README describes those optional workflows and their synthetic-history limitations.
+The output directory must be new. Preserve raw observations, environment/build metadata, all three categories, setup, hashing and cache costs. Do not infer p95 latency from these modest samples. The measured upgrade alone is not a full slot-boundary estimate.

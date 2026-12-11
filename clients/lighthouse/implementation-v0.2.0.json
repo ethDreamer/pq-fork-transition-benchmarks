@@ -1,0 +1,17 @@
+{
+  "implementation_revision": "e9489c64a5aa6ad8b6f512a8032c193e16b80ee7",
+  "upstream_lighthouse": "b1a5f6cb5065a48bfeb9d1da918fa641877ef110",
+  "patch_sha256": "37476727fadde264ed247ba91f0cdfd98c31739bfb9162af774678c970a259f7",
+  "spec_revision": "b9bcbcc1829e2e674492847542f7e61049f62678",
+  "interface_version": 2,
+  "measurement_protocol": "v0.2.0",
+  "contract_clarification_commit": "c12c263c3829a46e4702cc8060449e882272df44",
+  "input_fixture_release": "v0.1.0",
+  "patch_apply_check": "PASS clean pinned-base index",
+  "accounting": {
+    "setup": "ordinary upstream PubkeyCache reconstruction, measured separately",
+    "preprocessing": "PQ key derivation and material storage, measured",
+    "pre_upgrade": "not_measured: no final-block/epoch PQ hooks instrumented",
+    "upgrade": "all actual residual upgrade work, including conservative final cache audit and first-use reserved-set binding"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "source_ssz_sha256": "47d4656898cf297da3b61e867882df5d8fbf70cd5131415a3f6271cfd5ac9c14",
+  "source_state_root_from_manifest": "0x4ea9ccebfcbc05206c482bac0b8f6d2c7d73678a032d7944534479e00f435784",
+  "source_slot_from_manifest": 15849408,
+  "fixture_sha256": "307f1bc6dec136d1741b320e844e95b77866ecc6a8ac2b9916334ac126ca93cd",
+  "equal_ordered_prefix": 2422254,
+  "appended_fixture_keys": 2,
+  "source_pending_deposit_records": 3718,
+  "appended_keys_already_in_source_deposits": [
+    {
+      "validator_index": 2422254,
+      "source_pending_deposit_position": 0
+    },
+    {
+      "validator_index": 2422255,
+      "source_pending_deposit_position": 1
+    }
+  ],
+  "ordered_source_pubkeys_sha256": "8bd785db1550d4ea6b5730d95024cd0bf0b6e2420d38411910b88ad520cdcf61",
+  "method": "exact ordered BLS byte equality; fixed pinned Fulu/Heze SSZ layouts",
+  "scope": "Already registered key prefix; pending deposits may reveal additional keys in advance. Registry-only cache is conservative. No earlier-state replay/scheduling proof; source Merkle root not recomputed here"
+}
