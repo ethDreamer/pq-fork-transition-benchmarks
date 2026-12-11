@@ -14,7 +14,7 @@ The benchmark separates:
 
 The snapshot is after the final slot's `process_slot`, immediately before `process_epoch`. The final block has already been processed; work before that snapshot is outside the measured category-2 segment and must be disclosed if relevant. Runners execute one Heze epoch transition, increment the slot once and apply the upgrade once. No post-fork block is required.
 
-The initial proposal is Potuz's PQ-Orbit registration/consolidation draft. We want both total transition costs and the effect of consolidation. Direct consolidation phase time and the end-to-end difference against a defined no-consolidation baseline answer different questions; see [consolidation comparisons](docs/measurement.md#consolidation-comparisons).
+The initial proposal is Potuz's PQ-Orbit registration/consolidation draft. We want both total transition costs and the effect of consolidation. The [diagnostic baseline](docs/consolidation-experiments.md) isolates the full registration-processing stage, including consolidation and sweep/threshold work, using its exact output checkpoint. A separate preconsolidation sensitivity experiment varies the incoming workload. Neither claims to implement the alternative Heze design.
 
 ## Start here
 

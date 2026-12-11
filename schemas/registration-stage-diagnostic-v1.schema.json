@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ethDreamer/pq-fork-transition-benchmarks/blob/main/schemas/registration-stage-diagnostic-v1.schema.json",
+  "title": "Registration-processing stage diagnostic; not a primary transition result",
+  "type": "object",
+  "required": [
+    "report_version",
+    "experiment",
+    "benchmark_id",
+    "contract_revision",
+    "spec_sha",
+    "fixture_sha256",
+    "pre_upgrade_root",
+    "expected_checkpoint_root",
+    "expected_post_root",
+    "reference_verification",
+    "build",
+    "environment",
+    "cache_policy",
+    "checkpoint_setup",
+    "pairs"
+  ],
+  "properties": {
+    "report_version": {
+      "const": 1
+    },
+    "experiment": {
+      "const": "registration_stage_diagnostic"
+    },
+    "benchmark_id": {
+      "const": "pq-orbit-pr5989-b9bcbcc-pre-epoch"
+    },
+    "contract_revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "spec_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "fixture_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "pre_upgrade_root": {
+      "type": "string",
+      "pattern": "^0x[0-9a-f]{64}$"
+    },
+    "expected_checkpoint_root": {
+      "type": "string",
+      "pattern": "^0x[0-9a-f]{64}$"
+    },
+    "expected_post_root": {
+      "type": "string",
+      "pattern": "^0x[0-9a-f]{64}$"
+    },
+    "reference_verification": {
+      "type": "object",
+      "required": [
+        "notes"
+      ],
+      "properties": {
+        "notes": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "build": {
+      "type": "object",
+      "required": [
+        "implementation_revision"
+      ],
+      "properties": {
+        "implementation_revision": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "environment": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": true
+    },
+    "cache_policy": {
+      "type": "string",
+      "minLength": 1
+    },
+    "checkpoint_setup": {
+      "type": "object",
+      "required": [
+        "notes"
+      ],
+      "properties": {
+        "notes": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "pairs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "pair_id",
+          "full_upgrade_ms",
+          "remainder_ms",
+          "registration_stage_ms",
+          "checkpoint_root",
+          "full_post_root",
+          "remainder_post_root",
+          "notes"
+        ],
+        "properties": {
+          "pair_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "full_upgrade_ms": {
+            "type": "number",
+            "minimum": 0
+          },
+          "remainder_ms": {
+            "type": "number",
+            "minimum": 0
+          },
+          "registration_stage_ms": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "checkpoint_root": {
+            "type": "string",
+            "pattern": "^0x[0-9a-f]{64}$"
+          },
+          "full_post_root": {
+            "type": "string",
+            "pattern": "^0x[0-9a-f]{64}$"
+          },
+          "remainder_post_root": {
+            "type": "string",
+            "pattern": "^0x[0-9a-f]{64}$"
+          },
+          "notes": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,37 @@
+{
+  "example_only": true,
+  "report_version": 1,
+  "experiment": "registration_stage_diagnostic",
+  "benchmark_id": "pq-orbit-pr5989-b9bcbcc-pre-epoch",
+  "contract_revision": "illustrative-documentation-revision",
+  "spec_sha": "b9bcbcc1829e2e674492847542f7e61049f62678",
+  "fixture_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "pre_upgrade_root": "0x1111111111111111111111111111111111111111111111111111111111111111",
+  "expected_checkpoint_root": "0x2222222222222222222222222222222222222222222222222222222222222222",
+  "expected_post_root": "0x3333333333333333333333333333333333333333333333333333333333333333",
+  "reference_verification": {
+    "notes": "Synthetic example only; no real input, reference execution or measurement is claimed."
+  },
+  "build": {
+    "implementation_revision": "illustrative-build"
+  },
+  "environment": {
+    "notes": "Synthetic example; real reports record hardware, resource limits and build/image identity."
+  },
+  "cache_policy": "client-defined-prepared",
+  "checkpoint_setup": {
+    "notes": "Illustrative separate diagnostic setup from exact stage output; not category-1 preparation. Actual clients document restoration, sharing, dirty-tree work and cache effects."
+  },
+  "pairs": [
+    {
+      "pair_id": "example-0",
+      "full_upgrade_ms": 3000,
+      "remainder_ms": 2400,
+      "registration_stage_ms": 550,
+      "checkpoint_root": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "full_post_root": "0x3333333333333333333333333333333333333333333333333333333333333333",
+      "remainder_post_root": "0x3333333333333333333333333333333333333333333333333333333333333333",
+      "notes": "Synthetic values. The paired difference need not equal directly measured stage time; all roots are placeholders."
+    }
+  ]
+}

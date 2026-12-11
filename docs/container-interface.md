@@ -37,3 +37,7 @@ Exit zero only after every requested transition succeeds and its actual post-roo
 Before publication, run the new release's small cases, the full epoch-to-PQ path, cache maintenance/reuse checks and failure cases. Check both intermediate and final roots, result schema, requested row count, contiguous iteration indices and first/repeated labels. Test rejection of old after-epoch manifests. Validate native architectures before presenting performance; identify emulation and VM environments.
 
 Neither new fixtures nor conforming images are supplied by this contract-only prerelease. Existing fixture checksums and image tags remain immutable.
+
+## Optional registration-stage diagnostic
+
+An adapter may implement `diagnose-registration-stage --fixture /fixtures --runs N --cache-policy POLICY --output /results/diagnostic.json` as specified in [the experiment contract](consolidation-experiments.md). It starts from a normal pre-epoch fixture, derives the post-registration-processing checkpoint, and writes a separate diagnostic report. Do not pass that checkpoint to primary `run`, report a remainder-only time as `upgrade_ms`, or claim this optional capability for existing images. Unsupported commands fail explicitly. Preconsolidation sensitivity uses ordinary `run` with separately identified, verified sensitivity fixtures.

@@ -17,3 +17,9 @@ Regenerate from an earlier state. Apply scenario registrations before the final 
 Do not decrement an old fixture's slot and call it pre-epoch, reuse its expected roots without checking, or mutate registrations after the new checkpoint's epoch transition. A same-named scenario may produce different counts, balances and roots from the old release; record them rather than forcing old outputs.
 
 The old `tools/verify_fixture.py` handles format-v1 archives only. It must be extended or replaced before new format-v2 fixtures ship; this contract update does not claim that current tooling or clients support the new boundary.
+
+## Diagnostic checkpoints and sensitivity families
+
+The [registration-stage diagnostic](consolidation-experiments.md) derives its checkpoint from the actual post-epoch state using the pinned registration-processing stage. That checkpoint is a diagnostic intermediate, not a replacement `state.ssz` or a pre-epoch fixture. Reference verification must check its root and the shared final output; serialization/distribution is optional and any serialized artifact needs an identity checksum.
+
+Preconsolidation sensitivity needs separately versioned pre-epoch fixtures, a declared generation recipe and a zero-additional-preconsolidation control. Verify each point's input, intermediate and final roots, and retain per-point workload counts. Do not infer these inputs by relabeling existing archives or moving diagnostic checkpoints backwards through the epoch transition.
