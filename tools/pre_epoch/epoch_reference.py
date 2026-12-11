@@ -76,13 +76,13 @@ def optimized(module, state, log=lambda _: None):
     # The generated SSZ implementation recursively witnesses every validator
     # even for a cached root. Avoid O(N) cache keys per validator/committee only
     # inside phases where these helpers' inputs are immutable.
-    memo_names = ["get_active_validator_indices", "get_total_active_balance", "get_base_reward", "get_committee_count_per_slot", "get_beacon_committee"]
+    memo_names = ["get_active_validator_indices", "get_total_active_balance", "get_base_reward", "get_committee_count_per_slot", "get_beacon_committee", "get_unslashed_participating_indices", "get_eligible_validator_indices"]
     memo_originals = {name: getattr(module, name) for name in memo_names}
     memo_cache = {}
     memo_enabled = True  # Gloas initialization is read-only for validator inputs.
     immutable_phases = {"process_justification_and_finalization", "process_inactivity_updates", "process_rewards_and_penalties", "process_slashings", "process_builder_pending_payments", "process_proposer_lookahead", "process_ptc_window", "process_sync_committee_updates"}
     for name in memo_names:
-        literal = getattr(module, "_" + name)
+        literal = getattr(module, "_" + name, memo_originals[name])
         original = memo_originals[name]
         def memo(s, *args, _name=name, _literal=literal, _original=original):
             if not memo_enabled:
