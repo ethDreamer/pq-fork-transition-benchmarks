@@ -1,0 +1,1180 @@
+{
+  "description": "Pre-publication validation of the Prysm adapter image built locally from this directory's Dockerfile and patch. Correctness and interface evidence only; no controlled performance claim.",
+  "prysm_base_revision": "773bf8233575af5d05aed92fba912244510e652a",
+  "integration_patch_sha256": "e4ebb4e4b7f695d0447d73551dd273cf98cfa95618bee77b09431303c72e9109",
+  "spec_revision": "b9bcbcc1829e2e674492847542f7e61049f62678",
+  "fixture_release": "v0.1.0",
+  "contract_revision": "c12c263c3829a46e4702cc8060449e882272df44",
+  "environment": "linux/arm64 container in the Docker Desktop Linux VM on an Apple-silicon host (native ARM64 execution, virtualized, not emulated). Other processes on the host were not controlled.",
+  "source_level_tests": {
+    "command": "PQ_BENCH_FIXTURES=<extracted fixtures> go test ./tools/pq-transition-bench/ (also with -race)",
+    "result": "pass",
+    "covers": [
+      "pinned pre-state root of all 11 correctness cases from Prysm's native Heze state plus the adapter's registration lists",
+      "11 correctness cases x 4 cache policies: expected post root and post-state SSZ identical to reference-post.ssz",
+      "12 tampered-fixture cases x 2 policies fail with exit 1 and leave no result",
+      "13 invalid invocations fail with exit 2",
+      "pre-state unchanged after repeated upgrades",
+      "shuffling against Prysm's compute_shuffled_index",
+      "core selection against a full get_core_rank sort",
+      "legacy-key cache repair from empty, stale, truncated and oversized states",
+      "first-index lookup with duplicate public keys"
+    ]
+  },
+  "independent_review": "The upgrade was compared function by function with the pinned specification by a separate reviewer pass. It found three differences, none reachable from a valid chain state (first-versus-last validator for duplicate public keys in pending-deposit re-keying, silent uint64 wrap of the total active balance, CORE_SIZE + ORBIT_SIZE limit); all three were fixed before this validation. Known remaining difference: the builder payment quorum is computed only when a payment needs it, so a state whose total active balance overflows uint64 fails only in that case.",
+  "container_validation": {
+    "image": "pq-bench-prysm:dev",
+    "image_id": "sha256:baed5d6c0cc498885bf328344033a8896e3c4ce99ea0d497204410bca0512dd6",
+    "image_architecture": "linux/arm64",
+    "image_labels": {
+      "io.ethdreamer.pq-benchmark.adapter-revision": "local-dev",
+      "io.ethdreamer.pq-benchmark.cache-policies": "prepared,prepared-cache-miss,cold,tree-warm",
+      "io.ethdreamer.pq-benchmark.client": "prysm",
+      "io.ethdreamer.pq-benchmark.patch-sha256": "e4ebb4e4b7f695d0447d73551dd273cf98cfa95618bee77b09431303c72e9109",
+      "io.ethdreamer.pq-benchmark.prysm-revision": "773bf8233575af5d05aed92fba912244510e652a",
+      "io.ethdreamer.pq-benchmark.spec-revision": "b9bcbcc1829e2e674492847542f7e61049f62678",
+      "org.ethereum.pq-benchmark.benchmark-id": "pq-orbit-pr5989-b9bcbcc",
+      "org.ethereum.pq-benchmark.interface.version": "2",
+      "org.opencontainers.image.description": "Experimental Prysm adapter for the Heze-to-PQ upgrade_to_pq benchmark; no fixtures included; not a production PQ fork",
+      "org.opencontainers.image.licenses": "GPL-3.0",
+      "org.opencontainers.image.revision": "local-dev",
+      "org.opencontainers.image.source": "https://github.com/ethDreamer/pq-fork-transition-benchmarks",
+      "org.opencontainers.image.title": "PQ-Orbit upgrade-only benchmark, Prysm adapter",
+      "org.opencontainers.image.version": "v0.1.0"
+    },
+    "docker_server_version": "29.9.3",
+    "docker_operating_system": "Docker Desktop",
+    "host_machine": "arm64",
+    "host_system": "Darwin",
+    "emulated": false,
+    "json_schema_validated": true,
+    "container_flags": "--network none --read-only --cap-drop ALL --security-opt no-new-privileges --user <uid>:<gid>; /fixtures read-only bind mount; /results writable bind mount",
+    "performance_claim": "None. Timings in this file come from correctness runs.",
+    "runs": [
+      {
+        "fixture": "all-self",
+        "policy": "prepared",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.102,
+          1.95,
+          2.431
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.012208,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 58871808,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "all-self",
+        "policy": "prepared-cache-miss",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          3.855,
+          3.432,
+          3.205
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.012583,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 64143360,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "all-self",
+        "policy": "cold",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          3.184,
+          2.488,
+          2.186
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 69214208,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "all-self",
+        "policy": "tree-warm",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          1.99,
+          1.525,
+          1.455
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 77283328,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "builder-payment-quorum",
+        "policy": "prepared",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x56c5224e6793d89d12139bdd348aca43d0d333880357614f3cf29a1c5deacb46",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.151,
+          2.173,
+          2.193
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.01425,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 62529536,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "builder-payment-quorum",
+        "policy": "prepared-cache-miss",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x56c5224e6793d89d12139bdd348aca43d0d333880357614f3cf29a1c5deacb46",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.384,
+          1.877,
+          4.72
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.034208,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 64380928,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "builder-payment-quorum",
+        "policy": "cold",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x56c5224e6793d89d12139bdd348aca43d0d333880357614f3cf29a1c5deacb46",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          1.952,
+          1.834,
+          1.362
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 72531968,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "builder-payment-quorum",
+        "policy": "tree-warm",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x56c5224e6793d89d12139bdd348aca43d0d333880357614f3cf29a1c5deacb46",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          1.947,
+          2.284,
+          1.459
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 72499200,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "consolidations",
+        "policy": "prepared",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x1a6d0eacaafe8bbd620b61789cf47b0b531357e99c55fe74b7b68b7d026c2ecb",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          1.815,
+          1.688,
+          1.859
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.011916,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 61345792,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "consolidations",
+        "policy": "prepared-cache-miss",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x1a6d0eacaafe8bbd620b61789cf47b0b531357e99c55fe74b7b68b7d026c2ecb",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.183,
+          1.742,
+          1.692
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.012833,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 59928576,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "consolidations",
+        "policy": "cold",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x1a6d0eacaafe8bbd620b61789cf47b0b531357e99c55fe74b7b68b7d026c2ecb",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          1.855,
+          1.836,
+          1.572
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 68603904,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "consolidations",
+        "policy": "tree-warm",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x1a6d0eacaafe8bbd620b61789cf47b0b531357e99c55fe74b7b68b7d026c2ecb",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          1.838,
+          4.822,
+          1.471
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 75309056,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "one-hop-overwrite",
+        "policy": "prepared",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0xf2bf3032900f49e2d223a4c04c296d363270256446cd53c4b9e236ea266a056b",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          1.804,
+          2.536,
+          1.535
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.011542,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 64450560,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "one-hop-overwrite",
+        "policy": "prepared-cache-miss",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0xf2bf3032900f49e2d223a4c04c296d363270256446cd53c4b9e236ea266a056b",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          1.899,
+          1.908,
+          2.569
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.012792,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 61161472,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "one-hop-overwrite",
+        "policy": "cold",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0xf2bf3032900f49e2d223a4c04c296d363270256446cd53c4b9e236ea266a056b",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.012,
+          1.662,
+          2.852
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 70303744,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "one-hop-overwrite",
+        "policy": "tree-warm",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0xf2bf3032900f49e2d223a4c04c296d363270256446cd53c4b9e236ea266a056b",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          1.81,
+          1.439,
+          2.121
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 74530816,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "ordinary-pending-consolidation",
+        "policy": "prepared",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x8c8af103990aa94570ac368be5509643e71b178e93424297cfe2f18de8a0b6ea",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          1.945,
+          1.632,
+          1.776
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.014291,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 58572800,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "ordinary-pending-consolidation",
+        "policy": "prepared-cache-miss",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x8c8af103990aa94570ac368be5509643e71b178e93424297cfe2f18de8a0b6ea",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.314,
+          1.674,
+          1.708
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.012291,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 64331776,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "ordinary-pending-consolidation",
+        "policy": "cold",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x8c8af103990aa94570ac368be5509643e71b178e93424297cfe2f18de8a0b6ea",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          1.788,
+          1.723,
+          1.404
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 66236416,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "ordinary-pending-consolidation",
+        "policy": "tree-warm",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x8c8af103990aa94570ac368be5509643e71b178e93424297cfe2f18de8a0b6ea",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.114,
+          1.819,
+          1.653
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 73805824,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "reserved-legacy",
+        "policy": "prepared",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x611eaee595d0c994d6b9cf04c3dd14609162906e40e512d73511225f5416ccff",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.46,
+          2.676,
+          1.853
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.012458,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 60002304,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "reserved-legacy",
+        "policy": "prepared-cache-miss",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x611eaee595d0c994d6b9cf04c3dd14609162906e40e512d73511225f5416ccff",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.291,
+          2.31,
+          2.045
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.020125,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 57372672,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "reserved-legacy",
+        "policy": "cold",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x611eaee595d0c994d6b9cf04c3dd14609162906e40e512d73511225f5416ccff",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          3.006,
+          2.082,
+          1.894
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 64122880,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "reserved-legacy",
+        "policy": "tree-warm",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x611eaee595d0c994d6b9cf04c3dd14609162906e40e512d73511225f5416ccff",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          1.939,
+          1.959,
+          3.661
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 76369920,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "slashed-and-exited",
+        "policy": "prepared",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0xcd73e37618c00b0e84f40f3967824a43500225b8892ee1ae106877e1a43b098c",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.71,
+          3.561,
+          4.2
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.011834,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 62337024,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "slashed-and-exited",
+        "policy": "prepared-cache-miss",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0xcd73e37618c00b0e84f40f3967824a43500225b8892ee1ae106877e1a43b098c",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.559,
+          1.85,
+          2.281
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.010416,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 57987072,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "slashed-and-exited",
+        "policy": "cold",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0xcd73e37618c00b0e84f40f3967824a43500225b8892ee1ae106877e1a43b098c",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.059,
+          2.669,
+          3.021
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 66826240,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "slashed-and-exited",
+        "policy": "tree-warm",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0xcd73e37618c00b0e84f40f3967824a43500225b8892ee1ae106877e1a43b098c",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.293,
+          2.333,
+          2.961
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 76640256,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "source-deposits-and-withdrawals",
+        "policy": "prepared",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x916f3280759fe49baf7e171130f9f99cc912290da40624a520215a8ebaf8af28",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.122,
+          2.331,
+          1.981
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.012834,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 57970688,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "source-deposits-and-withdrawals",
+        "policy": "prepared-cache-miss",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x916f3280759fe49baf7e171130f9f99cc912290da40624a520215a8ebaf8af28",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.16,
+          2.002,
+          3.678
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.033834,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 57626624,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "source-deposits-and-withdrawals",
+        "policy": "cold",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x916f3280759fe49baf7e171130f9f99cc912290da40624a520215a8ebaf8af28",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.793,
+          2.497,
+          1.565
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 66928640,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "source-deposits-and-withdrawals",
+        "policy": "tree-warm",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x916f3280759fe49baf7e171130f9f99cc912290da40624a520215a8ebaf8af28",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.4,
+          2.61,
+          2.303
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 75116544,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "stale-key",
+        "policy": "prepared",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x9ee9a7d6045ac25e60ae94e2379d661d238cb0839c95e6b15141ae4aaee054e7",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.184,
+          2.574,
+          1.971
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.0125,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 62496768,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "stale-key",
+        "policy": "prepared-cache-miss",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x9ee9a7d6045ac25e60ae94e2379d661d238cb0839c95e6b15141ae4aaee054e7",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.114,
+          1.977,
+          3.033
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.013167,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 64196608,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "stale-key",
+        "policy": "cold",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x9ee9a7d6045ac25e60ae94e2379d661d238cb0839c95e6b15141ae4aaee054e7",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.275,
+          3.893,
+          1.903
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 71012352,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "stale-key",
+        "policy": "tree-warm",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x9ee9a7d6045ac25e60ae94e2379d661d238cb0839c95e6b15141ae4aaee054e7",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.192,
+          2.087,
+          1.752
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 72208384,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "stale-threshold",
+        "policy": "prepared",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0xc8abf8412e11b10b08a3dcad1a249768137836c412dad24bb54a18009dda84c0",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.976,
+          1.953,
+          2.047
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.013292,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 56307712,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "stale-threshold",
+        "policy": "prepared-cache-miss",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0xc8abf8412e11b10b08a3dcad1a249768137836c412dad24bb54a18009dda84c0",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.561,
+          1.939,
+          2.158
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.011791,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 57516032,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "stale-threshold",
+        "policy": "cold",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0xc8abf8412e11b10b08a3dcad1a249768137836c412dad24bb54a18009dda84c0",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          3.146,
+          2.143,
+          3.544
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 66248704,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "stale-threshold",
+        "policy": "tree-warm",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0xc8abf8412e11b10b08a3dcad1a249768137836c412dad24bb54a18009dda84c0",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.547,
+          1.957,
+          2.48
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 74833920,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "threshold-edges",
+        "policy": "prepared",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x24128a27ddf0af3e71cce4ecf0939c42689c32cc8c89aa331eec128687672c7e",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.307,
+          2.612,
+          1.934
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.012542,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 60207104,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "threshold-edges",
+        "policy": "prepared-cache-miss",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x24128a27ddf0af3e71cce4ecf0939c42689c32cc8c89aa331eec128687672c7e",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          3.229,
+          2.933,
+          2.936
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.010875,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 63893504,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "threshold-edges",
+        "policy": "cold",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x24128a27ddf0af3e71cce4ecf0939c42689c32cc8c89aa331eec128687672c7e",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          3.168,
+          1.994,
+          2.05
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 68808704,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "threshold-edges",
+        "policy": "tree-warm",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x24128a27ddf0af3e71cce4ecf0939c42689c32cc8c89aa331eec128687672c7e",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.456,
+          2.038,
+          2.438
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 74895360,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "all-self",
+        "policy": "prepared",
+        "runs": 1,
+        "all_roots_match": true,
+        "post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.284
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.014292,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 61300736,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "all-self",
+        "policy": "prepared",
+        "runs": 10,
+        "all_roots_match": true,
+        "post_root": "0xd983a831e27001eceab19f96539f184d2bbf2277863604e963c507a4f4024f3b",
+        "post_ssz_matches_reference": true,
+        "upgrade_ms": [
+          2.291,
+          2.161,
+          2.296,
+          2.173,
+          3.153,
+          2.201,
+          1.96,
+          1.865,
+          1.743,
+          2.066
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 0.010792,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 58126336,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "all-self",
+        "policy": "prepared",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x536aa3747f8a67689b8f46083a8a9a598eb73a9898dd6f1d848cf298af03eb79",
+        "post_ssz_matches_reference": null,
+        "upgrade_ms": [
+          66.389,
+          71.136,
+          65.802
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 206.978251,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 3984617472,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "all-self",
+        "policy": "prepared-cache-miss",
+        "runs": 2,
+        "all_roots_match": true,
+        "post_root": "0x536aa3747f8a67689b8f46083a8a9a598eb73a9898dd6f1d848cf298af03eb79",
+        "post_ssz_matches_reference": null,
+        "upgrade_ms": [
+          75.41,
+          80.233
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 271.109416,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 3980554240,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "all-self",
+        "policy": "cold",
+        "runs": 2,
+        "all_roots_match": true,
+        "post_root": "0x536aa3747f8a67689b8f46083a8a9a598eb73a9898dd6f1d848cf298af03eb79",
+        "post_ssz_matches_reference": null,
+        "upgrade_ms": [
+          269.638,
+          264.847
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 5116932096,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "all-self",
+        "policy": "tree-warm",
+        "runs": 2,
+        "all_roots_match": true,
+        "post_root": "0x536aa3747f8a67689b8f46083a8a9a598eb73a9898dd6f1d848cf298af03eb79",
+        "post_ssz_matches_reference": null,
+        "upgrade_ms": [
+          255.621,
+          242.412
+        ],
+        "preprocessing_status": "not_applicable",
+        "preprocessing_ms": null,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 4426862592,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "consolidate",
+        "policy": "prepared",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x618faaf671934d2ecf21912a390c4e25cf4cfff7e03b3ff54174940959ca3705",
+        "post_ssz_matches_reference": null,
+        "upgrade_ms": [
+          32.455,
+          34.95,
+          34.568
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 237.481958,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 3983040512,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "high-fan-in",
+        "policy": "prepared",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x74a1b62513f39934d4ca86068f9e6a78ffa7eccd494edaacf564063c484bffb7",
+        "post_ssz_matches_reference": null,
+        "upgrade_ms": [
+          33.655,
+          34.399,
+          33.022
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 245.407,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 3980713984,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "low-participation",
+        "policy": "prepared",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0xb188f7cf41f4123340b1ded6a70ecacdebdc37a061179375ca10f1f111175de7",
+        "post_ssz_matches_reference": null,
+        "upgrade_ms": [
+          41.758,
+          45.248,
+          38.765
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 263.085667,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 3858751488,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "low-participation-seed-1",
+        "policy": "prepared",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x4ef085ea4c665bd1b202c4a614872bd545741790de133d83a65cce1f05d58ff7",
+        "post_ssz_matches_reference": null,
+        "upgrade_ms": [
+          41.586,
+          40.415,
+          38.312
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 263.7085,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 3856850944,
+        "gomaxprocs": 16
+      },
+      {
+        "fixture": "low-participation-seed-2",
+        "policy": "prepared",
+        "runs": 3,
+        "all_roots_match": true,
+        "post_root": "0x2a408f40f0f5ed453ee895cd73a65a9ad5258e5364c46ea1fff2482b1e2f7933",
+        "post_ssz_matches_reference": null,
+        "upgrade_ms": [
+          42.597,
+          41.449,
+          48.608
+        ],
+        "preprocessing_status": "measured",
+        "preprocessing_ms": 281.798,
+        "pre_upgrade_status": "not_applicable",
+        "peak_process_rss_bytes": 3859165184,
+        "gomaxprocs": 16
+      }
+    ],
+    "negative_tests": [
+      {
+        "test": "incorrect expected_post_root rejected (prepared)",
+        "exit_code": 1,
+        "result_file_left": false
+      },
+      {
+        "test": "input checksum corruption rejected (prepared)",
+        "exit_code": 1,
+        "result_file_left": false
+      },
+      {
+        "test": "corrupt input with a recomputed checksum rejected by root checks (prepared)",
+        "exit_code": 1,
+        "result_file_left": false
+      },
+      {
+        "test": "incorrect expected_post_root rejected (cold)",
+        "exit_code": 1,
+        "result_file_left": false
+      },
+      {
+        "test": "input checksum corruption rejected (cold)",
+        "exit_code": 1,
+        "result_file_left": false
+      },
+      {
+        "test": "corrupt input with a recomputed checksum rejected by root checks (cold)",
+        "exit_code": 1,
+        "result_file_left": false
+      },
+      {
+        "test": "truncated input rejected",
+        "exit_code": 1,
+        "result_file_left": false
+      },
+      {
+        "test": "unsupported spec_sha rejected",
+        "exit_code": 1,
+        "result_file_left": false
+      },
+      {
+        "test": "unsupported cache policy rejected",
+        "exit_code": 2,
+        "result_file_left": false
+      },
+      {
+        "test": "--runs 0 rejected",
+        "exit_code": 2,
+        "result_file_left": false
+      },
+      {
+        "test": "negative --runs rejected",
+        "exit_code": 2,
+        "result_file_left": false
+      },
+      {
+        "test": "non-numeric --runs rejected",
+        "exit_code": 2,
+        "result_file_left": false
+      },
+      {
+        "test": "unknown flag rejected",
+        "exit_code": 2,
+        "result_file_left": false
+      },
+      {
+        "test": "missing --output rejected",
+        "exit_code": 2,
+        "result_file_left": false
+      },
+      {
+        "test": "existing output file not replaced",
+        "exit_code": 1,
+        "result_file_left": false
+      }
+    ],
+    "advertised_policies": [
+      "prepared",
+      "prepared-cache-miss",
+      "cold",
+      "tree-warm"
+    ],
+    "build": {
+      "adapter_version": "v0.1.0",
+      "build_flags": "go build -trimpath -buildvcs=false -ldflags=-s,-w; CGO_ENABLED=1; CGO_CFLAGS=-O2 -D__BLST_PORTABLE__; GOFLAGS=-mod=readonly; GOTOOLCHAIN=local",
+      "client": "prysm",
+      "compiler": "gc",
+      "go_build_settings": {
+        "-buildmode": "exe",
+        "-compiler": "gc",
+        "-trimpath": "true",
+        "CGO_ENABLED": "1",
+        "GOARCH": "arm64",
+        "GOARM64": "v8.0",
+        "GOOS": "linux"
+      },
+      "go_version": "go1.26.10",
+      "goarch": "arm64",
+      "goos": "linux",
+      "implementation_revision": "local-dev",
+      "integration_patch_sha256": "e4ebb4e4b7f695d0447d73551dd273cf98cfa95618bee77b09431303c72e9109",
+      "optimization": "Go compiler defaults (optimizations and inlining enabled), no race detector",
+      "prysm_base_revision": "773bf8233575af5d05aed92fba912244510e652a",
+      "spec_revision": "b9bcbcc1829e2e674492847542f7e61049f62678",
+      "toolchain_image": "golang:1.26.10-bookworm@sha256:5de7c99eb78ca5e515a4c340235d0955ec5964a5071c492c15503d7c267da473"
+    },
+    "large_fixtures_checked": [
+      "all-self",
+      "consolidate",
+      "high-fan-in",
+      "low-participation",
+      "low-participation-seed-1",
+      "low-participation-seed-2"
+    ],
+    "correctness_cases_checked": [
+      "all-self",
+      "builder-payment-quorum",
+      "consolidations",
+      "one-hop-overwrite",
+      "ordinary-pending-consolidation",
+      "reserved-legacy",
+      "slashed-and-exited",
+      "source-deposits-and-withdrawals",
+      "stale-key",
+      "stale-threshold",
+      "threshold-edges"
+    ],
+    "memory_limits": {
+      "correctness": "2g",
+      "large": "12g"
+    }
+  }
+}

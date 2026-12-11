@@ -1,0 +1,4436 @@
+diff --git a/beacon-chain/state/state-native/BUILD.bazel b/beacon-chain/state/state-native/BUILD.bazel
+index 0c9385efb8..c1fa35fa73 100644
+--- a/beacon-chain/state/state-native/BUILD.bazel
++++ b/beacon-chain/state/state-native/BUILD.bazel
+@@ -30,6 +30,7 @@ go_library(
+         "log.go",
+         "metrics_gloas.go",
+         "multi_value_slices.go",
++        "pq_bench.go",
+         "proofs.go",
+         "readonly_validator.go",
+         "setters_attestation.go",
+diff --git a/beacon-chain/state/state-native/pq_bench.go b/beacon-chain/state/state-native/pq_bench.go
+new file mode 100644
+index 0000000000..14225f5f45
+--- /dev/null
++++ b/beacon-chain/state/state-native/pq_bench.go
+@@ -0,0 +1,57 @@
++package state_native
++
++import (
++	"context"
++	"fmt"
++
++	"github.com/OffchainLabs/prysm/v7/beacon-chain/state/state-native/types"
++	"github.com/OffchainLabs/prysm/v7/beacon-chain/state/stateutil"
++)
++
++// This file exposes read-only hooks used by the experimental PQ fork-transition
++// benchmark adapter in tools/pq-transition-bench. They are not part of the
++// production state API.
++
++// PQBenchCompactValidators returns the validator registry in Prysm's compact
++// in-memory representation. The returned slice is a snapshot owned by the
++// caller.
++func (b *BeaconState) PQBenchCompactValidators() []stateutil.CompactValidator {
++	b.lock.RLock()
++	defer b.lock.RUnlock()
++
++	return b.validatorsCompactVal()
++}
++
++// PQBenchFieldRoots returns the hash tree root of every active field of a
++// progressive (Gloas or later) state, keyed by the field's stable position in
++// the progressive container. The state's cached field tries are used and
++// updated, exactly as in HashTreeRoot.
++func (b *BeaconState) PQBenchFieldRoots(ctx context.Context) (map[int][32]byte, error) {
++	b.lock.Lock()
++	defer b.lock.Unlock()
++
++	schema, ok := ProgressiveStateSchemaForVersion(b.version)
++	if !ok {
++		return nil, fmt.Errorf("state version %d has no progressive schema", b.version)
++	}
++	roots := make(map[int][32]byte, len(schema.Fields()))
++	for _, field := range schema.Fields() {
++		root, err := b.rootSelector(ctx, field)
++		if err != nil {
++			return nil, fmt.Errorf("could not compute root of field %s: %w", field.String(), err)
++		}
++		position, _ := schema.GetFieldIndex(field)
++		roots[position] = root
++	}
++	return roots, nil
++}
++
++// PQBenchFieldPosition returns the stable progressive-container position of a
++// field for the state's version.
++func (b *BeaconState) PQBenchFieldPosition(field types.FieldIndex) (int, bool) {
++	schema, ok := ProgressiveStateSchemaForVersion(b.version)
++	if !ok {
++		return 0, false
++	}
++	return schema.GetFieldIndex(field)
++}
+diff --git a/tools/pq-transition-bench/config.go b/tools/pq-transition-bench/config.go
+new file mode 100644
+index 0000000000..e774096dae
+--- /dev/null
++++ b/tools/pq-transition-bench/config.go
+@@ -0,0 +1,211 @@
++package main
++
++import (
++	"bufio"
++	"encoding/hex"
++	"fmt"
++	"os"
++	"path/filepath"
++	"sort"
++	"strconv"
++	"strings"
++
++	fieldparams "github.com/OffchainLabs/prysm/v7/config/fieldparams"
++	"github.com/OffchainLabs/prysm/v7/config/params"
++)
++
++// Identity of the benchmark this adapter implements.
++const (
++	benchmarkID      = "pq-orbit-pr5989-b9bcbcc"
++	pinnedSpecSHA    = "b9bcbcc1829e2e674492847542f7e61049f62678"
++	interfaceVersion = 2
++)
++
++// Constants and presets of the pinned PQ draft (specs/_features/pq at the pinned commit).
++// Prysm has no PQ fork, so these are defined by the adapter. Every preset value below is
++// checked against the fixture's preset files before a run.
++const (
++	xmssPubkeyLength = 36
++	vrfRootLength    = 36
++	pqDataLength     = 72
++
++	ptcSizePQ             = 32
++	attestingSetEpochs    = 3
++	attestingSetLimit     = 16384
++	maxEffectiveBalancePQ = uint64(8192_000_000_000)
++
++	legacyXMSSPubkeyDomain = byte(0x00)
++	legacyVRFRootDomain    = byte(0x01)
++
++	maxRandomValue = uint64(1<<16 - 1)
++)
++
++var domainOrbit = [4]byte{0x12, 0x00, 0x00, 0x00}
++
++// Config holds the configuration values the upgrade reads from the fixture.
++type Config struct {
++	PQForkVersion                             [4]byte
++	PQForkEpoch                               uint64
++	CoreSize                                  uint64
++	OrbitSize                                 uint64
++	UnregisteredValidatorWithdrawabilityDelay uint64
++}
++
++// parseFlatYAML reads the `KEY: value` lines of a spec config or preset file.
++func parseFlatYAML(path string) (map[string]string, error) {
++	f, err := os.Open(path) // #nosec G304 -- fixture path is supplied by the operator.
++	if err != nil {
++		return nil, err
++	}
++	defer func() { _ = f.Close() }()
++
++	out := make(map[string]string)
++	sc := bufio.NewScanner(f)
++	sc.Buffer(make([]byte, 1<<20), 1<<20)
++	for sc.Scan() {
++		line := sc.Text()
++		if i := strings.Index(line, "#"); i >= 0 {
++			line = line[:i]
++		}
++		if strings.TrimSpace(line) == "" || line[0] == ' ' || line[0] == '\t' || line[0] == '-' {
++			// Blank lines, and nested entries such as BLOB_SCHEDULE items, are not flat scalars.
++			continue
++		}
++		key, value, ok := strings.Cut(line, ":")
++		if !ok {
++			continue
++		}
++		value = strings.TrimSpace(value)
++		value = strings.Trim(value, `'"`)
++		out[strings.TrimSpace(key)] = value
++	}
++	return out, sc.Err()
++}
++
++func parseUint(values map[string]string, key string) (uint64, error) {
++	raw, ok := values[key]
++	if !ok {
++		return 0, fmt.Errorf("fixture configuration is missing %s", key)
++	}
++	v, err := strconv.ParseUint(raw, 10, 64)
++	if err != nil {
++		return 0, fmt.Errorf("fixture configuration %s=%q is not an unsigned integer", key, raw)
++	}
++	return v, nil
++}
++
++// LoadConfig reads the fixture's config.yaml and presets/, verifies that every setting the
++// upgrade depends on equals the value this binary is built for, and returns the PQ
++// configuration values taken from the fixture.
++func LoadConfig(fixtureDir string) (*Config, error) {
++	cfgValues, err := parseFlatYAML(filepath.Join(fixtureDir, "config.yaml"))
++	if err != nil {
++		return nil, fmt.Errorf("could not read fixture config.yaml: %w", err)
++	}
++	if base := cfgValues["PRESET_BASE"]; base != "mainnet" {
++		return nil, fmt.Errorf("unsupported PRESET_BASE %q: this adapter supports the mainnet preset only", base)
++	}
++
++	presetFiles, err := filepath.Glob(filepath.Join(fixtureDir, "presets", "*.yaml"))
++	if err != nil {
++		return nil, err
++	}
++	if len(presetFiles) == 0 {
++		return nil, fmt.Errorf("fixture has no presets/*.yaml files")
++	}
++	sort.Strings(presetFiles)
++	presets := make(map[string]string)
++	for _, file := range presetFiles {
++		values, err := parseFlatYAML(file)
++		if err != nil {
++			return nil, fmt.Errorf("could not read preset %s: %w", filepath.Base(file), err)
++		}
++		for k, v := range values {
++			if previous, dup := presets[k]; dup && previous != v {
++				return nil, fmt.Errorf("preset %s has conflicting values %q and %q", k, previous, v)
++			}
++			presets[k] = v
++		}
++	}
++
++	bc := params.BeaconConfig()
++	required := []struct {
++		key  string
++		want uint64
++	}{
++		{"SLOTS_PER_EPOCH", uint64(bc.SlotsPerEpoch)},
++		{"MIN_SEED_LOOKAHEAD", uint64(bc.MinSeedLookahead)},
++		{"SHUFFLE_ROUND_COUNT", bc.ShuffleRoundCount},
++		{"EPOCHS_PER_HISTORICAL_VECTOR", uint64(bc.EpochsPerHistoricalVector)},
++		{"SLOTS_PER_HISTORICAL_ROOT", uint64(bc.SlotsPerHistoricalRoot)},
++		{"EPOCHS_PER_SLASHINGS_VECTOR", uint64(bc.EpochsPerSlashingsVector)},
++		{"SYNC_COMMITTEE_SIZE", bc.SyncCommitteeSize},
++		{"EFFECTIVE_BALANCE_INCREMENT", bc.EffectiveBalanceIncrement},
++		{"MIN_ACTIVATION_BALANCE", bc.MinActivationBalance},
++		{"MAX_EFFECTIVE_BALANCE_ELECTRA", bc.MaxEffectiveBalanceElectra},
++		{"PTC_SIZE", fieldparams.PTCSize},
++		{"PTC_SIZE_PQ", ptcSizePQ},
++		{"ATTESTING_SET_EPOCHS", attestingSetEpochs},
++		{"ATTESTING_SET_LIMIT", attestingSetLimit},
++		{"MAX_EFFECTIVE_BALANCE_PQ", maxEffectiveBalancePQ},
++	}
++	for _, r := range required {
++		got, err := parseUint(presets, r.key)
++		if err != nil {
++			return nil, err
++		}
++		if got != r.want {
++			return nil, fmt.Errorf("unsupported preset: %s is %d in the fixture, this adapter is built for %d", r.key, got, r.want)
++		}
++	}
++	// Optional keys: constants in the pinned spec that some releases also list in a preset.
++	optional := []struct {
++		key  string
++		want uint64
++	}{
++		{"BUILDER_PAYMENT_THRESHOLD_NUMERATOR", bc.BuilderPaymentThresholdNumerator},
++		{"BUILDER_PAYMENT_THRESHOLD_DENOMINATOR", bc.BuilderPaymentThresholdDenominator},
++	}
++	for _, o := range optional {
++		for _, values := range []map[string]string{presets, cfgValues} {
++			if _, ok := values[o.key]; !ok {
++				continue
++			}
++			got, err := parseUint(values, o.key)
++			if err != nil {
++				return nil, err
++			}
++			if got != o.want {
++				return nil, fmt.Errorf("unsupported setting: %s is %d in the fixture, this adapter is built for %d", o.key, got, o.want)
++			}
++		}
++	}
++
++	cfg := &Config{}
++	versionHex := strings.TrimPrefix(cfgValues["PQ_FORK_VERSION"], "0x")
++	versionBytes, err := hex.DecodeString(versionHex)
++	if err != nil || len(versionBytes) != 4 {
++		return nil, fmt.Errorf("fixture configuration PQ_FORK_VERSION=%q is not a 4-byte version", cfgValues["PQ_FORK_VERSION"])
++	}
++	copy(cfg.PQForkVersion[:], versionBytes)
++	if cfg.PQForkEpoch, err = parseUint(cfgValues, "PQ_FORK_EPOCH"); err != nil {
++		return nil, err
++	}
++	if cfg.CoreSize, err = parseUint(cfgValues, "CORE_SIZE"); err != nil {
++		return nil, err
++	}
++	if cfg.OrbitSize, err = parseUint(cfgValues, "ORBIT_SIZE"); err != nil {
++		return nil, err
++	}
++	if cfg.UnregisteredValidatorWithdrawabilityDelay, err = parseUint(cfgValues, "UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY"); err != nil {
++		return nil, err
++	}
++	// AttestingSet.core and AttestingSet.orbit are each limited separately.
++	if cfg.CoreSize > attestingSetLimit || cfg.OrbitSize > attestingSetLimit {
++		return nil, fmt.Errorf("CORE_SIZE %d or ORBIT_SIZE %d exceeds ATTESTING_SET_LIMIT %d", cfg.CoreSize, cfg.OrbitSize, attestingSetLimit)
++	}
++	if got, err := parseUint(cfgValues, "MIN_SEED_LOOKAHEAD"); err == nil && got != uint64(bc.MinSeedLookahead) {
++		return nil, fmt.Errorf("unsupported MIN_SEED_LOOKAHEAD %d", got)
++	}
++	return cfg, nil
++}
+diff --git a/tools/pq-transition-bench/fixture.go b/tools/pq-transition-bench/fixture.go
+new file mode 100644
+index 0000000000..9888c554b1
+--- /dev/null
++++ b/tools/pq-transition-bench/fixture.go
+@@ -0,0 +1,136 @@
++package main
++
++import (
++	"crypto/sha256"
++	"encoding/hex"
++	"encoding/json"
++	"fmt"
++	"os"
++	"path/filepath"
++	"regexp"
++)
++
++var (
++	rootPattern   = regexp.MustCompile(`^0x[0-9a-f]{64}$`)
++	sha256Pattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
++)
++
++// Manifest holds the fields of a fixture manifest that the runner checks. The complete
++// original manifest is preserved in Raw and copied into the result unchanged.
++type Manifest struct {
++	FormatVersion    int    `json:"format_version"`
++	SpecSHA          string `json:"spec_sha"`
++	PreStateRoot     string `json:"pre_state_root"`
++	PreStateSHA256   string `json:"pre_state_sha256"`
++	PreStateBytes    int64  `json:"pre_state_bytes"`
++	PQEpoch          uint64 `json:"pq_epoch"`
++	Boundary         string `json:"boundary"`
++	ExpectedPostRoot string `json:"expected_post_root"`
++	ValidatorCount   *int   `json:"validator_count"`
++
++	Raw json.RawMessage `json:"-"`
++}
++
++// Fixture is a verified released fixture directory.
++type Fixture struct {
++	Dir      string
++	Manifest *Manifest
++	Config   *Config
++
++	expectedPostRoot [32]byte
++	preStateRoot     [32]byte
++}
++
++func decodeRoot(s string) ([32]byte, error) {
++	var out [32]byte
++	if !rootPattern.MatchString(s) {
++		return out, fmt.Errorf("%q is not a 0x-prefixed 32-byte root", s)
++	}
++	b, err := hex.DecodeString(s[2:])
++	if err != nil {
++		return out, err
++	}
++	copy(out[:], b)
++	return out, nil
++}
++
++func encodeRoot(r [32]byte) string {
++	return "0x" + hex.EncodeToString(r[:])
++}
++
++// LoadFixture reads and validates the manifest and configuration of a fixture directory.
++// It does not read state.ssz; see ReadState.
++func LoadFixture(dir string) (*Fixture, error) {
++	raw, err := os.ReadFile(filepath.Join(dir, "manifest.json")) // #nosec G304 -- operator-supplied fixture.
++	if err != nil {
++		return nil, fmt.Errorf("could not read fixture manifest: %w", err)
++	}
++	m := &Manifest{}
++	if err := json.Unmarshal(raw, m); err != nil {
++		return nil, fmt.Errorf("malformed fixture manifest: %w", err)
++	}
++	m.Raw = json.RawMessage(raw)
++
++	if m.FormatVersion != 1 {
++		return nil, fmt.Errorf("unsupported manifest format_version %d", m.FormatVersion)
++	}
++	if m.SpecSHA != pinnedSpecSHA {
++		return nil, fmt.Errorf("unsupported spec_sha %q: this adapter implements %s", m.SpecSHA, pinnedSpecSHA)
++	}
++	if !sha256Pattern.MatchString(m.PreStateSHA256) {
++		return nil, fmt.Errorf("manifest pre_state_sha256 %q is not a SHA-256 digest", m.PreStateSHA256)
++	}
++	if m.PreStateBytes <= 0 {
++		return nil, fmt.Errorf("manifest pre_state_bytes %d is not positive", m.PreStateBytes)
++	}
++	if m.Boundary == "" {
++		return nil, fmt.Errorf("manifest has no boundary description")
++	}
++	f := &Fixture{Dir: dir, Manifest: m}
++	if f.preStateRoot, err = decodeRoot(m.PreStateRoot); err != nil {
++		return nil, fmt.Errorf("manifest pre_state_root: %w", err)
++	}
++	if m.ExpectedPostRoot == "" {
++		return nil, fmt.Errorf("manifest has no expected_post_root: fixtures without a verified expected root are outside this interface")
++	}
++	if f.expectedPostRoot, err = decodeRoot(m.ExpectedPostRoot); err != nil {
++		return nil, fmt.Errorf("manifest expected_post_root: %w", err)
++	}
++
++	if f.Config, err = LoadConfig(dir); err != nil {
++		return nil, err
++	}
++	if f.Config.PQForkEpoch != m.PQEpoch {
++		return nil, fmt.Errorf("config PQ_FORK_EPOCH %d does not match manifest pq_epoch %d", f.Config.PQForkEpoch, m.PQEpoch)
++	}
++	return f, nil
++}
++
++// ReadState reads state.ssz and verifies its size and SHA-256 against the manifest.
++func (f *Fixture) ReadState() ([]byte, error) {
++	path := filepath.Join(f.Dir, "state.ssz")
++	data, err := os.ReadFile(path) // #nosec G304 -- operator-supplied fixture.
++	if err != nil {
++		return nil, fmt.Errorf("could not read fixture state: %w", err)
++	}
++	if int64(len(data)) != f.Manifest.PreStateBytes {
++		return nil, fmt.Errorf("state.ssz is %d bytes, manifest says %d", len(data), f.Manifest.PreStateBytes)
++	}
++	sum := sha256.Sum256(data)
++	if got := hex.EncodeToString(sum[:]); got != f.Manifest.PreStateSHA256 {
++		return nil, fmt.Errorf("state.ssz SHA-256 is %s, manifest says %s", got, f.Manifest.PreStateSHA256)
++	}
++	return data, nil
++}
++
++// ReadReferencePost returns the reference post-state SSZ when the fixture ships one.
++func (f *Fixture) ReadReferencePost() ([]byte, bool, error) {
++	data, err := os.ReadFile(filepath.Join(f.Dir, "reference-post.ssz")) // #nosec G304 -- operator-supplied fixture.
++	if os.IsNotExist(err) {
++		return nil, false, nil
++	}
++	if err != nil {
++		return nil, false, err
++	}
++	return data, true, nil
++}
+diff --git a/tools/pq-transition-bench/heze.go b/tools/pq-transition-bench/heze.go
+new file mode 100644
+index 0000000000..d2da60767d
+--- /dev/null
++++ b/tools/pq-transition-bench/heze.go
+@@ -0,0 +1,500 @@
++package main
++
++import (
++	"context"
++	"encoding/binary"
++	"fmt"
++
++	state_native "github.com/OffchainLabs/prysm/v7/beacon-chain/state/state-native"
++	"github.com/OffchainLabs/prysm/v7/beacon-chain/state/stateutil"
++	"github.com/OffchainLabs/prysm/v7/config/params"
++	"github.com/OffchainLabs/prysm/v7/encoding/ssz"
++	ethpb "github.com/OffchainLabs/prysm/v7/proto/prysm/v1alpha1"
++)
++
++// The pinned draft's Heze BeaconState is Prysm's Heze BeaconState (consensus-specs
++// v1.7.0-beta.5) plus two trailing fields added by EIP-8483:
++//
++//	validator_pq_registrations: ProgressiveList[ValidatorPQRegistration]   (position 46)
++//	builder_pq_registrations:   ProgressiveList[BuilderPQRegistration]     (position 47)
++//
++// with ACTIVE_FIELDS = active_fields(width=48, gaps=(8, 9, 10, 28)). The adapter splits the
++// fixture's SSZ into Prysm's Heze encoding and the two registration lists, loads the former
++// into Prysm's native state, and combines the native field roots with the registration list
++// roots to recompute the pinned pre-state root. The recomputed root is checked against the
++// manifest, which is what establishes that the remaining 44 fields have identical schemas.
++
++// Stable progressive-container positions of the state fields.
++const (
++	posGenesisTime = iota
++	posGenesisValidatorsRoot
++	posSlot
++	posFork
++	posLatestBlockHeader
++	posBlockRoots
++	posStateRoots
++	posHistoricalRoots
++	posEth1Data
++	posEth1DataVotes
++	posEth1DepositIndex
++	posValidators
++	posBalances
++	posRandaoMixes
++	posSlashings
++	posPreviousEpochParticipation
++	posCurrentEpochParticipation
++	posJustificationBits
++	posPreviousJustifiedCheckpoint
++	posCurrentJustifiedCheckpoint
++	posFinalizedCheckpoint
++	posInactivityScores
++	posCurrentSyncCommittee
++	posNextSyncCommittee
++	posLatestBlockHash
++	posNextWithdrawalIndex
++	posNextWithdrawalValidatorIndex
++	posHistoricalSummaries
++	posDepositRequestsStartIndex
++	posDepositBalanceToConsume
++	posExitBalanceToConsume
++	posEarliestExitEpoch
++	posConsolidationBalanceToConsume
++	posEarliestConsolidationEpoch
++	posPendingDeposits
++	posPendingPartialWithdrawals
++	posPendingConsolidations
++	posProposerLookahead
++	posBuilders
++	posNextWithdrawalBuilderIndex
++	posExecutionPayloadAvailability
++	posBuilderPendingPayments
++	posBuilderPendingWithdrawals
++	posLatestExecutionPayloadBid
++	posPayloadExpectedWithdrawals
++	posPTCWindow
++	posValidatorPQRegistrations
++	posBuilderPQRegistrations
++	posValidatorPreregistrations
++	posBuilderPreregistrations
++	posPQGap50
++	posAttestingSets
++	posCoreEntryBalance
++
++	hezeStateWidth = posBuilderPQRegistrations + 1
++	pqStateWidth   = posCoreEntryBalance + 1
++)
++
++var (
++	hezeGaps = []int{posEth1Data, posEth1DataVotes, posEth1DepositIndex, posDepositRequestsStartIndex}
++	pqGaps   = []int{
++		posEth1Data, posEth1DataVotes, posEth1DepositIndex,
++		posCurrentSyncCommittee, posNextSyncCommittee, posDepositRequestsStartIndex,
++		posValidatorPQRegistrations, posBuilderPQRegistrations, posPQGap50,
++	}
++)
++
++func activeFields(width int, gaps []int) []bool {
++	active := make([]bool, width)
++	for i := range active {
++		active[i] = true
++	}
++	for _, g := range gaps {
++		active[g] = false
++	}
++	return active
++}
++
++// layoutField describes one field of a state container's SSZ fixed part. size is the
++// fixed byte length, or 0 for a variable-size field represented by a 4-byte offset.
++type layoutField struct {
++	pos  int
++	size int
++}
++
++const (
++	validatorPQRegistrationSize = 8 + 8 + pqDataLength + 2
++	builderPQRegistrationSize   = 48 + xmssPubkeyLength
++	builderPendingPaymentSize   = 8 + (20 + 8 + 8) + 8
++	syncCommitteeSize           = 512*48 + 48
++	pqValidatorSize             = xmssPubkeyLength + vrfRootLength + 32 + 8 + 1 + 4*8
++	pqBuilderSize               = xmssPubkeyLength + 1 + 20 + 3*8
++	pendingDepositSize          = 48 + 32 + 8 + 96 + 8
++	builderPendingWithdrawalLen = 20 + 8 + 8
++	ptcWindowSlots              = 96 // (2 + MIN_SEED_LOOKAHEAD) * SLOTS_PER_EPOCH
++	proposerLookaheadLength     = 64 // (MIN_SEED_LOOKAHEAD + 1) * SLOTS_PER_EPOCH
++)
++
++// commonLayout returns the layout shared by the pinned Heze and PQ states; the callers
++// splice in the fields that differ.
++func stateLayout(pq bool) []layoutField {
++	ptcSize := 512
++	if pq {
++		ptcSize = ptcSizePQ
++	}
++	l := []layoutField{
++		{posGenesisTime, 8},
++		{posGenesisValidatorsRoot, 32},
++		{posSlot, 8},
++		{posFork, 16},
++		{posLatestBlockHeader, 112},
++		{posBlockRoots, 8192 * 32},
++		{posStateRoots, 8192 * 32},
++		{posHistoricalRoots, 0},
++		{posValidators, 0},
++		{posBalances, 0},
++		{posRandaoMixes, 65536 * 32},
++		{posSlashings, 8192 * 8},
++		{posPreviousEpochParticipation, 0},
++		{posCurrentEpochParticipation, 0},
++		{posJustificationBits, 1},
++		{posPreviousJustifiedCheckpoint, 40},
++		{posCurrentJustifiedCheckpoint, 40},
++		{posFinalizedCheckpoint, 40},
++		{posInactivityScores, 0},
++	}
++	if !pq {
++		l = append(l, layoutField{posCurrentSyncCommittee, syncCommitteeSize}, layoutField{posNextSyncCommittee, syncCommitteeSize})
++	}
++	l = append(l,
++		layoutField{posLatestBlockHash, 32},
++		layoutField{posNextWithdrawalIndex, 8},
++		layoutField{posNextWithdrawalValidatorIndex, 8},
++		layoutField{posHistoricalSummaries, 0},
++		layoutField{posDepositBalanceToConsume, 8},
++		layoutField{posExitBalanceToConsume, 8},
++		layoutField{posEarliestExitEpoch, 8},
++		layoutField{posConsolidationBalanceToConsume, 8},
++		layoutField{posEarliestConsolidationEpoch, 8},
++		layoutField{posPendingDeposits, 0},
++		layoutField{posPendingPartialWithdrawals, 0},
++		layoutField{posPendingConsolidations, 0},
++		layoutField{posProposerLookahead, proposerLookaheadLength * 8},
++		layoutField{posBuilders, 0},
++		layoutField{posNextWithdrawalBuilderIndex, 8},
++		layoutField{posExecutionPayloadAvailability, 8192 / 8},
++		layoutField{posBuilderPendingPayments, 64 * builderPendingPaymentSize},
++		layoutField{posBuilderPendingWithdrawals, 0},
++		layoutField{posLatestExecutionPayloadBid, 0},
++		layoutField{posPayloadExpectedWithdrawals, 0},
++		layoutField{posPTCWindow, ptcWindowSlots * ptcSize * 8},
++	)
++	if pq {
++		l = append(l,
++			layoutField{posValidatorPreregistrations, 0},
++			layoutField{posBuilderPreregistrations, 0},
++			layoutField{posAttestingSets, 0},
++			layoutField{posCoreEntryBalance, 8},
++		)
++	} else {
++		l = append(l,
++			layoutField{posValidatorPQRegistrations, 0},
++			layoutField{posBuilderPQRegistrations, 0},
++		)
++	}
++	return l
++}
++
++func fixedLength(layout []layoutField) int {
++	total := 0
++	for _, f := range layout {
++		if f.size == 0 {
++			total += 4
++		} else {
++			total += f.size
++		}
++	}
++	return total
++}
++
++// span is a half-open byte range.
++type span struct{ start, end int }
++
++// hezeSpans locates every field of a pinned-schema Heze state: for fixed-size fields the
++// field's bytes in the fixed part, for variable-size fields its data. offsetAt records where
++// each variable field's offset is stored.
++type hezeSpans struct {
++	fixedLen int
++	field    map[int]span
++	offsetAt map[int]int
++}
++
++func parseHezeLayout(data []byte) (*hezeSpans, error) {
++	layout := stateLayout(false)
++	fixedLen := fixedLength(layout)
++	if len(data) < fixedLen {
++		return nil, fmt.Errorf("state is %d bytes, shorter than the %d-byte fixed part of the pinned Heze BeaconState", len(data), fixedLen)
++	}
++	s := &hezeSpans{fixedLen: fixedLen, field: make(map[int]span, len(layout)), offsetAt: make(map[int]int)}
++	type variable struct{ pos, offset int }
++	var variables []variable
++	cursor := 0
++	for _, f := range layout {
++		if f.size == 0 {
++			off := int(binary.LittleEndian.Uint32(data[cursor:]))
++			variables = append(variables, variable{f.pos, off})
++			s.offsetAt[f.pos] = cursor
++			cursor += 4
++			continue
++		}
++		s.field[f.pos] = span{cursor, cursor + f.size}
++		cursor += f.size
++	}
++	previous := fixedLen
++	for i, v := range variables {
++		if i == 0 && v.offset != fixedLen {
++			return nil, fmt.Errorf("first variable offset is %d, expected the fixed part length %d: not the pinned Heze BeaconState schema", v.offset, fixedLen)
++		}
++		if v.offset < previous || v.offset > len(data) {
++			return nil, fmt.Errorf("variable field offset %d is out of order or out of bounds", v.offset)
++		}
++		end := len(data)
++		if i+1 < len(variables) {
++			end = variables[i+1].offset
++			if end < v.offset || end > len(data) {
++				return nil, fmt.Errorf("variable field offset %d is out of order or out of bounds", end)
++			}
++		}
++		s.field[v.pos] = span{v.offset, end}
++		previous = v.offset
++	}
++	return s, nil
++}
++
++// ValidatorPQRegistration is heze.ValidatorPQRegistration of the pinned draft.
++type ValidatorPQRegistration struct {
++	ValidatorIndex uint64
++	TargetIndex    uint64
++	PQData         [pqDataLength]byte
++	SweepThreshold uint16
++}
++
++// BuilderPQRegistration is heze.BuilderPQRegistration of the pinned draft.
++type BuilderPQRegistration struct {
++	BuilderPubkey [48]byte
++	PQData        [xmssPubkeyLength]byte
++}
++
++func decodeValidatorRegistrations(data []byte) ([]ValidatorPQRegistration, error) {
++	if len(data)%validatorPQRegistrationSize != 0 {
++		return nil, fmt.Errorf("validator_pq_registrations is %d bytes, not a multiple of %d", len(data), validatorPQRegistrationSize)
++	}
++	regs := make([]ValidatorPQRegistration, len(data)/validatorPQRegistrationSize)
++	for i := range regs {
++		b := data[i*validatorPQRegistrationSize:]
++		regs[i].ValidatorIndex = binary.LittleEndian.Uint64(b)
++		regs[i].TargetIndex = binary.LittleEndian.Uint64(b[8:])
++		copy(regs[i].PQData[:], b[16:16+pqDataLength])
++		regs[i].SweepThreshold = binary.LittleEndian.Uint16(b[16+pqDataLength:])
++	}
++	return regs, nil
++}
++
++func decodeBuilderRegistrations(data []byte) ([]BuilderPQRegistration, error) {
++	if len(data)%builderPQRegistrationSize != 0 {
++		return nil, fmt.Errorf("builder_pq_registrations is %d bytes, not a multiple of %d", len(data), builderPQRegistrationSize)
++	}
++	regs := make([]BuilderPQRegistration, len(data)/builderPQRegistrationSize)
++	for i := range regs {
++		b := data[i*builderPQRegistrationSize:]
++		copy(regs[i].BuilderPubkey[:], b[:48])
++		copy(regs[i].PQData[:], b[48:48+xmssPubkeyLength])
++	}
++	return regs, nil
++}
++
++// PreState is the pinned-schema Heze state at the upgrade boundary: Prysm's native Heze
++// state for the 44 shared fields, plus the two registration lists. It is treated as
++// immutable once decoded; the upgrade never writes to it.
++type PreState struct {
++	Native *state_native.BeaconState
++
++	Slot  uint64
++	Epoch uint64
++	Fork  *ethpb.Fork
++
++	// Snapshots of native state data the upgrade reads.
++	Validators                []stateutil.CompactValidator
++	Balances                  []uint64
++	PendingDeposits           []*ethpb.PendingDeposit
++	Builders                  []*ethpb.Builder
++	BuilderPendingPayments    []*ethpb.BuilderPendingPayment
++	BuilderPendingWithdrawals []*ethpb.BuilderPendingWithdrawal
++	PTCWindow                 []*ethpb.PTCs
++
++	ValidatorRegistrations []ValidatorPQRegistration
++	BuilderRegistrations   []BuilderPQRegistration
++
++	// fieldRoots holds the hash tree roots of the Heze fields by position once computed.
++	fieldRoots map[int][32]byte
++}
++
++// DecodePreState decodes a pinned-schema Heze BeaconState. It modifies data in place and
++// retains parts of it; the caller must not use data afterwards.
++func DecodePreState(data []byte) (*PreState, error) {
++	spans, err := parseHezeLayout(data)
++	if err != nil {
++		return nil, err
++	}
++	vSpan := spans.field[posValidatorPQRegistrations]
++	bSpan := spans.field[posBuilderPQRegistrations]
++	validatorRegs, err := decodeValidatorRegistrations(data[vSpan.start:vSpan.end])
++	if err != nil {
++		return nil, err
++	}
++	builderRegs, err := decodeBuilderRegistrations(data[bSpan.start:bSpan.end])
++	if err != nil {
++		return nil, err
++	}
++
++	// Rewrite the encoding into Prysm's Heze schema: drop the two trailing offsets from the
++	// fixed part, shift every remaining offset accordingly, and drop the registration data.
++	const removed = 8
++	for pos, at := range spans.offsetAt {
++		if pos == posValidatorPQRegistrations || pos == posBuilderPQRegistrations {
++			continue
++		}
++		off := binary.LittleEndian.Uint32(data[at:])
++		binary.LittleEndian.PutUint32(data[at:], off-removed)
++	}
++	copy(data[removed:spans.fixedLen], data[:spans.fixedLen-removed])
++	prysmSSZ := data[removed:vSpan.start]
++
++	protoState := &ethpb.BeaconStateHeze{}
++	if err := protoState.UnmarshalSSZ(prysmSSZ); err != nil {
++		return nil, fmt.Errorf("could not decode the shared Heze fields with Prysm's Heze schema: %w", err)
++	}
++	st, err := state_native.NewUnsafe(protoState)
++	if err != nil {
++		return nil, fmt.Errorf("could not initialize Prysm's native Heze state: %w", err)
++	}
++	native, ok := st.(*state_native.BeaconState)
++	if !ok {
++		return nil, fmt.Errorf("unexpected native state type %T", st)
++	}
++
++	p := &PreState{
++		Native:                 native,
++		Slot:                   uint64(native.Slot()),
++		Fork:                   native.Fork(),
++		Validators:             native.PQBenchCompactValidators(),
++		Balances:               native.Balances(),
++		ValidatorRegistrations: validatorRegs,
++		BuilderRegistrations:   builderRegs,
++	}
++	p.Epoch = p.Slot / uint64(params.BeaconConfig().SlotsPerEpoch)
++	if len(p.Balances) != len(p.Validators) {
++		return nil, fmt.Errorf("state has %d validators but %d balances", len(p.Validators), len(p.Balances))
++	}
++	if p.PendingDeposits, err = native.PendingDeposits(); err != nil {
++		return nil, err
++	}
++	if p.Builders, err = native.Builders(); err != nil {
++		return nil, err
++	}
++	if p.BuilderPendingPayments, err = native.BuilderPendingPayments(); err != nil {
++		return nil, err
++	}
++	if p.BuilderPendingWithdrawals, err = native.BuilderPendingWithdrawals(); err != nil {
++		return nil, err
++	}
++	if p.PTCWindow, err = native.PTCWindow(); err != nil {
++		return nil, err
++	}
++	if len(p.PTCWindow) != ptcWindowSlots {
++		return nil, fmt.Errorf("ptc_window has %d entries, expected %d", len(p.PTCWindow), ptcWindowSlots)
++	}
++	return p, nil
++}
++
++// CheckBoundary verifies the fork trigger: the state is at the first slot of PQ_FORK_EPOCH.
++func (p *PreState) CheckBoundary(cfg *Config) error {
++	slotsPerEpoch := uint64(params.BeaconConfig().SlotsPerEpoch)
++	if p.Slot%slotsPerEpoch != 0 {
++		return fmt.Errorf("state slot %d is not an epoch boundary", p.Slot)
++	}
++	if p.Epoch != cfg.PQForkEpoch {
++		return fmt.Errorf("state epoch %d is not PQ_FORK_EPOCH %d", p.Epoch, cfg.PQForkEpoch)
++	}
++	return nil
++}
++
++// FieldRoots returns the hash tree roots of the native Heze fields, computing and caching
++// them (and Prysm's field tries) on first use.
++func (p *PreState) FieldRoots(ctx context.Context) (map[int][32]byte, error) {
++	if p.fieldRoots != nil {
++		return p.fieldRoots, nil
++	}
++	// HashTreeRoot builds Prysm's field tries and progressive container tree.
++	if _, err := p.Native.HashTreeRoot(ctx); err != nil {
++		return nil, err
++	}
++	roots, err := p.Native.PQBenchFieldRoots(ctx)
++	if err != nil {
++		return nil, err
++	}
++	p.fieldRoots = roots
++	return roots, nil
++}
++
++// HashTreeRoot computes the root of the pinned-schema Heze BeaconState.
++func (p *PreState) HashTreeRoot(ctx context.Context) ([32]byte, error) {
++	roots, err := p.FieldRoots(ctx)
++	if err != nil {
++		return [32]byte{}, err
++	}
++	leaves := make([][32]byte, hezeStateWidth)
++	for pos, root := range roots {
++		if pos >= hezeStateWidth {
++			return [32]byte{}, fmt.Errorf("native field position %d is outside the pinned Heze container", pos)
++		}
++		leaves[pos] = root
++	}
++	leaves[posValidatorPQRegistrations] = validatorRegistrationsRoot(p.ValidatorRegistrations)
++	leaves[posBuilderPQRegistrations] = builderRegistrationsRoot(p.BuilderRegistrations)
++	return ssz.MixInActiveFields(ssz.MerkleizeProgressiveChunks(leaves), activeFields(hezeStateWidth, hezeGaps))
++}
++
++func progressiveListRoot(elementRoots [][32]byte) [32]byte {
++	body := ssz.MerkleizeProgressiveChunks(elementRoots)
++	var length [32]byte
++	binary.LittleEndian.PutUint64(length[:8], uint64(len(elementRoots)))
++	return ssz.MixInLength(body, length[:])
++}
++
++// bytes36Root is the hash tree root of a Bytes36 value: two chunks.
++func bytes36Root(b *[36]byte) [32]byte {
++	var buf [64]byte
++	copy(buf[:], b[:])
++	return sha256Sum(buf[:])
++}
++
++func validatorRegistrationsRoot(regs []ValidatorPQRegistration) [32]byte {
++	roots := make([][32]byte, len(regs))
++	parallelFor(len(regs), 2048, func(_, lo, hi int) {
++		for i := lo; i < hi; i++ {
++			r := &regs[i]
++			var c0, c1, c2 [32]byte
++			copy(c0[:], r.PQData[0:32])
++			copy(c1[:], r.PQData[32:64])
++			copy(c2[:], r.PQData[64:72])
++			pqRoot := hashPair(hashPair(c0, c1), hashPair(c2, [32]byte{}))
++			roots[i] = hashPair(
++				hashPair(uint64Chunk(r.ValidatorIndex), uint64Chunk(r.TargetIndex)),
++				hashPair(pqRoot, uint64Chunk(uint64(r.SweepThreshold))),
++			)
++		}
++	})
++	return progressiveListRoot(roots)
++}
++
++func builderRegistrationsRoot(regs []BuilderPQRegistration) [32]byte {
++	roots := make([][32]byte, len(regs))
++	for i := range regs {
++		r := &regs[i]
++		var c0, c1 [32]byte
++		copy(c0[:], r.BuilderPubkey[0:32])
++		copy(c1[:], r.BuilderPubkey[32:48])
++		roots[i] = hashPair(hashPair(c0, c1), bytes36Root(&r.PQData))
++	}
++	return progressiveListRoot(roots)
++}
+diff --git a/tools/pq-transition-bench/heze_test.go b/tools/pq-transition-bench/heze_test.go
+new file mode 100644
+index 0000000000..0d04a2f9da
+--- /dev/null
++++ b/tools/pq-transition-bench/heze_test.go
+@@ -0,0 +1,58 @@
++package main
++
++import (
++	"context"
++	"os"
++	"path/filepath"
++	"testing"
++)
++
++// fixtureRoot returns the directory holding extracted released fixtures, or skips.
++func fixtureRoot(t testing.TB) string {
++	root := os.Getenv("PQ_BENCH_FIXTURES")
++	if root == "" {
++		t.Skip("PQ_BENCH_FIXTURES is not set; released fixtures are not part of the repository")
++	}
++	return root
++}
++
++func correctnessCases(t testing.TB) []string {
++	dirs, err := filepath.Glob(filepath.Join(fixtureRoot(t), "correctness", "*", "manifest.json"))
++	if err != nil || len(dirs) == 0 {
++		t.Fatalf("no correctness cases found: %v", err)
++	}
++	out := make([]string, len(dirs))
++	for i, d := range dirs {
++		out[i] = filepath.Dir(d)
++	}
++	return out
++}
++
++func TestPreStateRootMatchesManifest(t *testing.T) {
++	for _, dir := range correctnessCases(t) {
++		t.Run(filepath.Base(dir), func(t *testing.T) {
++			fx, err := LoadFixture(dir)
++			if err != nil {
++				t.Fatal(err)
++			}
++			data, err := fx.ReadState()
++			if err != nil {
++				t.Fatal(err)
++			}
++			pre, err := DecodePreState(data)
++			if err != nil {
++				t.Fatal(err)
++			}
++			if err := pre.CheckBoundary(fx.Config); err != nil {
++				t.Fatal(err)
++			}
++			root, err := pre.HashTreeRoot(context.Background())
++			if err != nil {
++				t.Fatal(err)
++			}
++			if root != fx.preStateRoot {
++				t.Fatalf("pre-state root %s, manifest %s", encodeRoot(root), fx.Manifest.PreStateRoot)
++			}
++		})
++	}
++}
+diff --git a/tools/pq-transition-bench/main.go b/tools/pq-transition-bench/main.go
+new file mode 100644
+index 0000000000..d61581879d
+--- /dev/null
++++ b/tools/pq-transition-bench/main.go
+@@ -0,0 +1,115 @@
++// Command pq-transition-bench is an experimental benchmark adapter that runs the
++// Heze-to-PQ state upgrade of the pinned PQ-Orbit draft (consensus-specs PR #5989 at
++// potuz/consensus-specs@b9bcbcc) on released pq-fork-transition-benchmarks fixtures,
++// following that repository's container interface v2. It is not a production PQ fork.
++package main
++
++import (
++	"context"
++	"encoding/json"
++	"errors"
++	"flag"
++	"fmt"
++	"io"
++	"os"
++)
++
++// Set at build time with -ldflags -X.
++var (
++	buildVersion         = "dev"
++	buildAdapterRevision = "unknown"
++	buildPrysmRevision   = "unknown"
++	buildPatchSHA256     = "unknown"
++	buildFlags           = "unknown"
++	buildToolchainImage  = "unknown"
++)
++
++const usage = `pq-transition-bench: Prysm adapter for the PQ fork-transition benchmark
++
++Benchmark:  pq-orbit-pr5989-b9bcbcc (Heze -> PQ upgrade_to_pq, mainnet preset)
++Spec:       potuz/consensus-specs@b9bcbcc1829e2e674492847542f7e61049f62678
++Interface:  container interface v2
++
++Usage:
++  pq-transition-bench run --fixture DIR --runs N --cache-policy POLICY --output FILE
++  pq-transition-bench policies
++  pq-transition-bench version
++
++run arguments:
++  --fixture DIR          extracted released fixture: state.ssz, manifest.json, config.yaml, presets/
++  --runs N               positive number of measured upgrades
++  --cache-policy POLICY  one of: prepared (primary), prepared-cache-miss, cold, tree-warm
++  --output FILE          result JSON; must not exist; written only if every iteration succeeds
++
++optional run arguments:
++  --cache-miss-tail N     prepared-cache-miss: trailing validators absent from the cache (default 1024)
++  --cache-miss-corrupt N  prepared-cache-miss: cache entries made invalid (default 1024)
++  --write-post FILE       also write the last iteration's post-state SSZ
++
++Exit status: 0 on success, 1 on a failed run, 2 on invalid arguments.
++`
++
++func main() {
++	os.Exit(realMain(os.Args[1:], os.Stdout, os.Stderr))
++}
++
++func realMain(args []string, stdout, stderr io.Writer) int {
++	if len(args) == 0 {
++		fmt.Fprint(stderr, usage)
++		return 2
++	}
++	switch args[0] {
++	case "-h", "--help", "help":
++		fmt.Fprint(stdout, usage)
++		return 0
++	case "version":
++		encoded, _ := json.MarshalIndent(buildInfo(), "", "  ")
++		fmt.Fprintln(stdout, string(encoded))
++		return 0
++	case "policies":
++		encoded, _ := json.MarshalIndent(supportedPolicies, "", "  ")
++		fmt.Fprintln(stdout, string(encoded))
++		return 0
++	case "run":
++	default:
++		fmt.Fprintf(stderr, "error: unknown command %q\n\n%s", args[0], usage)
++		return 2
++	}
++
++	o := &RunOptions{}
++	fs := flag.NewFlagSet("run", flag.ContinueOnError)
++	fs.SetOutput(io.Discard)
++	fs.StringVar(&o.Fixture, "fixture", "", "")
++	fs.IntVar(&o.Runs, "runs", 0, "")
++	fs.StringVar(&o.Policy, "cache-policy", "", "")
++	fs.StringVar(&o.Output, "output", "", "")
++	fs.IntVar(&o.MissTail, "cache-miss-tail", defaultMissTail, "")
++	fs.IntVar(&o.MissCorrupt, "cache-miss-corrupt", defaultMissCorrupt, "")
++	fs.StringVar(&o.WritePost, "write-post", "", "")
++	if err := fs.Parse(args[1:]); err != nil {
++		if errors.Is(err, flag.ErrHelp) {
++			fmt.Fprint(stdout, usage)
++			return 0
++		}
++		fmt.Fprintf(stderr, "error: %v\n", err)
++		return 2
++	}
++	if fs.NArg() != 0 {
++		fmt.Fprintf(stderr, "error: unexpected arguments %q\n", fs.Args())
++		return 2
++	}
++	if o.Policy == "" {
++		fmt.Fprintf(stderr, "error: --cache-policy is required; supported policies: %v\n", policyNames())
++		return 2
++	}
++
++	if err := Run(context.Background(), o, stdout); err != nil {
++		fmt.Fprintf(stderr, "error: %v\n", err)
++		var ue *usageError
++		if errors.As(err, &ue) {
++			return 2
++		}
++		return 1
++	}
++	return 0
++}
+diff --git a/tools/pq-transition-bench/pqstate.go b/tools/pq-transition-bench/pqstate.go
+new file mode 100644
+index 0000000000..712391a274
+--- /dev/null
++++ b/tools/pq-transition-bench/pqstate.go
+@@ -0,0 +1,410 @@
++package main
++
++import (
++	"context"
++	"encoding/binary"
++	"fmt"
++
++	"github.com/OffchainLabs/prysm/v7/beacon-chain/state/stateutil"
++	"github.com/OffchainLabs/prysm/v7/container/trie"
++	"github.com/OffchainLabs/prysm/v7/crypto/hash/htr"
++	"github.com/OffchainLabs/prysm/v7/encoding/ssz"
++	ethpb "github.com/OffchainLabs/prysm/v7/proto/prysm/v1alpha1"
++	"github.com/OffchainLabs/prysm/v7/proto/prysm/wrappers"
++	"github.com/OffchainLabs/prysm/v7/runtime/version"
++)
++
++// PQValidator is pq.Validator of the pinned draft, in the flat layout Prysm uses for its
++// compact validator registry.
++type PQValidator struct {
++	Pubkey                     [xmssPubkeyLength]byte
++	VRFRoot                    [vrfRootLength]byte
++	WithdrawalCredentials      [32]byte
++	EffectiveBalance           uint64
++	ActivationEligibilityEpoch uint64
++	ActivationEpoch            uint64
++	ExitEpoch                  uint64
++	WithdrawableEpoch          uint64
++	Slashed                    bool
++}
++
++// PQBuilder is pq.Builder of the pinned draft.
++type PQBuilder struct {
++	Pubkey            [xmssPubkeyLength]byte
++	Version           uint8
++	ExecutionAddress  [20]byte
++	Balance           uint64
++	DepositEpoch      uint64
++	WithdrawableEpoch uint64
++}
++
++// AttestingSet is pq.AttestingSet of the pinned draft.
++type AttestingSet struct {
++	Epoch               uint64
++	Core                []uint64
++	Orbit               []uint64
++	OrbitCandidateCount uint64
++}
++
++// PQState is the pinned draft's PQ BeaconState. Fields the upgrade changes are materialized
++// here. Every other field is shared with the immutable pre-state, the same structural
++// sharing Prysm's copy-on-write state uses between a state and its successor.
++type PQState struct {
++	Pre *PreState
++
++	Fork       *ethpb.Fork
++	Validators []PQValidator
++	// Balances aliases the pre-state's balances when no consolidation changed them.
++	Balances                  []uint64
++	BalancesShared            bool
++	PendingDeposits           []*ethpb.PendingDeposit
++	ProposerLookahead         []uint64
++	Builders                  []PQBuilder
++	BuilderPendingPayments    []*ethpb.BuilderPendingPayment
++	BuilderPendingWithdrawals []*ethpb.BuilderPendingWithdrawal
++	// PTCWindow holds ptcWindowSlots committees of ptcSizePQ indices, concatenated.
++	PTCWindow        []uint64
++	AttestingSets    [attestingSetEpochs]AttestingSet
++	CoreEntryBalance uint64
++}
++
++// fieldsSharedWithPre lists the positions whose values the upgrade copies unchanged.
++var fieldsSharedWithPre = []int{
++	posGenesisTime, posGenesisValidatorsRoot, posSlot, posLatestBlockHeader, posBlockRoots,
++	posStateRoots, posHistoricalRoots, posRandaoMixes, posSlashings,
++	posPreviousEpochParticipation, posCurrentEpochParticipation, posJustificationBits,
++	posPreviousJustifiedCheckpoint, posCurrentJustifiedCheckpoint, posFinalizedCheckpoint,
++	posInactivityScores, posLatestBlockHash, posNextWithdrawalIndex,
++	posNextWithdrawalValidatorIndex, posHistoricalSummaries, posDepositBalanceToConsume,
++	posExitBalanceToConsume, posEarliestExitEpoch, posConsolidationBalanceToConsume,
++	posEarliestConsolidationEpoch, posPendingPartialWithdrawals, posPendingConsolidations,
++	posNextWithdrawalBuilderIndex, posExecutionPayloadAvailability,
++	posLatestExecutionPayloadBid, posPayloadExpectedWithdrawals,
++}
++
++// pqValidatorRoots computes the hash tree root of every validator. A pq.Validator has nine
++// fields, so its tree has sixteen leaves of which the last seven are zero; the right half is
++// folded against precomputed zero hashes. Work is done in blocks with Prysm's vectorized
++// pairwise hasher.
++func pqValidatorRoots(validators []PQValidator) [][32]byte {
++	roots := make([][32]byte, len(validators))
++	const block = 2048
++	parallelFor(len(validators), block, func(_, lo, hi int) {
++		keys := make([][32]byte, 4*block)
++		leaves := make([][32]byte, 8*block)
++		layer4 := make([][32]byte, 4*block)
++		layer2 := make([][32]byte, 2*block)
++		left := make([][32]byte, block)
++		right := make([][32]byte, 2*block)
++		rightOut := make([][32]byte, block)
++		final := make([][32]byte, 2*block)
++		for start := lo; start < hi; start += block {
++			count := min(block, hi-start)
++			clear(keys[:4*count])
++			clear(leaves[:8*count])
++			for k := range count {
++				v := &validators[start+k]
++				copy(keys[4*k][:], v.Pubkey[:32])
++				copy(keys[4*k+1][:], v.Pubkey[32:])
++				copy(keys[4*k+2][:], v.VRFRoot[:32])
++				copy(keys[4*k+3][:], v.VRFRoot[32:])
++				l := leaves[8*k : 8*k+8]
++				l[2] = v.WithdrawalCredentials
++				binary.LittleEndian.PutUint64(l[3][:8], v.EffectiveBalance)
++				if v.Slashed {
++					l[4][0] = 1
++				}
++				binary.LittleEndian.PutUint64(l[5][:8], v.ActivationEligibilityEpoch)
++				binary.LittleEndian.PutUint64(l[6][:8], v.ActivationEpoch)
++				binary.LittleEndian.PutUint64(l[7][:8], v.ExitEpoch)
++			}
++			// Roots of the two Bytes36 fields.
++			htr.HashChunks(layer2[:2*count], keys[:4*count])
++			for k := range count {
++				leaves[8*k] = layer2[2*k]
++				leaves[8*k+1] = layer2[2*k+1]
++			}
++			// Left half: leaves 0..7.
++			htr.HashChunks(layer4[:4*count], leaves[:8*count])
++			htr.HashChunks(layer2[:2*count], layer4[:4*count])
++			htr.HashChunks(left[:count], layer2[:2*count])
++			// Right half: leaf 8 is withdrawable_epoch, leaves 9..15 are zero.
++			for k := range count {
++				right[2*k] = [32]byte{}
++				binary.LittleEndian.PutUint64(right[2*k][:8], validators[start+k].WithdrawableEpoch)
++				right[2*k+1] = [32]byte{}
++			}
++			htr.HashChunks(rightOut[:count], right[:2*count])
++			for depth := 1; depth <= 2; depth++ {
++				for k := range count {
++					right[2*k] = rightOut[k]
++					right[2*k+1] = trie.ZeroHashes[depth]
++				}
++				htr.HashChunks(rightOut[:count], right[:2*count])
++			}
++			for k := range count {
++				final[2*k] = left[k]
++				final[2*k+1] = rightOut[k]
++			}
++			htr.HashChunks(roots[start:start+count], final[:2*count])
++		}
++	})
++	return roots
++}
++
++func pqBuilderRoot(b *PQBuilder) [32]byte {
++	var leaves [8][32]byte
++	leaves[0] = bytes36Root(&b.Pubkey)
++	leaves[1][0] = b.Version
++	copy(leaves[2][:], b.ExecutionAddress[:])
++	leaves[3] = uint64Chunk(b.Balance)
++	leaves[4] = uint64Chunk(b.DepositEpoch)
++	leaves[5] = uint64Chunk(b.WithdrawableEpoch)
++	return hashPair(
++		hashPair(hashPair(leaves[0], leaves[1]), hashPair(leaves[2], leaves[3])),
++		hashPair(hashPair(leaves[4], leaves[5]), hashPair(leaves[6], leaves[7])),
++	)
++}
++
++func packUint64Chunks(values []uint64) [][32]byte {
++	chunks := make([][32]byte, (len(values)+3)/4)
++	for i, v := range values {
++		binary.LittleEndian.PutUint64(chunks[i/4][(i%4)*8:], v)
++	}
++	return chunks
++}
++
++func progressiveUint64ListRoot(values []uint64) [32]byte {
++	body := ssz.MerkleizeProgressiveChunks(packUint64Chunks(values))
++	var length [32]byte
++	binary.LittleEndian.PutUint64(length[:8], uint64(len(values)))
++	return ssz.MixInLength(body, length[:])
++}
++
++func attestingSetRoot(s *AttestingSet) [32]byte {
++	return hashPair(
++		hashPair(uint64Chunk(s.Epoch), progressiveUint64ListRoot(s.Core)),
++		hashPair(progressiveUint64ListRoot(s.Orbit), uint64Chunk(s.OrbitCandidateCount)),
++	)
++}
++
++// PostRootBreakdown reports where post-state hashing time goes.
++type PostRootBreakdown struct {
++	SharedFieldRootsMS float64 `json:"shared_field_roots"`
++	ValidatorsMS       float64 `json:"validators"`
++	BalancesMS         float64 `json:"balances"`
++	OtherFieldsMS      float64 `json:"other_changed_fields"`
++}
++
++// HashTreeRoot computes the root of the pinned-schema PQ BeaconState. Roots of fields shared
++// with the pre-state come from Prysm's native state (cached field tries when warm); every
++// field the upgrade changed is hashed from the post-state's data.
++func (s *PQState) HashTreeRoot(ctx context.Context, bd *PostRootBreakdown) ([32]byte, error) {
++	leaves := make([][32]byte, pqStateWidth)
++
++	t := newTimer()
++	preRoots, err := s.Pre.FieldRoots(ctx)
++	if err != nil {
++		return [32]byte{}, err
++	}
++	for _, pos := range fieldsSharedWithPre {
++		root, ok := preRoots[pos]
++		if !ok {
++			return [32]byte{}, fmt.Errorf("native state has no root for field position %d", pos)
++		}
++		leaves[pos] = root
++	}
++	bd.SharedFieldRootsMS = t.lap()
++
++	leaves[posValidators] = progressiveListRoot(pqValidatorRoots(s.Validators))
++	bd.ValidatorsMS = t.lap()
++
++	if s.BalancesShared {
++		leaves[posBalances] = preRoots[posBalances]
++	} else if leaves[posBalances], err = stateutil.Uint64ListRoot(version.Heze, s.Balances); err != nil {
++		return [32]byte{}, err
++	}
++	bd.BalancesMS = t.lap()
++
++	if leaves[posFork], err = wrappers.ForkRoot(s.Fork); err != nil {
++		return [32]byte{}, err
++	}
++	if leaves[posPendingDeposits], err = stateutil.PendingDepositsRoot(version.Heze, s.PendingDeposits); err != nil {
++		return [32]byte{}, err
++	}
++	leaves[posProposerLookahead] = ssz.MerkleizeVector(packUint64Chunks(s.ProposerLookahead), proposerLookaheadLength/4)
++
++	builderRoots := make([][32]byte, len(s.Builders))
++	for i := range s.Builders {
++		builderRoots[i] = pqBuilderRoot(&s.Builders[i])
++	}
++	leaves[posBuilders] = progressiveListRoot(builderRoots)
++
++	if leaves[posBuilderPendingPayments], err = stateutil.BuilderPendingPaymentsRoot(s.BuilderPendingPayments); err != nil {
++		return [32]byte{}, err
++	}
++	if leaves[posBuilderPendingWithdrawals], err = stateutil.BuilderPendingWithdrawalsRoot(version.Heze, s.BuilderPendingWithdrawals); err != nil {
++		return [32]byte{}, err
++	}
++
++	ptcRoots := make([][32]byte, ptcWindowSlots)
++	for i := range ptcRoots {
++		ptcRoots[i] = ssz.MerkleizeVector(packUint64Chunks(s.PTCWindow[i*ptcSizePQ:(i+1)*ptcSizePQ]), ptcSizePQ/4)
++	}
++	leaves[posPTCWindow] = ssz.MerkleizeVector(ptcRoots, ptcWindowSlots)
++
++	leaves[posValidatorPreregistrations] = progressiveListRoot(nil)
++	leaves[posBuilderPreregistrations] = progressiveListRoot(nil)
++
++	setRoots := make([][32]byte, attestingSetEpochs)
++	for i := range s.AttestingSets {
++		setRoots[i] = attestingSetRoot(&s.AttestingSets[i])
++	}
++	leaves[posAttestingSets] = ssz.MerkleizeVector(setRoots, attestingSetEpochs)
++	leaves[posCoreEntryBalance] = uint64Chunk(s.CoreEntryBalance)
++	bd.OtherFieldsMS = t.lap()
++
++	return ssz.MixInActiveFields(ssz.MerkleizeProgressiveChunks(leaves), activeFields(pqStateWidth, pqGaps))
++}
++
++// MarshalSSZ serializes the pinned-schema PQ BeaconState. preRaw must be the original
++// pinned-schema Heze encoding the pre-state was decoded from; the bytes of shared fields
++// are taken from it.
++func (s *PQState) MarshalSSZ(preRaw []byte) ([]byte, error) {
++	spans, err := parseHezeLayout(preRaw)
++	if err != nil {
++		return nil, err
++	}
++	shared := make(map[int]bool, len(fieldsSharedWithPre))
++	for _, pos := range fieldsSharedWithPre {
++		shared[pos] = true
++	}
++
++	encode := func(pos int) ([]byte, error) {
++		if shared[pos] {
++			sp := spans.field[pos]
++			return preRaw[sp.start:sp.end], nil
++		}
++		switch pos {
++		case posFork:
++			return s.Fork.MarshalSSZ()
++		case posValidators:
++			out := make([]byte, 0, len(s.Validators)*pqValidatorSize)
++			for i := range s.Validators {
++				v := &s.Validators[i]
++				out = append(out, v.Pubkey[:]...)
++				out = append(out, v.VRFRoot[:]...)
++				out = append(out, v.WithdrawalCredentials[:]...)
++				out = binary.LittleEndian.AppendUint64(out, v.EffectiveBalance)
++				if v.Slashed {
++					out = append(out, 1)
++				} else {
++					out = append(out, 0)
++				}
++				out = binary.LittleEndian.AppendUint64(out, v.ActivationEligibilityEpoch)
++				out = binary.LittleEndian.AppendUint64(out, v.ActivationEpoch)
++				out = binary.LittleEndian.AppendUint64(out, v.ExitEpoch)
++				out = binary.LittleEndian.AppendUint64(out, v.WithdrawableEpoch)
++			}
++			return out, nil
++		case posBalances:
++			return appendUint64s(nil, s.Balances), nil
++		case posPendingDeposits:
++			var out []byte
++			for _, d := range s.PendingDeposits {
++				b, err := d.MarshalSSZ()
++				if err != nil {
++					return nil, err
++				}
++				out = append(out, b...)
++			}
++			return out, nil
++		case posProposerLookahead:
++			return appendUint64s(nil, s.ProposerLookahead), nil
++		case posBuilders:
++			out := make([]byte, 0, len(s.Builders)*pqBuilderSize)
++			for i := range s.Builders {
++				b := &s.Builders[i]
++				out = append(out, b.Pubkey[:]...)
++				out = append(out, b.Version)
++				out = append(out, b.ExecutionAddress[:]...)
++				out = binary.LittleEndian.AppendUint64(out, b.Balance)
++				out = binary.LittleEndian.AppendUint64(out, b.DepositEpoch)
++				out = binary.LittleEndian.AppendUint64(out, b.WithdrawableEpoch)
++			}
++			return out, nil
++		case posBuilderPendingPayments:
++			var out []byte
++			for _, p := range s.BuilderPendingPayments {
++				b, err := p.MarshalSSZ()
++				if err != nil {
++					return nil, err
++				}
++				out = append(out, b...)
++			}
++			return out, nil
++		case posBuilderPendingWithdrawals:
++			var out []byte
++			for _, w := range s.BuilderPendingWithdrawals {
++				b, err := w.MarshalSSZ()
++				if err != nil {
++					return nil, err
++				}
++				out = append(out, b...)
++			}
++			return out, nil
++		case posPTCWindow:
++			return appendUint64s(nil, s.PTCWindow), nil
++		case posValidatorPreregistrations, posBuilderPreregistrations:
++			return nil, nil
++		case posAttestingSets:
++			// A vector of variable-size containers: offsets, then the elements.
++			out := make([]byte, 4*attestingSetEpochs)
++			for i := range s.AttestingSets {
++				set := &s.AttestingSets[i]
++				binary.LittleEndian.PutUint32(out[4*i:], uint32(len(out)))
++				out = binary.LittleEndian.AppendUint64(out, set.Epoch)
++				out = binary.LittleEndian.AppendUint32(out, 24)
++				out = binary.LittleEndian.AppendUint32(out, uint32(24+8*len(set.Core)))
++				out = binary.LittleEndian.AppendUint64(out, set.OrbitCandidateCount)
++				out = appendUint64s(out, set.Core)
++				out = appendUint64s(out, set.Orbit)
++			}
++			return out, nil
++		case posCoreEntryBalance:
++			return binary.LittleEndian.AppendUint64(nil, s.CoreEntryBalance), nil
++		}
++		return nil, fmt.Errorf("no encoder for PQ state field position %d", pos)
++	}
++
++	layout := stateLayout(true)
++	fixedLen := fixedLength(layout)
++	fixed := make([]byte, 0, fixedLen)
++	var variable []byte
++	for _, f := range layout {
++		b, err := encode(f.pos)
++		if err != nil {
++			return nil, err
++		}
++		if f.size == 0 {
++			fixed = binary.LittleEndian.AppendUint32(fixed, uint32(fixedLen+len(variable)))
++			variable = append(variable, b...)
++			continue
++		}
++		if len(b) != f.size {
++			return nil, fmt.Errorf("PQ state field position %d encodes to %d bytes, expected %d", f.pos, len(b), f.size)
++		}
++		fixed = append(fixed, b...)
++	}
++	if len(fixed) != fixedLen {
++		return nil, fmt.Errorf("PQ state fixed part is %d bytes, expected %d", len(fixed), fixedLen)
++	}
++	return append(fixed, variable...), nil
++}
++
++func appendUint64s(out []byte, values []uint64) []byte {
++	for _, v := range values {
++		out = binary.LittleEndian.AppendUint64(out, v)
++	}
++	return out
++}
+diff --git a/tools/pq-transition-bench/prepare.go b/tools/pq-transition-bench/prepare.go
+new file mode 100644
+index 0000000000..9b3e855e36
+--- /dev/null
++++ b/tools/pq-transition-bench/prepare.go
+@@ -0,0 +1,397 @@
++package main
++
++import (
++	"crypto/sha3"
++	"encoding/binary"
++	"hash/maphash"
++	"slices"
++	"time"
++
++	"github.com/OffchainLabs/prysm/v7/beacon-chain/state/stateutil"
++	"github.com/OffchainLabs/prysm/v7/config/params"
++	ethpb "github.com/OffchainLabs/prysm/v7/proto/prysm/v1alpha1"
++)
++
++// legacyEntry caches the keys derived from one validator's BLS public key. The BLS key is
++// kept so the upgrade can verify that an entry still belongs to the validator at its index.
++type legacyEntry struct {
++	BLS  [48]byte
++	XMSS [xmssPubkeyLength]byte
++	VRF  [vrfRootLength]byte
++}
++
++// deriver computes compute_legacy_xmss_pubkey and compute_legacy_vrf_root.
++type deriver struct {
++	shake *sha3.SHAKE
++	buf   [49]byte
++}
++
++func newDeriver() *deriver { return &deriver{shake: sha3.NewSHAKE256()} }
++
++func (d *deriver) shake36(pubkey *[48]byte, domain byte, out *[36]byte) {
++	copy(d.buf[:48], pubkey[:])
++	d.buf[48] = domain
++	d.shake.Reset()
++	_, _ = d.shake.Write(d.buf[:])
++	_, _ = d.shake.Read(out[:])
++}
++
++func (d *deriver) entry(pubkey *[48]byte, e *legacyEntry) {
++	e.BLS = *pubkey
++	d.shake36(pubkey, legacyXMSSPubkeyDomain, &e.XMSS)
++	d.shake36(pubkey, legacyVRFRootDomain, &e.VRF)
++}
++
++// legacyKeySet answers "is this XMSS public key the legacy key of some validator?". It is an
++// open-addressing table of validator indices into the entries slice, keyed by a seeded hash
++// of the legacy key so that table behaviour cannot be steered through chosen BLS keys.
++type legacyKeySet struct {
++	seed  maphash.Seed
++	slots []uint32 // 0 = empty, tombstone = deleted, otherwise index+1
++	used  int      // occupied slots, including tombstones
++}
++
++const (
++	legacySlotEmpty     = uint32(0)
++	legacySlotTombstone = ^uint32(0)
++)
++
++func newLegacyKeySet(capacity int) *legacyKeySet {
++	size := 1024
++	for size < capacity*2 {
++		size <<= 1
++	}
++	return &legacyKeySet{seed: maphash.MakeSeed(), slots: make([]uint32, size)}
++}
++
++func (s *legacyKeySet) hash(key *[xmssPubkeyLength]byte) uint64 {
++	return maphash.Bytes(s.seed, key[:])
++}
++
++func (s *legacyKeySet) insert(entries []legacyEntry, index int) {
++	mask := uint64(len(s.slots) - 1)
++	for h := s.hash(&entries[index].XMSS) & mask; ; h = (h + 1) & mask {
++		if s.slots[h] == legacySlotEmpty {
++			s.slots[h] = uint32(index) + 1
++			s.used++
++			return
++		}
++	}
++}
++
++func (s *legacyKeySet) remove(entries []legacyEntry, index int) {
++	mask := uint64(len(s.slots) - 1)
++	for h := s.hash(&entries[index].XMSS) & mask; ; h = (h + 1) & mask {
++		switch s.slots[h] {
++		case legacySlotEmpty:
++			return
++		case uint32(index) + 1:
++			s.slots[h] = legacySlotTombstone
++			return
++		}
++	}
++}
++
++func (s *legacyKeySet) contains(entries []legacyEntry, key *[xmssPubkeyLength]byte) bool {
++	mask := uint64(len(s.slots) - 1)
++	for h := s.hash(key) & mask; ; h = (h + 1) & mask {
++		slot := s.slots[h]
++		if slot == legacySlotEmpty {
++			return false
++		}
++		if slot != legacySlotTombstone && entries[slot-1].XMSS == *key {
++			return true
++		}
++	}
++}
++
++// lowest returns the smallest entry index whose legacy key equals entries[index]'s.
++func (s *legacyKeySet) lowest(entries []legacyEntry, index int) int {
++	key := &entries[index].XMSS
++	mask := uint64(len(s.slots) - 1)
++	best := index
++	for h := s.hash(key) & mask; ; h = (h + 1) & mask {
++		slot := s.slots[h]
++		if slot == legacySlotEmpty {
++			return best
++		}
++		if slot != legacySlotTombstone && int(slot-1) < best && entries[slot-1].XMSS == *key {
++			best = int(slot - 1)
++		}
++	}
++}
++
++// needsRebuild reports whether adding extra entries would overfill the table.
++func (s *legacyKeySet) needsRebuild(extra int) bool {
++	return (s.used+extra)*2 > len(s.slots)
++}
++
++// Prepared is the migration cache a node maintains during Heze, ahead of the fork. All of
++// its contents are functions of data known before the final Heze block:
++//
++//   - entries/keySet: legacy XMSS public key and VRF root of every known validator BLS key,
++//     and a membership index over the legacy XMSS keys;
++//   - builders: the legacy XMSS key of every known builder BLS key;
++//   - rankHash: the core-rank tie-break hash of every validator index for the upgrade epoch,
++//     whose seed depends only on the RANDAO mix of epoch PQ_FORK_EPOCH - 2.
++//
++// The upgrade never trusts the cache blindly: it compares every cached BLS key and the rank
++// seed against the state it is upgrading and repairs anything stale or missing, inside the
++// upgrade timer.
++type Prepared struct {
++	entries []legacyEntry
++	keySet  *legacyKeySet
++
++	builders map[[48]byte][xmssPubkeyLength]byte
++
++	rankSeedValid bool
++	rankSeed      [32]byte
++	rankHash      []uint64
++}
++
++// NewPrepared returns an empty cache: every lookup is a miss.
++func NewPrepared() *Prepared {
++	return &Prepared{keySet: newLegacyKeySet(0), builders: make(map[[48]byte][xmssPubkeyLength]byte)}
++}
++
++// PrepareBreakdown reports the cost of building the cache.
++type PrepareBreakdown struct {
++	ValidatorLegacyKeysMS float64 `json:"validator_legacy_key_derivation"`
++	LegacyKeyIndexMS      float64 `json:"legacy_key_membership_index"`
++	BuilderLegacyKeysMS   float64 `json:"builder_legacy_key_derivation"`
++	CoreRankHashesMS      float64 `json:"core_rank_tiebreak_hashes"`
++	Validators            int     `json:"-"`
++	Builders              int     `json:"-"`
++}
++
++// deriveEntries fills entries[lo:hi] from the validators' BLS keys, in parallel.
++func deriveEntries(entries []legacyEntry, validators []stateutil.CompactValidator, lo, hi int) {
++	parallelFor(hi-lo, 1024, func(_, a, b int) {
++		d := newDeriver()
++		for i := lo + a; i < lo+b; i++ {
++			d.entry(&validators[i].PublicKey, &entries[i])
++		}
++	})
++}
++
++// PrepareLegacyKeys derives and indexes the legacy keys of validators[:count] and of the
++// builders.
++func (p *Prepared) PrepareLegacyKeys(validators []stateutil.CompactValidator, count int, builders []*ethpb.Builder, bd *PrepareBreakdown) {
++	start := time.Now()
++	p.entries = make([]legacyEntry, count)
++	deriveEntries(p.entries, validators, 0, count)
++	bd.ValidatorLegacyKeysMS = ms(time.Since(start))
++
++	start = time.Now()
++	p.keySet = newLegacyKeySet(count)
++	for i := range p.entries {
++		p.keySet.insert(p.entries, i)
++	}
++	bd.LegacyKeyIndexMS = ms(time.Since(start))
++
++	start = time.Now()
++	d := newDeriver()
++	for _, b := range builders {
++		var pk [48]byte
++		copy(pk[:], b.Pubkey)
++		var legacy [xmssPubkeyLength]byte
++		d.shake36(&pk, legacyXMSSPubkeyDomain, &legacy)
++		p.builders[pk] = legacy
++	}
++	bd.BuilderLegacyKeysMS = ms(time.Since(start))
++	bd.Validators = count
++	bd.Builders = len(builders)
++}
++
++// seedFor computes get_seed for a RANDAO mix.
++func seedFor(domain [4]byte, epoch uint64, mix []byte) [32]byte {
++	var buf [44]byte
++	copy(buf[:4], domain[:])
++	binary.LittleEndian.PutUint64(buf[4:12], epoch)
++	copy(buf[12:], mix)
++	return sha256Sum(buf[:])
++}
++
++// getSeed is the spec's get_seed evaluated on the pre-state's RANDAO mixes, which the
++// upgrade copies unchanged.
++func getSeed(pre *PreState, epoch uint64, domain [4]byte) ([32]byte, error) {
++	bc := params.BeaconConfig()
++	vector := uint64(bc.EpochsPerHistoricalVector)
++	index := (epoch + vector - uint64(bc.MinSeedLookahead) - 1) % vector
++	mix, err := pre.Native.RandaoMixAtIndex(index)
++	if err != nil {
++		return [32]byte{}, err
++	}
++	return seedFor(domain, epoch, mix), nil
++}
++
++func rankHashOf(seed *[32]byte, index uint64) uint64 {
++	var buf [40]byte
++	copy(buf[:32], seed[:])
++	binary.LittleEndian.PutUint64(buf[32:], index)
++	h := sha256Sum(buf[:])
++	return binary.LittleEndian.Uint64(h[:8])
++}
++
++// PrepareRankHashes computes the get_core_rank tie-break hash of every validator index in
++// [0, count) for the given DOMAIN_ORBIT seed.
++func (p *Prepared) PrepareRankHashes(seed [32]byte, count int, bd *PrepareBreakdown) {
++	start := time.Now()
++	p.rankHash = make([]uint64, count)
++	parallelFor(count, 4096, func(_, lo, hi int) {
++		for i := lo; i < hi; i++ {
++			p.rankHash[i] = rankHashOf(&seed, uint64(i))
++		}
++	})
++	p.rankSeed = seed
++	p.rankSeedValid = true
++	bd.CoreRankHashesMS = ms(time.Since(start))
++}
++
++// ReconcileStats counts what the upgrade had to repair in the cache.
++type ReconcileStats struct {
++	ValidatorKeyHits      int  `json:"validator_legacy_key_cache_hits"`
++	ValidatorKeyStale     int  `json:"validator_legacy_key_cache_stale"`
++	ValidatorKeyMissing   int  `json:"validator_legacy_key_cache_missing"`
++	ValidatorKeyDropped   int  `json:"validator_legacy_key_cache_dropped"`
++	BuilderKeyMisses      int  `json:"builder_legacy_key_cache_misses"`
++	KeyIndexRebuilt       bool `json:"legacy_key_index_rebuilt"`
++	RankHashCacheUsable   bool `json:"core_rank_hash_cache_usable"`
++	RankHashesComputedNow int  `json:"core_rank_hashes_computed_in_upgrade"`
++}
++
++// reconcile makes the legacy-key cache exactly match the validators being upgraded. It
++// verifies every cached BLS key against the state and derives whatever is stale or missing.
++// It runs inside the upgrade.
++func (p *Prepared) reconcile(validators []stateutil.CompactValidator, stats *ReconcileStats) {
++	n := len(validators)
++	cached := len(p.entries)
++
++	// Entries beyond the registry belong to another branch of the chain.
++	if cached > n {
++		for i := n; i < cached; i++ {
++			p.keySet.remove(p.entries, i)
++		}
++		stats.ValidatorKeyDropped = cached - n
++		p.entries = p.entries[:n]
++		cached = n
++	}
++
++	// Verify every cached entry against the state's BLS key.
++	chunks := chunkCount(cached, 8192)
++	staleByChunk := make([][]int, chunks)
++	parallelFor(cached, 8192, func(chunk, lo, hi int) {
++		var stale []int
++		for i := lo; i < hi; i++ {
++			if p.entries[i].BLS != validators[i].PublicKey {
++				stale = append(stale, i)
++			}
++		}
++		staleByChunk[chunk] = stale
++	})
++	var stale []int
++	for _, s := range staleByChunk {
++		stale = append(stale, s...)
++	}
++	stats.ValidatorKeyStale = len(stale)
++	stats.ValidatorKeyHits = cached - len(stale)
++	stats.ValidatorKeyMissing = n - cached
++
++	rebuild := p.keySet.needsRebuild(len(stale) + n - cached)
++	if !rebuild {
++		for _, i := range stale {
++			p.keySet.remove(p.entries, i)
++		}
++	}
++	if len(stale) > 0 {
++		parallelFor(len(stale), 256, func(_, lo, hi int) {
++			d := newDeriver()
++			for _, i := range stale[lo:hi] {
++				d.entry(&validators[i].PublicKey, &p.entries[i])
++			}
++		})
++	}
++	if n > cached {
++		// Amortized growth, as for any append-only cache: no copy while capacity lasts.
++		p.entries = slices.Grow(p.entries, n-cached)[:n]
++		deriveEntries(p.entries, validators, cached, n)
++	}
++	if rebuild {
++		p.keySet = newLegacyKeySet(n)
++		for i := range p.entries {
++			p.keySet.insert(p.entries, i)
++		}
++		stats.KeyIndexRebuilt = true
++		return
++	}
++	for _, i := range stale {
++		p.keySet.insert(p.entries, i)
++	}
++	for i := cached; i < n; i++ {
++		p.keySet.insert(p.entries, i)
++	}
++}
++
++// builderLegacyKey returns compute_legacy_xmss_pubkey of a builder key, deriving it on a miss.
++func (p *Prepared) builderLegacyKey(d *deriver, pubkey *[48]byte, stats *ReconcileStats) [xmssPubkeyLength]byte {
++	if legacy, ok := p.builders[*pubkey]; ok {
++		return legacy
++	}
++	var legacy [xmssPubkeyLength]byte
++	d.shake36(pubkey, legacyXMSSPubkeyDomain, &legacy)
++	p.builders[*pubkey] = legacy
++	stats.BuilderKeyMisses++
++	return legacy
++}
++
++// Invalidate makes the cache stale for the cache-miss experiment: it forgets the last
++// dropTail validators, overwrites corrupt evenly spaced entries with keys that do not match
++// the state, and, when dropRank is set, forgets the core-rank hashes.
++func (p *Prepared) Invalidate(dropTail, corrupt int, dropRank bool) {
++	n := len(p.entries)
++	dropTail = min(dropTail, n)
++	for i := n - dropTail; i < n; i++ {
++		p.keySet.remove(p.entries, i)
++	}
++	p.entries = p.entries[:n-dropTail]
++	n = len(p.entries)
++	corrupt = min(corrupt, n)
++	d := newDeriver()
++	for k := range corrupt {
++		i := k * n / corrupt
++		p.keySet.remove(p.entries, i)
++		wrong := p.entries[i].BLS
++		wrong[47] ^= 0xff
++		d.entry(&wrong, &p.entries[i])
++		p.keySet.insert(p.entries, i)
++	}
++	if dropRank {
++		p.rankSeedValid = false
++		p.rankHash = nil
++	}
++}
++
++// RetainedBytes estimates the memory the cache retains.
++func (p *Prepared) RetainedBytes() uint64 {
++	total := uint64(len(p.entries)) * 120
++	total += uint64(len(p.keySet.slots)) * 4
++	total += uint64(len(p.rankHash)) * 8
++	total += uint64(len(p.builders)) * (48 + xmssPubkeyLength)
++	return total
++}
++
++// firstIndexWithKey returns the lowest validator index that has the same BLS public key as
++// validator index. Valid only after reconcile. Distinct BLS keys with equal legacy keys
++// would be a SHAKE256 collision; the BLS comparison keeps the result exact regardless.
++func (p *Prepared) firstIndexWithKey(index int) int {
++	first := p.keySet.lowest(p.entries, index)
++	if p.entries[first].BLS != p.entries[index].BLS {
++		for i := range p.entries[:index] {
++			if p.entries[i].BLS == p.entries[index].BLS {
++				return i
++			}
++		}
++		return index
++	}
++	return first
++}
+diff --git a/tools/pq-transition-bench/runner.go b/tools/pq-transition-bench/runner.go
+new file mode 100644
+index 0000000000..bc78bbc061
+--- /dev/null
++++ b/tools/pq-transition-bench/runner.go
+@@ -0,0 +1,683 @@
++package main
++
++import (
++	"bytes"
++	"context"
++	"encoding/json"
++	"errors"
++	"fmt"
++	"io"
++	"os"
++	"path/filepath"
++	"runtime"
++	"runtime/debug"
++	"slices"
++	"syscall"
++	"time"
++
++	"github.com/OffchainLabs/prysm/v7/config/features"
++)
++
++// Cache policies.
++const (
++	policyPrepared          = "prepared"
++	policyPreparedCacheMiss = "prepared-cache-miss"
++	policyCold              = "cold"
++	policyTreeWarm          = "tree-warm"
++)
++
++type policyInfo struct {
++	Name        string `json:"name"`
++	Role        string `json:"role"`
++	Description string `json:"description"`
++}
++
++var supportedPolicies = []policyInfo{
++	{policyPrepared, "primary", "Realistically prepared execution. The pre-state is decoded and hashed once (Prysm's ordinary field-trie caches are warm), the PQ migration cache is built once from data available before the final Heze block, and every upgrade reuses both."},
++	{policyPreparedCacheMiss, "secondary", "The prepared policy with the migration cache made stale before every upgrade: trailing validators unknown, some entries invalid, core-rank hashes absent. Measures cache repair inside the upgrade."},
++	{policyCold, "secondary", "Unprepared baseline. Every iteration decodes a fresh, uniquely owned pre-state, does no pre-state hashing and no migration preparation; every derivation runs inside the upgrade."},
++	{policyTreeWarm, "secondary", "The cold policy plus explicit pre-state hashing before the upgrade. No migration preparation."},
++}
++
++func policyNames() []string {
++	names := make([]string, len(supportedPolicies))
++	for i, p := range supportedPolicies {
++		names[i] = p.Name
++	}
++	return names
++}
++
++// RunOptions are the arguments of the run command.
++type RunOptions struct {
++	Fixture     string
++	Runs        int
++	Policy      string
++	Output      string
++	MissTail    int
++	MissCorrupt int
++	WritePost   string
++}
++
++// CategoryReport is the reporting object for categories 1 and 2.
++type CategoryReport struct {
++	Status     string   `json:"status"`
++	DurationMS *float64 `json:"duration_ms"`
++	Scope      string   `json:"scope"`
++	Notes      string   `json:"notes"`
++
++	ClientBreakdownMS  *PrepareBreakdown `json:"client_breakdown_ms,omitempty"`
++	Inputs             []string          `json:"inputs,omitempty"`
++	ReusedOrdinary     []string          `json:"ordinary_operational_caches_reused,omitempty"`
++	RetainedBytes      *uint64           `json:"retained_cache_bytes,omitempty"`
++	ValidatorsPrepared *int              `json:"validators_prepared,omitempty"`
++	BuildersPrepared   *int              `json:"builders_prepared,omitempty"`
++}
++
++type gcReport struct {
++	CyclesDuringUpgrade     uint32  `json:"gc_cycles_during_upgrade"`
++	PauseMSDuringUpgrade    float64 `json:"gc_pause_ms_during_upgrade"`
++	AllocBytesDuringUpgrade uint64  `json:"bytes_allocated_during_upgrade"`
++	HeapInUseBefore         uint64  `json:"heap_in_use_bytes_before_upgrade"`
++	HeapInUseAfter          uint64  `json:"heap_in_use_bytes_after_upgrade"`
++}
++
++// ResultRow is one measured upgrade.
++type ResultRow struct {
++	Iteration int     `json:"iteration"`
++	RunKind   string  `json:"run_kind"`
++	UpgradeMS float64 `json:"upgrade_ms"`
++	PostRoot  string  `json:"post_root"`
++
++	FixtureReadVerifyMS *float64 `json:"fixture_read_verify_ms"`
++	DecodeMS            *float64 `json:"decode_ms"`
++	PreValidationMS     *float64 `json:"pre_validation_ms"`
++	TreeWarmupMS        *float64 `json:"tree_warmup_ms"`
++	PostRootMS          *float64 `json:"post_root_ms"`
++	PostInvariantsMS    *float64 `json:"post_invariants_ms"`
++	TeardownMS          *float64 `json:"teardown_ms"`
++	PeakRSSBytes        *int64   `json:"peak_process_rss_bytes"`
++
++	ExperimentSetupMS       *float64          `json:"cache_invalidation_setup_ms,omitempty"`
++	PostSSZMatchesReference *bool             `json:"post_ssz_matches_reference"`
++	UpgradePhasesMS         UpgradePhases     `json:"upgrade_phases_ms"`
++	PostRootBreakdownMS     PostRootBreakdown `json:"post_root_breakdown_ms"`
++	Counts                  UpgradeCounts     `json:"operation_counts"`
++	Cache                   ReconcileStats    `json:"prepared_cache"`
++	GC                      gcReport          `json:"gc"`
++}
++
++type summary struct {
++	Count  int     `json:"count"`
++	First  float64 `json:"first"`
++	Median float64 `json:"median"`
++	Min    float64 `json:"min"`
++	Max    float64 `json:"max"`
++}
++
++// Result is the interface-v2 result document.
++type Result struct {
++	InterfaceVersion     int             `json:"interface_version"`
++	BenchmarkID          string          `json:"benchmark_id"`
++	MeasurementProtocol  string          `json:"measurement_protocol"`
++	Manifest             json.RawMessage `json:"manifest"`
++	CachePolicy          string          `json:"cache_policy"`
++	CachePolicyRole      string          `json:"cache_policy_role"`
++	SupportedPolicies    []string        `json:"supported_cache_policies"`
++	Invocation           map[string]any  `json:"invocation"`
++	Build                map[string]any  `json:"build"`
++	Concurrency          map[string]any  `json:"concurrency"`
++	GCPolicy             map[string]any  `json:"gc_policy"`
++	Memory               map[string]any  `json:"memory"`
++	StatePolicy          map[string]any  `json:"state_policy"`
++	TimingDefinitions    map[string]any  `json:"timing_definitions"`
++	Preprocessing        *CategoryReport `json:"preprocessing"`
++	PreUpgrade           *CategoryReport `json:"pre_upgrade"`
++	Results              []ResultRow     `json:"results"`
++	UpgradeSummaryMS     summary         `json:"upgrade_ms_summary"`
++	UpgradeSummaryRepeat *summary        `json:"upgrade_ms_summary_repeated_only,omitempty"`
++}
++
++func fptr(v float64) *float64 { return &v }
++
++func peakRSSBytes() *int64 {
++	var usage syscall.Rusage
++	if err := syscall.Getrusage(syscall.RUSAGE_SELF, &usage); err != nil {
++		return nil
++	}
++	rss := int64(usage.Maxrss)
++	if runtime.GOOS != "darwin" {
++		rss *= 1024 // Linux reports kilobytes.
++	}
++	return &rss
++}
++
++func summarize(values []float64) summary {
++	sorted := slices.Clone(values)
++	slices.Sort(sorted)
++	n := len(sorted)
++	median := sorted[n/2]
++	if n%2 == 0 {
++		median = (sorted[n/2-1] + sorted[n/2]) / 2
++	}
++	return summary{Count: n, First: values[0], Median: median, Min: sorted[0], Max: sorted[n-1]}
++}
++
++// usageError marks invalid arguments (exit status 2).
++type usageError struct{ msg string }
++
++func (e *usageError) Error() string { return e.msg }
++
++func validateOptions(o *RunOptions) error {
++	if o.Fixture == "" {
++		return &usageError{"--fixture is required"}
++	}
++	if o.Output == "" {
++		return &usageError{"--output is required"}
++	}
++	if o.Runs <= 0 {
++		return &usageError{fmt.Sprintf("--runs must be a positive integer, got %d", o.Runs)}
++	}
++	if !slices.Contains(policyNames(), o.Policy) {
++		return &usageError{fmt.Sprintf("unsupported --cache-policy %q; supported policies: %v", o.Policy, policyNames())}
++	}
++	if o.MissTail < 0 || o.MissCorrupt < 0 {
++		return &usageError{"--cache-miss-tail and --cache-miss-corrupt must not be negative"}
++	}
++	if o.Policy != policyPreparedCacheMiss && (o.MissTail != defaultMissTail || o.MissCorrupt != defaultMissCorrupt) {
++		return &usageError{"--cache-miss-tail and --cache-miss-corrupt apply to --cache-policy " + policyPreparedCacheMiss + " only"}
++	}
++	return nil
++}
++
++const (
++	defaultMissTail    = 1024
++	defaultMissCorrupt = 1024
++)
++
++// Run executes the benchmark and writes the result document. No output file is left behind
++// unless every requested iteration succeeded.
++func Run(ctx context.Context, o *RunOptions, progress io.Writer) (err error) {
++	if err := validateOptions(o); err != nil {
++		return err
++	}
++	if _, statErr := os.Stat(o.Output); statErr == nil {
++		return fmt.Errorf("output %s already exists; choose a new output file for every invocation", o.Output)
++	} else if !errors.Is(statErr, os.ErrNotExist) {
++		return fmt.Errorf("cannot inspect output path: %w", statErr)
++	}
++	outDir := filepath.Dir(o.Output)
++	if info, statErr := os.Stat(outDir); statErr != nil || !info.IsDir() {
++		return fmt.Errorf("output directory %s does not exist", outDir)
++	}
++
++	fx, err := LoadFixture(o.Fixture)
++	if err != nil {
++		return err
++	}
++
++	res := &Result{
++		InterfaceVersion:    interfaceVersion,
++		BenchmarkID:         benchmarkID,
++		MeasurementProtocol: "v0.2.0",
++		Manifest:            fx.Manifest.Raw,
++		CachePolicy:         o.Policy,
++		SupportedPolicies:   policyNames(),
++		Invocation: map[string]any{
++			"command":      "run",
++			"runs":         o.Runs,
++			"cache_policy": o.Policy,
++		},
++		Build:             buildInfo(),
++		Concurrency:       concurrencyInfo(),
++		GCPolicy:          gcPolicyInfo(),
++		TimingDefinitions: timingDefinitions(),
++	}
++	for _, p := range supportedPolicies {
++		if p.Name == o.Policy {
++			res.CachePolicyRole = p.Role
++		}
++	}
++	if o.Policy == policyPreparedCacheMiss {
++		res.Invocation["cache_miss_tail"] = o.MissTail
++		res.Invocation["cache_miss_corrupt"] = o.MissCorrupt
++	}
++
++	switch o.Policy {
++	case policyPrepared, policyPreparedCacheMiss:
++		err = runPrepared(ctx, o, fx, res, progress)
++	default:
++		err = runUnprepared(ctx, o, fx, res, progress)
++	}
++	if err != nil {
++		return err
++	}
++	if len(res.Results) != o.Runs {
++		return fmt.Errorf("internal error: %d results for %d requested runs", len(res.Results), o.Runs)
++	}
++
++	upgrades := make([]float64, len(res.Results))
++	for i, r := range res.Results {
++		upgrades[i] = r.UpgradeMS
++	}
++	res.UpgradeSummaryMS = summarize(upgrades)
++	if len(upgrades) > 1 {
++		repeated := summarize(upgrades[1:])
++		res.UpgradeSummaryRepeat = &repeated
++	}
++	res.Memory = memoryInfo(o.Policy, res)
++
++	encoded, err := json.MarshalIndent(res, "", "  ")
++	if err != nil {
++		return err
++	}
++	encoded = append(encoded, '\n')
++	tmp, err := os.CreateTemp(outDir, ".pq-bench-result-*.tmp")
++	if err != nil {
++		return fmt.Errorf("cannot create result file: %w", err)
++	}
++	tmpName := tmp.Name()
++	committed := false
++	defer func() {
++		if !committed {
++			_ = tmp.Close()
++			_ = os.Remove(tmpName)
++		}
++	}()
++	if _, err := tmp.Write(encoded); err != nil {
++		return fmt.Errorf("cannot write result file: %w", err)
++	}
++	if err := tmp.Chmod(0o644); err != nil {
++		return fmt.Errorf("cannot set result file mode: %w", err)
++	}
++	if err := tmp.Close(); err != nil {
++		return fmt.Errorf("cannot write result file: %w", err)
++	}
++	// Link rather than rename so an output created concurrently is never replaced.
++	if err := os.Link(tmpName, o.Output); err != nil {
++		if errors.Is(err, os.ErrExist) {
++			return fmt.Errorf("output %s appeared during the run; refusing to replace it", o.Output)
++		}
++		// Filesystems without hard links: fall back to an atomic rename.
++		if err := os.Rename(tmpName, o.Output); err != nil {
++			return fmt.Errorf("cannot publish result file: %w", err)
++		}
++		committed = true
++		return nil
++	}
++	committed = true
++	_ = os.Remove(tmpName)
++	return nil
++}
++
++// loaded is a decoded, boundary-checked pre-state with its load timings.
++type loaded struct {
++	pre          *PreState
++	raw          []byte // original encoding, kept only when the post-state will be serialized
++	readVerifyMS float64
++	decodeMS     float64
++}
++
++func load(fx *Fixture, keepRaw bool) (*loaded, error) {
++	l := &loaded{}
++	start := time.Now()
++	data, err := fx.ReadState()
++	if err != nil {
++		return nil, err
++	}
++	l.readVerifyMS = ms(time.Since(start))
++	if keepRaw {
++		l.raw = bytes.Clone(data)
++	}
++	start = time.Now()
++	if l.pre, err = DecodePreState(data); err != nil {
++		return nil, fmt.Errorf("malformed fixture state: %w", err)
++	}
++	l.decodeMS = ms(time.Since(start))
++	if err := l.pre.CheckBoundary(fx.Config); err != nil {
++		return nil, fmt.Errorf("fixture state is not at the upgrade boundary: %w", err)
++	}
++	if count := fx.Manifest.ValidatorCount; count != nil && *count != len(l.pre.Validators) {
++		return nil, fmt.Errorf("state has %d validators, manifest says %d", len(l.pre.Validators), *count)
++	}
++	return l, nil
++}
++
++func checkPreRoot(ctx context.Context, fx *Fixture, pre *PreState) (float64, error) {
++	start := time.Now()
++	root, err := pre.HashTreeRoot(ctx)
++	if err != nil {
++		return 0, err
++	}
++	if root != fx.preStateRoot {
++		return 0, fmt.Errorf("pre-state root %s does not match manifest pre_state_root %s", encodeRoot(root), fx.Manifest.PreStateRoot)
++	}
++	return ms(time.Since(start)), nil
++}
++
++// measureUpgrade runs one timed upgrade and the untimed checks that follow it.
++func measureUpgrade(ctx context.Context, o *RunOptions, fx *Fixture, l *loaded, cache *Prepared, reference []byte, iteration int) (*ResultRow, error) {
++	row := &ResultRow{Iteration: iteration, RunKind: "repeated-in-process"}
++	if iteration == 0 {
++		row.RunKind = "first-in-process"
++	}
++
++	// Collect garbage left by setup and by the previous iteration's post-state, outside the
++	// timer, so each upgrade starts from a comparable heap.
++	runtime.GC()
++	var before, after runtime.MemStats
++	runtime.ReadMemStats(&before)
++
++	start := time.Now()
++	post, stats, err := UpgradeToPQ(l.pre, fx.Config, cache)
++	elapsed := time.Since(start)
++	if err != nil {
++		return nil, fmt.Errorf("upgrade_to_pq failed: %w", err)
++	}
++	runtime.ReadMemStats(&after)
++
++	row.UpgradeMS = ms(elapsed)
++	row.UpgradePhasesMS = stats.Phases
++	row.Counts = stats.Counts
++	row.Cache = stats.Reconcile
++	row.GC = gcReport{
++		CyclesDuringUpgrade:     after.NumGC - before.NumGC,
++		PauseMSDuringUpgrade:    float64(after.PauseTotalNs-before.PauseTotalNs) / 1e6,
++		AllocBytesDuringUpgrade: after.TotalAlloc - before.TotalAlloc,
++		HeapInUseBefore:         before.HeapInuse,
++		HeapInUseAfter:          after.HeapInuse,
++	}
++
++	start = time.Now()
++	root, err := post.HashTreeRoot(ctx, &row.PostRootBreakdownMS)
++	if err != nil {
++		return nil, fmt.Errorf("could not hash the post-state: %w", err)
++	}
++	row.PostRootMS = fptr(ms(time.Since(start)))
++	row.PostRoot = encodeRoot(root)
++	if root != fx.expectedPostRoot {
++		return nil, fmt.Errorf("iteration %d: post-state root %s does not match expected_post_root %s", iteration, row.PostRoot, fx.Manifest.ExpectedPostRoot)
++	}
++
++	if l.raw != nil {
++		encoded, err := post.MarshalSSZ(l.raw)
++		if err != nil {
++			return nil, fmt.Errorf("could not serialize the post-state: %w", err)
++		}
++		if reference != nil {
++			if !bytes.Equal(encoded, reference) {
++				return nil, fmt.Errorf("iteration %d: post-state SSZ (%d bytes) differs from reference-post.ssz (%d bytes)", iteration, len(encoded), len(reference))
++			}
++			matches := true
++			row.PostSSZMatchesReference = &matches
++		}
++		if o.WritePost != "" && iteration == o.Runs-1 {
++			if err := os.WriteFile(o.WritePost, encoded, 0o644); err != nil { // #nosec G306 -- benchmark artifact.
++				return nil, fmt.Errorf("could not write the post-state: %w", err)
++			}
++		}
++	}
++	row.PeakRSSBytes = peakRSSBytes()
++	return row, nil
++}
++
++func referencePost(fx *Fixture) ([]byte, error) {
++	reference, ok, err := fx.ReadReferencePost()
++	if err != nil {
++		return nil, fmt.Errorf("could not read reference-post.ssz: %w", err)
++	}
++	if !ok {
++		return nil, nil
++	}
++	return reference, nil
++}
++
++func runPrepared(ctx context.Context, o *RunOptions, fx *Fixture, res *Result, progress io.Writer) error {
++	reference, err := referencePost(fx)
++	if err != nil {
++		return err
++	}
++	l, err := load(fx, reference != nil || o.WritePost != "")
++	if err != nil {
++		return err
++	}
++	// Validating the pre-state root also builds Prysm's field tries, the ordinary hashing
++	// cache a running node holds for its head state.
++	preValidationMS, err := checkPreRoot(ctx, fx, l.pre)
++	if err != nil {
++		return err
++	}
++	fmt.Fprintf(progress, "loaded %d validators, %d registrations; pre-state root verified\n", len(l.pre.Validators), len(l.pre.ValidatorRegistrations))
++
++	cache := NewPrepared()
++	bd := &PrepareBreakdown{}
++	start := time.Now()
++	cache.PrepareLegacyKeys(l.pre.Validators, len(l.pre.Validators), l.pre.Builders, bd)
++	seed, err := getSeed(l.pre, l.pre.Epoch, domainOrbit)
++	if err != nil {
++		return err
++	}
++	cache.PrepareRankHashes(seed, len(l.pre.Validators), bd)
++	total := ms(time.Since(start))
++	retained := cache.RetainedBytes()
++	res.Preprocessing = &CategoryReport{
++		Status:     "measured",
++		DurationMS: &total,
++		Scope:      "once per process; the resulting cache is reused by every upgrade trial of this invocation",
++		Notes: "PQ-only advance preparation, measured as one wall-clock interval on all configured threads. " +
++			"(1) compute_legacy_xmss_pubkey and compute_legacy_vrf_root (two SHAKE256 calls) for every validator BLS public key, and compute_legacy_xmss_pubkey for every builder; " +
++			"(2) a membership index over the validators' legacy XMSS keys, used for the reserved-key check of registrations; " +
++			"(3) the get_core_rank tie-break hash sha256(seed || index) of every validator index for the upgrade epoch. " +
++			"Availability: (1) and (2) depend only on BLS public keys, which are immutable and known when a validator or builder is added to the registry; a live node would extend the cache as deposits are processed. " +
++			"(3) depends only on the DOMAIN_ORBIT seed of PQ_FORK_EPOCH, i.e. the RANDAO mix of epoch PQ_FORK_EPOCH - 2, final one full epoch before the last Heze block. " +
++			"Harness assumption: this run prepares from the released final snapshot, so it sees every key of the final registry; that alone does not prove a live node has all of them before the final block. " +
++			"Validators created by the final block's epoch processing, a changed seed after a reorg, or any other stale entry are detected and repaired inside the upgrade (the upgrade compares every cached BLS key and the seed with the state); see cache policy " + policyPreparedCacheMiss + " for that path. " +
++			"Not prepared in advance, and therefore inside upgrade_ms: registration filtering, consolidation resolution, balance and credential updates, validator record construction, builders, queues, attesting-set and proposer selection. " +
++			"Excluded as ordinary existing work or harness setup: reading and decoding the fixture, building Prysm's field tries (pre_validation_ms) and Prysm's pubkey-to-index map.",
++		ClientBreakdownMS: bd,
++		Inputs: []string{
++			"validator BLS public keys (registry)",
++			"builder BLS public keys (registry)",
++			"RANDAO mix of epoch PQ_FORK_EPOCH - 2",
++		},
++		ReusedOrdinary: []string{
++			"Prysm native Heze BeaconState with built field tries (pre-state root already computed)",
++			"Prysm validator pubkey-to-index map",
++		},
++		RetainedBytes:      &retained,
++		ValidatorsPrepared: &bd.Validators,
++		BuildersPrepared:   &bd.Builders,
++	}
++	res.PreUpgrade = &CategoryReport{
++		Status: "not_applicable",
++		Scope:  "additional PQ work between the final Heze block and upgrade_to_pq",
++		Notes: "This implementation schedules no PQ-specific work between the final Heze block and upgrade_to_pq, and adds none to block or epoch processing: " +
++			"the migration cache is not updated when the final block or its epoch processing changes the state. Instead upgrade_to_pq itself verifies the cache against the state it is given and repairs it, " +
++			"so every final-block-dependent cost of this implementation is inside upgrade_ms (category 3). " +
++			"Nothing was moved out of the timer into epoch processing. This is a statement about this implementation's design, not a measurement of a live chain: the released fixture is already after epoch processing and no earlier history was replayed.",
++	}
++	res.StatePolicy = map[string]any{
++		"ownership":              "The decoded pre-state is immutable and shared by all trials. upgrade_to_pq never writes to it: validator records are built into a new registry, balances are copied only when a consolidation changes them, and unchanged fields are shared with the pre-state.",
++		"restoration":            "None needed; every trial starts from the same unmodified pre-state.",
++		"reused_across_trials":   "Pre-state, Prysm field tries and pubkey map, and the PQ migration cache.",
++		"rebuilt_per_trial":      "The complete post-state, including its 2.4M-entry validator registry.",
++		"cache_validation":       "Every trial compares all cached BLS keys and the rank seed against the state inside the timer, whether or not anything changed.",
++		"post_state_hashing":     "Outside upgrade_ms (post_root_ms). Roots of unchanged fields come from Prysm's cached tries; changed fields, including the whole validator registry, are hashed from scratch.",
++		"prepared_from_snapshot": true,
++	}
++
++	for i := range o.Runs {
++		var setupMS *float64
++		if o.Policy == policyPreparedCacheMiss {
++			setupStart := time.Now()
++			cache.Invalidate(o.MissTail, o.MissCorrupt, true)
++			setupMS = fptr(ms(time.Since(setupStart)))
++		}
++		row, err := measureUpgrade(ctx, o, fx, l, cache, reference, i)
++		if err != nil {
++			return err
++		}
++		row.ExperimentSetupMS = setupMS
++		if i == 0 {
++			row.FixtureReadVerifyMS = fptr(l.readVerifyMS)
++			row.DecodeMS = fptr(l.decodeMS)
++			row.PreValidationMS = fptr(preValidationMS)
++		}
++		res.Results = append(res.Results, *row)
++		fmt.Fprintf(progress, "iteration %d: upgrade %.3f ms, post root %s\n", i, row.UpgradeMS, row.PostRoot)
++	}
++	if o.Policy == policyPreparedCacheMiss {
++		res.Preprocessing.Notes += " In this secondary policy the cache is deliberately made stale before every trial (cache_invalidation_setup_ms, outside all categories): the last --cache-miss-tail validators are unknown, --cache-miss-corrupt entries hold keys of a different BLS key, and the rank hashes are absent."
++	}
++	return nil
++}
++
++func runUnprepared(ctx context.Context, o *RunOptions, fx *Fixture, res *Result, progress io.Writer) error {
++	reference, err := referencePost(fx)
++	if err != nil {
++		return err
++	}
++	res.Preprocessing = &CategoryReport{
++		Status: "not_applicable",
++		Scope:  "no advance preparation in this policy",
++		Notes:  "Secondary unprepared baseline: the migration cache starts empty for every trial, so every legacy key derivation, the legacy-key index and all rank hashes are computed inside upgrade_ms. This is deferred precomputable work, not an inherent fork-time cost; see cache policy " + policyPrepared + ".",
++	}
++	res.PreUpgrade = &CategoryReport{
++		Status: "not_applicable",
++		Scope:  "additional PQ work between the final Heze block and upgrade_to_pq",
++		Notes:  "This implementation performs no PQ-specific work between the final Heze block and upgrade_to_pq and adds none to block or epoch processing; all of it is inside upgrade_ms. The fixture is already after epoch processing and no earlier history was replayed.",
++	}
++	res.StatePolicy = map[string]any{
++		"ownership":          "Every trial decodes a fresh pre-state from the fixture bytes and owns it uniquely. upgrade_to_pq does not write to it.",
++		"restoration":        "Fresh decode per trial.",
++		"pre_state_hashing":  map[string]any{policyCold: "none before the upgrade; the pre-state root is verified after the upgrade", policyTreeWarm: "explicit pre-state hashing before the upgrade (tree_warmup_ms)"}[o.Policy],
++		"post_state_hashing": "Outside upgrade_ms (post_root_ms). With the cold policy it includes hashing the unchanged fields from an unhashed pre-state.",
++	}
++	for i := range o.Runs {
++		l, err := load(fx, reference != nil || o.WritePost != "")
++		if err != nil {
++			return err
++		}
++		var warmup *float64
++		if o.Policy == policyTreeWarm {
++			d, err := checkPreRoot(ctx, fx, l.pre)
++			if err != nil {
++				return err
++			}
++			warmup = fptr(d)
++		}
++		row, err := measureUpgrade(ctx, o, fx, l, NewPrepared(), reference, i)
++		if err != nil {
++			return err
++		}
++		row.FixtureReadVerifyMS = fptr(l.readVerifyMS)
++		row.DecodeMS = fptr(l.decodeMS)
++		row.TreeWarmupMS = warmup
++		if o.Policy == policyCold {
++			// Verified after the timed upgrade so validation cannot warm anything it uses.
++			d, err := checkPreRoot(ctx, fx, l.pre)
++			if err != nil {
++				return err
++			}
++			row.PreValidationMS = fptr(d)
++		}
++		res.Results = append(res.Results, *row)
++		fmt.Fprintf(progress, "iteration %d: upgrade %.3f ms, post root %s\n", i, row.UpgradeMS, row.PostRoot)
++	}
++	return nil
++}
++
++func concurrencyInfo() map[string]any {
++	return map[string]any{
++		"gomaxprocs":   runtime.GOMAXPROCS(0),
++		"num_cpu":      runtime.NumCPU(),
++		"upgrade":      "Data-parallel over GOMAXPROCS goroutines: cache verification, registration filtering, validator record construction, candidate collection, rank hashing, orbit selection and the 64 proposer slots. Consolidations and the registration loop are sequential, in spec order.",
++		"note":         "GOMAXPROCS follows the container CPU quota on Go 1.25 and later. Set GOMAXPROCS to pin the thread count.",
++		"hash_library": hashLibrary(),
++	}
++}
++
++func hashLibrary() string {
++	if features.Get().EnableHashtree {
++		return "OffchainLabs/hashtree"
++	}
++	return "prysmaticlabs/gohashtree (Prysm default) for Merkle layers; Go crypto/sha256 and crypto/sha3 elsewhere"
++}
++
++func gcPolicyInfo() map[string]any {
++	gogc := os.Getenv("GOGC")
++	if gogc == "" {
++		gogc = "100 (default)"
++	}
++	memlimit := os.Getenv("GOMEMLIMIT")
++	if memlimit == "" {
++		memlimit = "unset"
++	}
++	return map[string]any{
++		"collector":                     "Go concurrent mark-sweep garbage collector, default settings unless overridden by the environment",
++		"gogc":                          gogc,
++		"gomemlimit":                    memlimit,
++		"forced_gc_before_each_trial":   true,
++		"forced_gc_note":                "runtime.GC() runs before each timed upgrade, outside the timer, to collect setup garbage and the previous trial's post-state. GC is not disabled during the upgrade: cycles and pause time that fall inside the timer are reported per row and are part of upgrade_ms.",
++		"deferred_reclamation":          "The upgrade frees nothing synchronously. Its temporary indexes and the previous post-state are reclaimed by later GC cycles outside the timer.",
++		"allocation_inside_the_upgrade": "Each upgrade allocates a new validator registry (about 152 bytes per validator) and its temporary indexes; bytes_allocated_during_upgrade reports the total per row.",
++	}
++}
++
++func memoryInfo(policy string, res *Result) map[string]any {
++	info := map[string]any{
++		"peak_process_rss_bytes": "getrusage(RUSAGE_SELF) high-water mark of the runner process sampled after each trial. It is a process-lifetime peak: it includes reading and decoding the fixture (the fixture bytes, Prysm's protobuf decode and native state), pre-state hashing, preparation and its retained cache, every earlier trial and post-state hashing. It is not whole-container memory, not a per-trial peak and not upgrade-only allocation.",
++		"go_heap":                "gc.heap_in_use_bytes_* are Go runtime HeapInuse snapshots immediately before and after the timed upgrade; bytes_allocated_during_upgrade is the TotalAlloc difference. Neither is an exact peak.",
++	}
++	if policy == policyPrepared || policy == policyPreparedCacheMiss {
++		info["preparation_in_this_process"] = true
++		if res.Preprocessing != nil && res.Preprocessing.RetainedBytes != nil {
++			info["prepared_cache_retained_bytes"] = *res.Preprocessing.RetainedBytes
++		}
++	} else {
++		info["preparation_in_this_process"] = false
++	}
++	return info
++}
++
++func timingDefinitions() map[string]any {
++	return map[string]any{
++		"upgrade_ms":                  "Category 3. Monotonic wall-clock time of the whole UpgradeToPQ call: from the pre-state and the declared cache to the returned complete post-state.",
++		"upgrade_phases_ms":           "Adapter-defined sequential phases inside upgrade_ms. candidate_collection, core_selection and orbit_selection are parts of attesting_sets; builder_quorum_active_balance is part of builders_deposits_payments_ptc.",
++		"fixture_read_verify_ms":      "Reading state.ssz and checking its size and SHA-256.",
++		"decode_ms":                   "Schema adaptation, Prysm SSZ decode into the native Heze state and registration decoding.",
++		"pre_validation_ms":           "Computing the pinned-schema pre-state root and comparing it with the manifest. Under the prepared policies this happens once before the trials and builds Prysm's field tries; under cold it runs after the timed upgrade.",
++		"tree_warmup_ms":              "tree-warm policy only: explicit pre-state hashing before the upgrade.",
++		"post_root_ms":                "Hashing the complete post-state. The root is always computed from the produced state and then compared with the manifest.",
++		"cache_invalidation_setup_ms": "prepared-cache-miss policy only: making the cache stale before a trial. Experiment setup, outside all categories.",
++		"unreported":                  "post_invariants_ms and teardown_ms are not measured (null).",
++	}
++}
++
++func buildInfo() map[string]any {
++	info := map[string]any{
++		"implementation_revision":  buildAdapterRevision,
++		"client":                   "prysm",
++		"prysm_base_revision":      buildPrysmRevision,
++		"integration_patch_sha256": buildPatchSHA256,
++		"adapter_version":          buildVersion,
++		"spec_revision":            pinnedSpecSHA,
++		"go_version":               runtime.Version(),
++		"goos":                     runtime.GOOS,
++		"goarch":                   runtime.GOARCH,
++		"compiler":                 runtime.Compiler,
++		"build_flags":              buildFlags,
++		"toolchain_image":          buildToolchainImage,
++		"optimization":             "Go compiler defaults (optimizations and inlining enabled), no race detector",
++	}
++	if bi, ok := debug.ReadBuildInfo(); ok {
++		settings := map[string]string{}
++		for _, s := range bi.Settings {
++			switch s.Key {
++			case "-buildmode", "-compiler", "-trimpath", "-tags", "CGO_ENABLED", "GOARCH", "GOOS", "GOAMD64", "GOARM64", "CGO_CFLAGS", "-ldflags", "-gcflags":
++				settings[s.Key] = s.Value
++			}
++		}
++		info["go_build_settings"] = settings
++	}
++	return info
++}
+diff --git a/tools/pq-transition-bench/runner_test.go b/tools/pq-transition-bench/runner_test.go
+new file mode 100644
+index 0000000000..b8ba1475b5
+--- /dev/null
++++ b/tools/pq-transition-bench/runner_test.go
+@@ -0,0 +1,391 @@
++package main
++
++import (
++	"bytes"
++	"encoding/json"
++	"io"
++	"os"
++	"path/filepath"
++	"strconv"
++	"strings"
++	"testing"
++)
++
++func runCLI(t *testing.T, args ...string) (int, string) {
++	t.Helper()
++	var stderr bytes.Buffer
++	code := realMain(args, io.Discard, &stderr)
++	return code, stderr.String()
++}
++
++type decodedResult struct {
++	Manifest      map[string]any `json:"manifest"`
++	CachePolicy   string         `json:"cache_policy"`
++	Build         map[string]any `json:"build"`
++	Preprocessing map[string]any `json:"preprocessing"`
++	PreUpgrade    map[string]any `json:"pre_upgrade"`
++	Results       []struct {
++		Iteration               int            `json:"iteration"`
++		RunKind                 string         `json:"run_kind"`
++		UpgradeMS               *float64       `json:"upgrade_ms"`
++		PostRoot                string         `json:"post_root"`
++		PostSSZMatchesReference *bool          `json:"post_ssz_matches_reference"`
++		Cache                   map[string]any `json:"prepared_cache"`
++	} `json:"results"`
++}
++
++func checkResult(t *testing.T, path string, fixtureDir string, runs int, policy string) *decodedResult {
++	t.Helper()
++	raw, err := os.ReadFile(path)
++	if err != nil {
++		t.Fatal(err)
++	}
++	res := &decodedResult{}
++	if err := json.Unmarshal(raw, res); err != nil {
++		t.Fatal(err)
++	}
++	manifestRaw, err := os.ReadFile(filepath.Join(fixtureDir, "manifest.json"))
++	if err != nil {
++		t.Fatal(err)
++	}
++	var manifest map[string]any
++	if err := json.Unmarshal(manifestRaw, &manifest); err != nil {
++		t.Fatal(err)
++	}
++	for key, want := range manifest {
++		got, _ := json.Marshal(res.Manifest[key])
++		wantJSON, _ := json.Marshal(want)
++		if !bytes.Equal(got, wantJSON) {
++			t.Fatalf("result manifest field %s differs from the fixture manifest", key)
++		}
++	}
++	if res.CachePolicy != policy {
++		t.Fatalf("cache_policy %q, want %q", res.CachePolicy, policy)
++	}
++	if res.Build["implementation_revision"] == "" {
++		t.Fatal("missing build.implementation_revision")
++	}
++	for name, category := range map[string]map[string]any{"preprocessing": res.Preprocessing, "pre_upgrade": res.PreUpgrade} {
++		status, _ := category["status"].(string)
++		if status != "measured" && status != "not_measured" && status != "not_applicable" {
++			t.Fatalf("%s.status is %q", name, status)
++		}
++		if _, ok := category["duration_ms"]; !ok {
++			t.Fatalf("%s has no duration_ms", name)
++		}
++		if status != "measured" && category["duration_ms"] != nil {
++			t.Fatalf("%s is %s but reports a duration", name, status)
++		}
++		if category["scope"] == "" || category["notes"] == "" {
++			t.Fatalf("%s lacks scope or notes", name)
++		}
++	}
++	if len(res.Results) != runs {
++		t.Fatalf("%d result rows for %d runs", len(res.Results), runs)
++	}
++	for i, row := range res.Results {
++		wantKind := "repeated-in-process"
++		if i == 0 {
++			wantKind = "first-in-process"
++		}
++		if row.Iteration != i || row.RunKind != wantKind {
++			t.Fatalf("row %d has iteration %d and run_kind %q", i, row.Iteration, row.RunKind)
++		}
++		if row.UpgradeMS == nil || *row.UpgradeMS < 0 {
++			t.Fatalf("row %d has no upgrade_ms", i)
++		}
++		if row.PostRoot != manifest["expected_post_root"] {
++			t.Fatalf("row %d post_root %s is not the expected root", i, row.PostRoot)
++		}
++		if row.PostSSZMatchesReference == nil || !*row.PostSSZMatchesReference {
++			t.Fatalf("row %d: post-state SSZ was not compared with reference-post.ssz", i)
++		}
++	}
++	return res
++}
++
++// Every released correctness case, under every policy: expected roots, byte-identical
++// post-state SSZ, and a well-formed result document.
++func TestCorrectnessCasesAllPolicies(t *testing.T) {
++	cases := correctnessCases(t)
++	if len(cases) != 11 {
++		t.Fatalf("expected the 11 released correctness cases, found %d", len(cases))
++	}
++	for _, dir := range cases {
++		for _, policy := range policyNames() {
++			t.Run(filepath.Base(dir)+"/"+policy, func(t *testing.T) {
++				out := filepath.Join(t.TempDir(), "result.json")
++				args := []string{"run", "--fixture", dir, "--runs", "3", "--cache-policy", policy, "--output", out}
++				if policy == policyPreparedCacheMiss {
++					args = append(args, "--cache-miss-tail", "2", "--cache-miss-corrupt", "3")
++				}
++				if code, stderr := runCLI(t, args...); code != 0 {
++					t.Fatalf("exit %d: %s", code, stderr)
++				}
++				res := checkResult(t, out, dir, 3, policy)
++				if policy == policyPreparedCacheMiss {
++					for i, row := range res.Results {
++						if row.Cache["validator_legacy_key_cache_missing"] != float64(2) || row.Cache["validator_legacy_key_cache_stale"] != float64(3) {
++							t.Fatalf("row %d did not exercise cache repair: %v", i, row.Cache)
++						}
++					}
++				}
++			})
++		}
++	}
++}
++
++// copyFixture copies a correctness case so a test can tamper with it.
++func copyFixture(t *testing.T, src string) string {
++	t.Helper()
++	dst := t.TempDir()
++	if err := os.CopyFS(dst, os.DirFS(src)); err != nil {
++		t.Fatal(err)
++	}
++	return dst
++}
++
++func editManifest(t *testing.T, dir string, edit func(map[string]any)) {
++	t.Helper()
++	path := filepath.Join(dir, "manifest.json")
++	raw, err := os.ReadFile(path)
++	if err != nil {
++		t.Fatal(err)
++	}
++	var manifest map[string]any
++	if err := json.Unmarshal(raw, &manifest); err != nil {
++		t.Fatal(err)
++	}
++	edit(manifest)
++	raw, err = json.Marshal(manifest)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if err := os.WriteFile(path, raw, 0o600); err != nil {
++		t.Fatal(err)
++	}
++}
++
++func assertNoOutput(t *testing.T, outDir string) {
++	t.Helper()
++	entries, err := os.ReadDir(outDir)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if len(entries) != 0 {
++		t.Fatalf("a failed run left %d file(s) in the results directory, e.g. %s", len(entries), entries[0].Name())
++	}
++}
++
++func TestFailuresLeaveNoResult(t *testing.T) {
++	source := filepath.Join(fixtureRoot(t), "correctness", "consolidations")
++
++	tamper := map[string]func(t *testing.T, dir string){
++		"wrong expected root": func(t *testing.T, dir string) {
++			editManifest(t, dir, func(m map[string]any) { m["expected_post_root"] = "0x" + strings.Repeat("00", 32) })
++		},
++		"wrong pre-state root": func(t *testing.T, dir string) {
++			editManifest(t, dir, func(m map[string]any) { m["pre_state_root"] = "0x" + strings.Repeat("11", 32) })
++		},
++		"missing expected root": func(t *testing.T, dir string) {
++			editManifest(t, dir, func(m map[string]any) { delete(m, "expected_post_root") })
++		},
++		"unsupported spec": func(t *testing.T, dir string) {
++			editManifest(t, dir, func(m map[string]any) { m["spec_sha"] = strings.Repeat("a", 40) })
++		},
++		"unsupported manifest version": func(t *testing.T, dir string) {
++			editManifest(t, dir, func(m map[string]any) { m["format_version"] = 2 })
++		},
++		"corrupt input byte": func(t *testing.T, dir string) {
++			path := filepath.Join(dir, "state.ssz")
++			data, err := os.ReadFile(path)
++			if err != nil {
++				t.Fatal(err)
++			}
++			data[len(data)-1] ^= 1
++			if err := os.WriteFile(path, data, 0o600); err != nil {
++				t.Fatal(err)
++			}
++		},
++		"truncated input": func(t *testing.T, dir string) {
++			path := filepath.Join(dir, "state.ssz")
++			data, err := os.ReadFile(path)
++			if err != nil {
++				t.Fatal(err)
++			}
++			if err := os.WriteFile(path, data[:len(data)/2], 0o600); err != nil {
++				t.Fatal(err)
++			}
++		},
++		// A corrupted state whose checksum and size were "fixed up" in the manifest must
++		// still be rejected, by the pre-state root.
++		"corrupt input with matching checksum": func(t *testing.T, dir string) {
++			path := filepath.Join(dir, "state.ssz")
++			data, err := os.ReadFile(path)
++			if err != nil {
++				t.Fatal(err)
++			}
++			data[100] ^= 1
++			if err := os.WriteFile(path, data, 0o600); err != nil {
++				t.Fatal(err)
++			}
++			sum := sha256Sum(data)
++			editManifest(t, dir, func(m map[string]any) { m["pre_state_sha256"] = strings.TrimPrefix(encodeRoot(sum), "0x") })
++		},
++		"malformed manifest": func(t *testing.T, dir string) {
++			if err := os.WriteFile(filepath.Join(dir, "manifest.json"), []byte("{"), 0o600); err != nil {
++				t.Fatal(err)
++			}
++		},
++		"different preset": func(t *testing.T, dir string) {
++			path := filepath.Join(dir, "presets", "pq.yaml")
++			data, err := os.ReadFile(path)
++			if err != nil {
++				t.Fatal(err)
++			}
++			data = bytes.Replace(data, []byte("PTC_SIZE_PQ: 32"), []byte("PTC_SIZE_PQ: 64"), 1)
++			if err := os.WriteFile(path, data, 0o600); err != nil {
++				t.Fatal(err)
++			}
++		},
++		"different fork epoch": func(t *testing.T, dir string) {
++			path := filepath.Join(dir, "config.yaml")
++			data, err := os.ReadFile(path)
++			if err != nil {
++				t.Fatal(err)
++			}
++			if err := os.WriteFile(path, append(data, []byte("\nPQ_FORK_EPOCH: 11\n")...), 0o600); err != nil {
++				t.Fatal(err)
++			}
++		},
++		"missing state": func(t *testing.T, dir string) {
++			if err := os.Remove(filepath.Join(dir, "state.ssz")); err != nil {
++				t.Fatal(err)
++			}
++		},
++	}
++	for name, apply := range tamper {
++		for _, policy := range []string{policyPrepared, policyCold} {
++			t.Run(name+"/"+policy, func(t *testing.T) {
++				dir := copyFixture(t, source)
++				apply(t, dir)
++				outDir := t.TempDir()
++				code, stderr := runCLI(t, "run", "--fixture", dir, "--runs", "2", "--cache-policy", policy, "--output", filepath.Join(outDir, "result.json"))
++				if code != 1 {
++					t.Fatalf("exit %d, want 1; stderr: %s", code, stderr)
++				}
++				if stderr == "" {
++					t.Fatal("no diagnostic on stderr")
++				}
++				assertNoOutput(t, outDir)
++			})
++		}
++	}
++}
++
++func TestInvalidArguments(t *testing.T) {
++	fixture := filepath.Join(fixtureRoot(t), "correctness", "all-self")
++	outDir := t.TempDir()
++	out := filepath.Join(outDir, "result.json")
++	base := func(runs, policy string) []string {
++		return []string{"run", "--fixture", fixture, "--runs", runs, "--cache-policy", policy, "--output", out}
++	}
++	cases := map[string][]string{
++		"no command":          {},
++		"unknown command":     {"benchmark"},
++		"zero runs":           base("0", policyPrepared),
++		"negative runs":       base("-1", policyPrepared),
++		"non-numeric runs":    base("many", policyPrepared),
++		"unsupported policy":  base("1", "warm"),
++		"empty policy":        base("1", ""),
++		"missing fixture":     {"run", "--runs", "1", "--cache-policy", policyPrepared, "--output", out},
++		"missing output":      {"run", "--fixture", fixture, "--runs", "1", "--cache-policy", policyPrepared},
++		"missing runs":        {"run", "--fixture", fixture, "--cache-policy", policyPrepared, "--output", out},
++		"unknown flag":        append(base("1", policyPrepared), "--fast"),
++		"positional argument": append(base("1", policyPrepared), "extra"),
++		"miss flags on other": append(base("1", policyPrepared), "--cache-miss-tail", "5"),
++	}
++	for name, args := range cases {
++		t.Run(name, func(t *testing.T) {
++			if code, _ := runCLI(t, args...); code != 2 {
++				t.Fatalf("exit %d, want 2", code)
++			}
++			assertNoOutput(t, outDir)
++		})
++	}
++
++	t.Run("nonexistent fixture", func(t *testing.T) {
++		code, _ := runCLI(t, "run", "--fixture", filepath.Join(outDir, "absent"), "--runs", "1", "--cache-policy", policyPrepared, "--output", out)
++		if code != 1 {
++			t.Fatalf("exit %d, want 1", code)
++		}
++		assertNoOutput(t, outDir)
++	})
++	t.Run("nonexistent output directory", func(t *testing.T) {
++		code, _ := runCLI(t, "run", "--fixture", fixture, "--runs", "1", "--cache-policy", policyPrepared, "--output", filepath.Join(outDir, "absent", "result.json"))
++		if code != 1 {
++			t.Fatalf("exit %d, want 1", code)
++		}
++	})
++	t.Run("existing output is not replaced", func(t *testing.T) {
++		dir := t.TempDir()
++		existing := filepath.Join(dir, "result.json")
++		if err := os.WriteFile(existing, []byte("old"), 0o600); err != nil {
++			t.Fatal(err)
++		}
++		code, _ := runCLI(t, "run", "--fixture", fixture, "--runs", "1", "--cache-policy", policyPrepared, "--output", existing)
++		if code != 1 {
++			t.Fatalf("exit %d, want 1", code)
++		}
++		if data, _ := os.ReadFile(existing); string(data) != "old" {
++			t.Fatal("an existing output file was modified")
++		}
++	})
++}
++
++// The upgrade must not modify the pre-state: after several upgrades from one decoded
++// pre-state, its root and the data the upgrade reads are unchanged.
++func TestUpgradeLeavesPreStateUntouched(t *testing.T) {
++	for _, name := range []string{"consolidations", "threshold-edges", "builder-payment-quorum", "source-deposits-and-withdrawals"} {
++		t.Run(name, func(t *testing.T) {
++			fx, err := LoadFixture(filepath.Join(fixtureRoot(t), "correctness", name))
++			if err != nil {
++				t.Fatal(err)
++			}
++			l, err := load(fx, false)
++			if err != nil {
++				t.Fatal(err)
++			}
++			snapshot := func() string {
++				var b strings.Builder
++				for i := range l.pre.Validators {
++					v := &l.pre.Validators[i]
++					b.Write(v.PublicKey[:])
++					b.Write(v.WithdrawalCredentials[:])
++					b.WriteString(strconv.FormatUint(v.EffectiveBalance, 10) + "/" + strconv.FormatUint(uint64(v.ExitEpoch), 10) + "/" + strconv.FormatUint(uint64(v.WithdrawableEpoch), 10) + "/" + strconv.FormatUint(l.pre.Balances[i], 10) + ";")
++				}
++				for _, d := range l.pre.PendingDeposits {
++					b.Write(d.PublicKey)
++				}
++				for _, p := range l.pre.BuilderPendingPayments {
++					b.WriteString(p.String())
++				}
++				b.WriteString(strconv.Itoa(len(l.pre.BuilderPendingWithdrawals)))
++				return b.String()
++			}
++			before := snapshot()
++			cache := NewPrepared()
++			for range 3 {
++				if _, _, err := UpgradeToPQ(l.pre, fx.Config, cache); err != nil {
++					t.Fatal(err)
++				}
++			}
++			if snapshot() != before {
++				t.Fatal("the upgrade modified the pre-state")
++			}
++			if _, err := checkPreRoot(t.Context(), fx, l.pre); err != nil {
++				t.Fatal(err)
++			}
++		})
++	}
++}
+diff --git a/tools/pq-transition-bench/selection.go b/tools/pq-transition-bench/selection.go
+new file mode 100644
+index 0000000000..36ffc9b912
+--- /dev/null
++++ b/tools/pq-transition-bench/selection.go
+@@ -0,0 +1,489 @@
++package main
++
++import (
++	"encoding/binary"
++	"fmt"
++	"slices"
++	"sync/atomic"
++	"time"
++
++	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/helpers"
++	"github.com/OffchainLabs/prysm/v7/config/params"
++	"github.com/OffchainLabs/prysm/v7/consensus-types/primitives"
++)
++
++func ethEpoch(e uint64) primitives.Epoch { return primitives.Epoch(e) }
++
++// shuffler evaluates compute_shuffled_index for one seed. The per-round pivot hashes depend
++// only on the seed, so they are computed once.
++type shuffler struct {
++	seed   [32]byte
++	pivots []uint64
++}
++
++func newShuffler(seed [32]byte) *shuffler {
++	rounds := int(params.BeaconConfig().ShuffleRoundCount)
++	s := &shuffler{seed: seed, pivots: make([]uint64, rounds)}
++	var buf [33]byte
++	copy(buf[:32], seed[:])
++	for r := range rounds {
++		buf[32] = byte(r)
++		h := sha256Sum(buf[:])
++		s.pivots[r] = binary.LittleEndian.Uint64(h[:8])
++	}
++	return s
++}
++
++// index returns compute_shuffled_index(index, count, seed).
++func (s *shuffler) index(index, count uint64) uint64 {
++	var buf [37]byte
++	copy(buf[:32], s.seed[:])
++	for r, raw := range s.pivots {
++		pivot := raw % count
++		flip := (pivot + count - index) % count
++		position := max(index, flip)
++		buf[32] = byte(r)
++		binary.LittleEndian.PutUint32(buf[33:], uint32(position>>8))
++		source := sha256Sum(buf[:])
++		if (source[(position&0xff)>>3]>>(position&0x7))&1 == 1 {
++			index = flip
++		}
++	}
++	return index
++}
++
++// shuffledList returns the list L with L[i] = indices[compute_shuffled_index(i, len, seed)],
++// using Prysm's whole-list swap-or-not implementation.
++func shuffledList(indices []uint64, seed [32]byte) ([]primitives.ValidatorIndex, error) {
++	list := make([]primitives.ValidatorIndex, len(indices))
++	for i, v := range indices {
++		list[i] = primitives.ValidatorIndex(v)
++	}
++	return helpers.UnshuffleList(list, seed)
++}
++
++// selection computes the attesting sets and proposer lookahead of the post-state.
++type selection struct {
++	pre   *PreState
++	post  *PQState
++	cfg   *Config
++	cache *Prepared
++	stats *UpgradeStats
++	epoch uint64
++
++	// candidates[k] is get_attesting_candidates(post, epoch + k), ascending.
++	candidates [2][]uint64
++}
++
++// newSelection collects the attesting candidates of the upgrade epoch and the next. Only
++// registered validators can be candidates: compute_validators exits every other validator
++// at the upgrade epoch.
++func newSelection(pre *PreState, post *PQState, cfg *Config, cache *Prepared, regOf []int32, stats *UpgradeStats) (*selection, error) {
++	s := &selection{pre: pre, post: post, cfg: cfg, cache: cache, stats: stats, epoch: pre.Epoch}
++	start := time.Now()
++	n := len(post.Validators)
++	chunks := chunkCount(n, 16384)
++	parts := make([][2][]uint64, chunks)
++	epoch := s.epoch
++	parallelFor(n, 16384, func(chunk, lo, hi int) {
++		var current, next []uint64
++		for i := lo; i < hi; i++ {
++			if regOf[i] == noRegistration {
++				continue
++			}
++			v := &post.Validators[i]
++			if v.Slashed {
++				continue
++			}
++			if v.ActivationEpoch <= epoch && epoch < v.ExitEpoch {
++				current = append(current, uint64(i))
++			}
++			if v.ActivationEpoch <= epoch+1 && epoch+1 < v.ExitEpoch {
++				next = append(next, uint64(i))
++			}
++		}
++		parts[chunk] = [2][]uint64{current, next}
++	})
++	for k := range 2 {
++		total := 0
++		for _, p := range parts {
++			total += len(p[k])
++		}
++		s.candidates[k] = make([]uint64, 0, total)
++		for _, p := range parts {
++			s.candidates[k] = append(s.candidates[k], p[k]...)
++		}
++	}
++	stats.Counts.CandidatesUpgradeEpoch = len(s.candidates[0])
++	stats.Counts.CandidatesNextEpoch = len(s.candidates[1])
++	stats.Phases.CandidateCollection = ms(time.Since(start))
++	return s, nil
++}
++
++type rankedCandidate struct {
++	index uint64
++	hash  uint64
++}
++
++// initializeAttestingSets is initialize_attesting_sets of the pinned draft.
++func (s *selection) initializeAttestingSets() error {
++	epoch := s.epoch
++	sets := &s.post.AttestingSets
++	for i := range sets {
++		sets[i] = AttestingSet{Core: []uint64{}, Orbit: []uint64{}}
++	}
++	if epoch > 0 {
++		sets[(epoch-1)%attestingSetEpochs] = AttestingSet{Epoch: epoch - 1, Core: []uint64{}, Orbit: []uint64{}}
++	}
++
++	start := time.Now()
++	seed, err := getSeed(s.pre, epoch, domainOrbit)
++	if err != nil {
++		return err
++	}
++	core, err := s.selectCore(seed)
++	if err != nil {
++		return err
++	}
++	inCore := newBitset(len(s.post.Validators))
++	for _, index := range core {
++		inCore.set(index)
++	}
++	s.stats.Counts.CoreSize = len(core)
++	s.stats.Phases.CoreSelection = ms(time.Since(start))
++
++	start = time.Now()
++	for k := range uint64(2) {
++		e := epoch + k
++		orbitSeed := seed
++		if k > 0 {
++			if orbitSeed, err = getSeed(s.pre, e, domainOrbit); err != nil {
++				return err
++			}
++		}
++		orbitCandidates := make([]uint64, 0, len(s.candidates[k]))
++		for _, index := range s.candidates[k] {
++			if !inCore.has(index) {
++				orbitCandidates = append(orbitCandidates, index)
++			}
++		}
++		orbit := computeOrbitIndices(orbitSeed, orbitCandidates, s.cfg.OrbitSize)
++		sets[e%attestingSetEpochs] = AttestingSet{
++			Epoch:               e,
++			Core:                core,
++			Orbit:               orbit,
++			OrbitCandidateCount: uint64(len(orbitCandidates)),
++		}
++		if k == 0 {
++			s.stats.Counts.OrbitSizeUpgradeEpoch = len(orbit)
++		} else {
++			s.stats.Counts.OrbitSizeNextEpoch = len(orbit)
++		}
++	}
++	s.stats.Phases.OrbitSelection = ms(time.Since(start))
++	return nil
++}
++
++// computeOrbitIndices is compute_orbit_indices of the pinned draft.
++func computeOrbitIndices(seed [32]byte, orbitCandidates []uint64, orbitSize uint64) []uint64 {
++	total := uint64(len(orbitCandidates))
++	count := int(min(orbitSize, total))
++	orbit := make([]uint64, count)
++	if count == 0 {
++		return orbit
++	}
++	sh := newShuffler(seed)
++	parallelFor(count, 32, func(_, lo, hi int) {
++		for i := lo; i < hi; i++ {
++			orbit[i] = orbitCandidates[sh.index(uint64(i), total)]
++		}
++	})
++	slices.Sort(orbit)
++	return orbit
++}
++
++// selectCore returns the first CORE_SIZE candidates of the upgrade epoch with
++// exit_epoch == FAR_FUTURE_EPOCH, ordered by get_core_rank:
++// (MAX_EFFECTIVE_BALANCE_PQ - effective_balance, hash, index), lowest first.
++//
++// Ranking every eligible candidate is unnecessary: effective balances are bucketed to find
++// the balance at the core boundary, every candidate above it is in the core, and the
++// tie-break hash is only needed for candidates with exactly that balance.
++func (s *selection) selectCore(seed [32]byte) ([]uint64, error) {
++	validators := s.post.Validators
++	farFuture := uint64(params.BeaconConfig().FarFutureEpoch)
++	increment := params.BeaconConfig().EffectiveBalanceIncrement
++	coreSize := int(s.cfg.CoreSize)
++
++	eligible := make([]uint64, 0, len(s.candidates[0]))
++	for _, index := range s.candidates[0] {
++		if validators[index].ExitEpoch == farFuture {
++			eligible = append(eligible, index)
++		}
++	}
++	s.stats.Counts.RankedCandidates = len(eligible)
++
++	cacheUsable := s.cache.rankSeedValid && s.cache.rankSeed == seed
++	s.stats.Reconcile.RankHashCacheUsable = cacheUsable
++	var computed atomic.Int64
++	rank := func(indices []uint64) []rankedCandidate {
++		out := make([]rankedCandidate, len(indices))
++		parallelFor(len(indices), 4096, func(_, lo, hi int) {
++			misses := 0
++			for i := lo; i < hi; i++ {
++				index := indices[i]
++				out[i].index = index
++				if cacheUsable && index < uint64(len(s.cache.rankHash)) {
++					out[i].hash = s.cache.rankHash[index]
++				} else {
++					out[i].hash = rankHashOf(&seed, index)
++					misses++
++				}
++			}
++			computed.Add(int64(misses))
++		})
++		return out
++	}
++	byRank := func(a, b rankedCandidate) int {
++		balanceA, balanceB := validators[a.index].EffectiveBalance, validators[b.index].EffectiveBalance
++		if balanceA != balanceB {
++			if balanceA > balanceB {
++				return -1
++			}
++			return 1
++		}
++		if a.hash != b.hash {
++			if a.hash < b.hash {
++				return -1
++			}
++			return 1
++		}
++		if a.index < b.index {
++			return -1
++		}
++		if a.index > b.index {
++			return 1
++		}
++		return 0
++	}
++	finish := func(ranked []rankedCandidate) []uint64 {
++		slices.SortFunc(ranked, byRank)
++		if len(ranked) > coreSize {
++			ranked = ranked[:coreSize]
++		}
++		core := make([]uint64, len(ranked))
++		for i, c := range ranked {
++			core[i] = c.index
++		}
++		s.stats.Reconcile.RankHashesComputedNow = int(computed.Load())
++		return core
++	}
++
++	// Bucket by effective balance in increments. Fall back to ranking everything when a
++	// balance is not a whole number of increments.
++	buckets := make([]int, maxEffectiveBalancePQ/increment+1)
++	bucketed := true
++	for _, index := range eligible {
++		balance := validators[index].EffectiveBalance
++		if balance > maxEffectiveBalancePQ {
++			return nil, fmt.Errorf("validator %d has effective balance %d above MAX_EFFECTIVE_BALANCE_PQ", index, balance)
++		}
++		if balance%increment != 0 {
++			bucketed = false
++			continue
++		}
++		buckets[balance/increment]++
++	}
++	if len(eligible) <= coreSize || !bucketed {
++		return finish(rank(eligible)), nil
++	}
++
++	// Find the boundary balance: the highest balance at which the core fills up.
++	above := 0
++	boundary := len(buckets) - 1
++	for ; boundary >= 0; boundary-- {
++		if above+buckets[boundary] >= coreSize {
++			break
++		}
++		above += buckets[boundary]
++	}
++	boundaryBalance := uint64(boundary) * increment
++	need := coreSize - above
++
++	definite := make([]uint64, 0, above)
++	ties := make([]uint64, 0, buckets[boundary])
++	for _, index := range eligible {
++		switch balance := validators[index].EffectiveBalance; {
++		case balance > boundaryBalance:
++			definite = append(definite, index)
++		case balance == boundaryBalance:
++			ties = append(ties, index)
++		}
++	}
++	s.stats.Counts.CoreTieCandidates = len(ties)
++
++	rankedTies := rank(ties)
++	if len(rankedTies) > need {
++		rankedTies = lowestByHash(rankedTies, need)
++	}
++	return finish(append(rank(definite), rankedTies...)), nil
++}
++
++// lowestByHash returns the need candidates with the lowest (hash, index), in any order. All
++// candidates have the same effective balance. A histogram over the top 16 bits of the hash
++// finds the bucket holding the boundary, so only that bucket has to be sorted.
++func lowestByHash(candidates []rankedCandidate, need int) []rankedCandidate {
++	var histogram [1 << 16]int
++	for _, c := range candidates {
++		histogram[c.hash>>48]++
++	}
++	below := 0
++	cut := 0
++	for ; cut < len(histogram); cut++ {
++		if below+histogram[cut] >= need {
++			break
++		}
++		below += histogram[cut]
++	}
++	selected := make([]rankedCandidate, 0, need)
++	boundary := make([]rankedCandidate, 0, histogram[cut])
++	for _, c := range candidates {
++		switch top := int(c.hash >> 48); {
++		case top < cut:
++			selected = append(selected, c)
++		case top == cut:
++			boundary = append(boundary, c)
++		}
++	}
++	slices.SortFunc(boundary, func(a, b rankedCandidate) int {
++		if a.hash != b.hash {
++			if a.hash < b.hash {
++				return -1
++			}
++			return 1
++		}
++		if a.index < b.index {
++			return -1
++		}
++		if a.index > b.index {
++			return 1
++		}
++		return 0
++	})
++	return append(selected, boundary[:need-len(selected)]...)
++}
++
++// computeProposerLookahead fills proposer_lookahead with get_beacon_proposer_indices of the
++// upgrade epoch and the next. The 64 slots are independent and are sampled concurrently.
++func (s *selection) computeProposerLookahead() error {
++	bc := params.BeaconConfig()
++	slotsPerEpoch := uint64(bc.SlotsPerEpoch)
++	lookaheadEpochs := uint64(bc.MinSeedLookahead) + 1
++	if lookaheadEpochs != 2 || slotsPerEpoch*lookaheadEpochs != proposerLookaheadLength {
++		return fmt.Errorf("unsupported proposer lookahead shape")
++	}
++	lookahead := make([]uint64, proposerLookaheadLength)
++	var (
++		attempts     atomic.Uint64
++		computed     atomic.Uint64
++		fullShuffles atomic.Int64
++	)
++	type job struct {
++		slot    int
++		seed    [32]byte
++		indices []uint64
++	}
++	jobs := make([]job, 0, proposerLookaheadLength)
++	for k := range lookaheadEpochs {
++		e := s.epoch + k
++		indices := s.candidates[k]
++		if len(indices) == 0 {
++			return fmt.Errorf("no attesting candidates at epoch %d: the upgrade needs at least one registered validator", e)
++		}
++		epochSeed, err := getSeed(s.pre, e, bc.DomainBeaconProposer)
++		if err != nil {
++			return err
++		}
++		startSlot := e * slotsPerEpoch
++		for i := range slotsPerEpoch {
++			var buf [40]byte
++			copy(buf[:32], epochSeed[:])
++			binary.LittleEndian.PutUint64(buf[32:], startSlot+i)
++			jobs = append(jobs, job{slot: int(k*slotsPerEpoch + i), seed: sha256Sum(buf[:]), indices: indices})
++		}
++	}
++	errs := make([]error, len(jobs))
++	// Slots need very different numbers of samples, so workers take jobs from a shared
++	// counter instead of fixed ranges.
++	var next atomic.Int64
++	parallelFor(chunkCount(len(jobs), 1), 1, func(_, _, _ int) {
++		for {
++			j := int(next.Add(1)) - 1
++			if j >= len(jobs) {
++				return
++			}
++			proposer, a, c, full, err := s.sampleProposer(jobs[j].indices, jobs[j].seed)
++			lookahead[jobs[j].slot] = proposer
++			errs[j] = err
++			attempts.Add(a)
++			computed.Add(c)
++			if full {
++				fullShuffles.Add(1)
++			}
++		}
++	})
++	for _, err := range errs {
++		if err != nil {
++			return err
++		}
++	}
++	s.post.ProposerLookahead = lookahead
++	s.stats.Counts.ProposerSamplingAttempts = attempts.Load()
++	s.stats.Counts.ProposerShuffledIndexComputed = computed.Load()
++	s.stats.Counts.ProposerFullShuffles = int(fullShuffles.Load())
++	return nil
++}
++
++// sampleProposer is compute_balance_weighted_selection(size=1, shuffle_indices=True) with
++// the PQ threshold. Shuffled positions are computed one at a time while few samples are
++// needed; once the attempts approach the cost of shuffling the whole candidate list, the
++// list is shuffled once and the remaining attempts are lookups.
++func (s *selection) sampleProposer(indices []uint64, seed [32]byte) (proposer, attempts, computed uint64, fullShuffle bool, err error) {
++	validators := s.post.Validators
++	total := uint64(len(indices))
++	sh := newShuffler(seed)
++	singleLimit := max(uint64(32), total/128)
++	var (
++		full        []primitives.ValidatorIndex
++		randomBytes [32]byte
++		buf         [40]byte
++	)
++	copy(buf[:32], seed[:])
++	for i := uint64(0); ; i++ {
++		if i%16 == 0 {
++			binary.LittleEndian.PutUint64(buf[32:], i/16)
++			randomBytes = sha256Sum(buf[:])
++		}
++		position := i % total
++		var candidate uint64
++		switch {
++		case full != nil:
++			candidate = uint64(full[position])
++		case computed >= singleLimit:
++			if full, err = shuffledList(indices, seed); err != nil {
++				return 0, 0, 0, false, err
++			}
++			fullShuffle = true
++			candidate = uint64(full[position])
++		default:
++			candidate = indices[sh.index(position, total)]
++			computed++
++		}
++		offset := i % 16 * 2
++		randomValue := uint64(binary.LittleEndian.Uint16(randomBytes[offset:]))
++		attempts++
++		if validators[candidate].EffectiveBalance*maxRandomValue >= maxEffectiveBalancePQ*randomValue {
++			return candidate, attempts, computed, fullShuffle, nil
++		}
++	}
++}
+diff --git a/tools/pq-transition-bench/shake_test.go b/tools/pq-transition-bench/shake_test.go
+new file mode 100644
+index 0000000000..bfbc0a7c83
+--- /dev/null
++++ b/tools/pq-transition-bench/shake_test.go
+@@ -0,0 +1,5 @@
++package main
++
++import "crypto/sha3"
++
++func shake256Reference(data []byte) []byte { return sha3.SumSHAKE256(data, 36) }
+diff --git a/tools/pq-transition-bench/unit_test.go b/tools/pq-transition-bench/unit_test.go
+new file mode 100644
+index 0000000000..3dcc788dc9
+--- /dev/null
++++ b/tools/pq-transition-bench/unit_test.go
+@@ -0,0 +1,306 @@
++package main
++
++import (
++	"bytes"
++	"encoding/binary"
++	"math/rand"
++	"slices"
++	"testing"
++
++	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/helpers"
++	"github.com/OffchainLabs/prysm/v7/beacon-chain/state/stateutil"
++	"github.com/OffchainLabs/prysm/v7/consensus-types/primitives"
++)
++
++func testSeed(b byte) [32]byte {
++	var seed [32]byte
++	for i := range seed {
++		seed[i] = b + byte(i)
++	}
++	return seed
++}
++
++// The shuffler must agree with Prysm's compute_shuffled_index, and the whole-list shuffle
++// used as the proposer-sampling fallback must agree with the shuffler.
++func TestShufflerMatchesPrysm(t *testing.T) {
++	for _, count := range []uint64{1, 2, 3, 31, 257, 1000, 8192} {
++		seed := testSeed(byte(count))
++		sh := newShuffler(seed)
++		indices := make([]uint64, count)
++		for i := range indices {
++			indices[i] = uint64(i)*7 + 3
++		}
++		list, err := shuffledList(indices, seed)
++		if err != nil {
++			t.Fatal(err)
++		}
++		for i := range count {
++			want, err := helpers.ComputeShuffledIndex(primitives.ValidatorIndex(i), count, seed, true)
++			if err != nil {
++				t.Fatal(err)
++			}
++			got := sh.index(i, count)
++			if got != uint64(want) {
++				t.Fatalf("count %d index %d: shuffler %d, Prysm %d", count, i, got, want)
++			}
++			if uint64(list[i]) != indices[got] {
++				t.Fatalf("count %d index %d: whole-list shuffle disagrees with compute_shuffled_index", count, i)
++			}
++		}
++	}
++}
++
++func naiveLowest(candidates []rankedCandidate, need int) []rankedCandidate {
++	sorted := slices.Clone(candidates)
++	slices.SortFunc(sorted, func(a, b rankedCandidate) int {
++		if a.hash != b.hash {
++			if a.hash < b.hash {
++				return -1
++			}
++			return 1
++		}
++		return int(int64(a.index) - int64(b.index))
++	})
++	return sorted[:need]
++}
++
++func TestLowestByHash(t *testing.T) {
++	rng := rand.New(rand.NewSource(1))
++	for trial := range 200 {
++		n := 1 + rng.Intn(3000)
++		candidates := make([]rankedCandidate, n)
++		for i := range candidates {
++			hash := rng.Uint64()
++			switch trial % 4 {
++			case 1: // heavy collisions in the top bits
++				hash &= 0x0000ffffffffffff
++			case 2: // identical hashes: only the index breaks ties
++				hash = 42
++			case 3:
++				hash = uint64(rng.Intn(5)) << 48
++			}
++			candidates[i] = rankedCandidate{index: uint64(i), hash: hash}
++		}
++		rng.Shuffle(n, func(a, b int) { candidates[a], candidates[b] = candidates[b], candidates[a] })
++		need := 1 + rng.Intn(n)
++		got := lowestByHash(slices.Clone(candidates), need)
++		want := naiveLowest(candidates, need)
++		less := func(a, b rankedCandidate) int { return int(int64(a.index) - int64(b.index)) }
++		slices.SortFunc(got, less)
++		slices.SortFunc(want, less)
++		if !slices.Equal(got, want) {
++			t.Fatalf("trial %d: lowestByHash(n=%d, need=%d) differs from a full sort", trial, n, need)
++		}
++	}
++}
++
++// selectCore must equal sorting every eligible candidate by get_core_rank, for bucketed and
++// non-bucketed effective balances, with and without a usable rank-hash cache.
++func TestSelectCoreMatchesFullSort(t *testing.T) {
++	rng := rand.New(rand.NewSource(7))
++	seed := testSeed(9)
++	for trial := range 60 {
++		n := 50 + rng.Intn(4000)
++		post := &PQState{Validators: make([]PQValidator, n)}
++		var candidates []uint64
++		for i := range post.Validators {
++			v := &post.Validators[i]
++			switch trial % 3 {
++			case 0:
++				v.EffectiveBalance = uint64(32+rng.Intn(3)) * 1_000_000_000
++			case 1:
++				v.EffectiveBalance = uint64(rng.Intn(8193)) * 1_000_000_000
++			case 2:
++				v.EffectiveBalance = uint64(rng.Int63n(int64(maxEffectiveBalancePQ) + 1))
++			}
++			v.ExitEpoch = ^uint64(0)
++			if rng.Intn(10) == 0 {
++				v.ExitEpoch = 1000
++			}
++			if rng.Intn(8) != 0 {
++				candidates = append(candidates, uint64(i))
++			}
++		}
++		cfg := &Config{CoreSize: uint64(1 + rng.Intn(600))}
++		cache := NewPrepared()
++		if trial%2 == 0 {
++			cache.PrepareRankHashes(seed, n/2, &PrepareBreakdown{})
++		}
++		s := &selection{post: post, cfg: cfg, cache: cache, stats: &UpgradeStats{}}
++		s.candidates[0] = candidates
++		got, err := s.selectCore(seed)
++		if err != nil {
++			t.Fatal(err)
++		}
++
++		var eligible []uint64
++		for _, index := range candidates {
++			if post.Validators[index].ExitEpoch == ^uint64(0) {
++				eligible = append(eligible, index)
++			}
++		}
++		slices.SortFunc(eligible, func(a, b uint64) int {
++			ka := [3]uint64{maxEffectiveBalancePQ - post.Validators[a].EffectiveBalance, rankHashOf(&seed, a), a}
++			kb := [3]uint64{maxEffectiveBalancePQ - post.Validators[b].EffectiveBalance, rankHashOf(&seed, b), b}
++			return slices.Compare(ka[:], kb[:])
++		})
++		want := eligible[:min(len(eligible), int(cfg.CoreSize))]
++		if !slices.Equal(got, want) {
++			t.Fatalf("trial %d: selectCore differs from a full get_core_rank sort (n=%d core=%d)", trial, n, cfg.CoreSize)
++		}
++	}
++}
++
++func randomValidators(rng *rand.Rand, n int) []stateutil.CompactValidator {
++	validators := make([]stateutil.CompactValidator, n)
++	for i := range validators {
++		rng.Read(validators[i].PublicKey[:])
++	}
++	return validators
++}
++
++func assertCacheMatches(t *testing.T, cache *Prepared, validators []stateutil.CompactValidator) {
++	t.Helper()
++	if len(cache.entries) != len(validators) {
++		t.Fatalf("cache has %d entries for %d validators", len(cache.entries), len(validators))
++	}
++	d := newDeriver()
++	for i := range validators {
++		var want legacyEntry
++		d.entry(&validators[i].PublicKey, &want)
++		if cache.entries[i] != want {
++			t.Fatalf("cache entry %d is wrong after reconcile", i)
++		}
++		if !cache.keySet.contains(cache.entries, &want.XMSS) {
++			t.Fatalf("legacy key of validator %d is missing from the index", i)
++		}
++	}
++}
++
++// reconcile must leave the cache exactly matching the registry whatever state it starts in:
++// empty, complete, truncated, stale, or longer than the registry.
++func TestReconcileRepairsCache(t *testing.T) {
++	rng := rand.New(rand.NewSource(3))
++	validators := randomValidators(rng, 5000)
++	d := newDeriver()
++
++	cache := NewPrepared()
++	stats := &ReconcileStats{}
++	cache.reconcile(validators, stats)
++	if stats.ValidatorKeyMissing != len(validators) || stats.ValidatorKeyHits != 0 {
++		t.Fatalf("empty cache: unexpected stats %+v", stats)
++	}
++	assertCacheMatches(t, cache, validators)
++
++	stats = &ReconcileStats{}
++	cache.reconcile(validators, stats)
++	if stats.ValidatorKeyHits != len(validators) || stats.ValidatorKeyStale != 0 || stats.ValidatorKeyMissing != 0 {
++		t.Fatalf("complete cache: unexpected stats %+v", stats)
++	}
++
++	// Stale and missing entries, repeatedly, so tombstones accumulate and the index rebuilds.
++	for round := range 40 {
++		cache.Invalidate(100, 300, true)
++		stats = &ReconcileStats{}
++		cache.reconcile(validators, stats)
++		if stats.ValidatorKeyStale != 300 || stats.ValidatorKeyMissing != 100 {
++			t.Fatalf("round %d: unexpected stats %+v", round, stats)
++		}
++		assertCacheMatches(t, cache, validators)
++	}
++
++	// Keys that were only ever in the cache through invalid entries must not be reported.
++	var wrong legacyEntry
++	other := validators[17].PublicKey
++	other[47] ^= 0xff
++	d.entry(&other, &wrong)
++	if cache.keySet.contains(cache.entries, &wrong.XMSS) {
++		t.Fatal("a repaired entry's stale legacy key is still in the index")
++	}
++
++	// A shorter registry on another branch, then a registry whose tail differs.
++	shorter := validators[:4000]
++	stats = &ReconcileStats{}
++	cache.reconcile(shorter, stats)
++	if stats.ValidatorKeyDropped != 1000 {
++		t.Fatalf("shrunk registry: unexpected stats %+v", stats)
++	}
++	assertCacheMatches(t, cache, shorter)
++	var dropped legacyEntry
++	d.entry(&validators[4500].PublicKey, &dropped)
++	if cache.keySet.contains(cache.entries, &dropped.XMSS) {
++		t.Fatal("a dropped validator's legacy key is still in the index")
++	}
++	forked := slices.Clone(validators)
++	for i := 3990; i < len(forked); i++ {
++		rng.Read(forked[i].PublicKey[:])
++	}
++	cache.reconcile(forked, &ReconcileStats{})
++	assertCacheMatches(t, cache, forked)
++}
++
++func TestLegacyDerivation(t *testing.T) {
++	// compute_legacy_xmss_pubkey(pubkey) = SHAKE256(pubkey || 0x00)[:36], checked against the
++	// standard library's one-shot function.
++	var pubkey [48]byte
++	for i := range pubkey {
++		pubkey[i] = byte(i * 3)
++	}
++	var e legacyEntry
++	newDeriver().entry(&pubkey, &e)
++	if !bytes.Equal(e.XMSS[:], shake256Reference(append(pubkey[:], 0x00))) {
++		t.Fatal("legacy XMSS pubkey derivation is wrong")
++	}
++	if !bytes.Equal(e.VRF[:], shake256Reference(append(pubkey[:], 0x01))) {
++		t.Fatal("legacy VRF root derivation is wrong")
++	}
++}
++
++// The state layouts must be internally consistent and reject a truncated or foreign encoding.
++func TestLayout(t *testing.T) {
++	heze := fixedLength(stateLayout(false))
++	pq := fixedLength(stateLayout(true))
++	// PQ drops two sync committees and shrinks the PTC window, and its four new fields (three
++	// offsets and a uint64) replace the two registration offsets.
++	want := heze - 2*syncCommitteeSize - ptcWindowSlots*(512-ptcSizePQ)*8 - 8 + 3*4 + 8
++	if pq != want {
++		t.Fatalf("PQ fixed part is %d bytes, expected %d", pq, want)
++	}
++	if _, err := parseHezeLayout(make([]byte, heze-1)); err == nil {
++		t.Fatal("a truncated state was accepted")
++	}
++	zero := make([]byte, heze)
++	if _, err := parseHezeLayout(zero); err == nil {
++		t.Fatal("a state with zero offsets was accepted")
++	}
++	binary.LittleEndian.PutUint32(zero[8+32+8+16+112+2*8192*32:], uint32(heze))
++	if _, err := parseHezeLayout(zero); err == nil {
++		t.Fatal("a state with out-of-order offsets was accepted")
++	}
++}
++
++// compute_pending_deposits uses validator_pubkeys.index(pubkey), the first validator with a
++// key. Duplicate keys cannot arise on a valid chain, but the lookup must still be exact.
++func TestFirstIndexWithKey(t *testing.T) {
++	rng := rand.New(rand.NewSource(11))
++	validators := randomValidators(rng, 3000)
++	validators[2500].PublicKey = validators[40].PublicKey
++	validators[2999].PublicKey = validators[40].PublicKey
++	validators[1].PublicKey = validators[0].PublicKey
++	cache := NewPrepared()
++	cache.reconcile(validators, &ReconcileStats{})
++	cache.Invalidate(10, 50, true)
++	cache.reconcile(validators, &ReconcileStats{})
++	for i := range validators {
++		want := i
++		for j := range validators[:i] {
++			if validators[j].PublicKey == validators[i].PublicKey {
++				want = j
++				break
++			}
++		}
++		if got := cache.firstIndexWithKey(i); got != want {
++			t.Fatalf("firstIndexWithKey(%d) = %d, want %d", i, got, want)
++		}
++	}
++}
+diff --git a/tools/pq-transition-bench/upgrade.go b/tools/pq-transition-bench/upgrade.go
+new file mode 100644
+index 0000000000..378a937db4
+--- /dev/null
++++ b/tools/pq-transition-bench/upgrade.go
+@@ -0,0 +1,493 @@
++package main
++
++import (
++	"fmt"
++	"math"
++	"math/bits"
++	"time"
++
++	"github.com/OffchainLabs/prysm/v7/config/params"
++	ethpb "github.com/OffchainLabs/prysm/v7/proto/prysm/v1alpha1"
++)
++
++const noRegistration = int32(-1)
++const noTarget = ^uint32(0)
++
++// UpgradePhases is the adapter's own breakdown of the time inside upgrade_to_pq, in
++// milliseconds. The phases are sequential and sum to the measured upgrade time up to timer
++// overhead.
++type UpgradePhases struct {
++	CacheReconcile      float64 `json:"legacy_key_cache_reconcile"`
++	RegistrationFilter  float64 `json:"registration_filter_and_index"`
++	ValidatorMigration  float64 `json:"validator_migration"`
++	Consolidations      float64 `json:"consolidation_resolution_and_balances"`
++	RegistrationApply   float64 `json:"registration_credentials_and_thresholds"`
++	BuildersAndQueues   float64 `json:"builders_deposits_payments_ptc"`
++	AttestingSets       float64 `json:"attesting_sets"`
++	ProposerLookahead   float64 `json:"proposer_lookahead"`
++	CandidateCollection float64 `json:"candidate_collection"`
++	CoreSelection       float64 `json:"core_selection"`
++	OrbitSelection      float64 `json:"orbit_selection"`
++	QuorumActiveBalance float64 `json:"builder_quorum_active_balance"`
++}
++
++// UpgradeCounts are operation counts of one upgrade.
++type UpgradeCounts struct {
++	Validators                    int    `json:"registry_size"`
++	Registrations                 int    `json:"registrations"`
++	AcceptedSelfRegistrations     int    `json:"accepted_self_registrations"`
++	ReservedLegacyRegistrations   int    `json:"self_registrations_rejected_reserved_legacy_key"`
++	RegisteredValidators          int    `json:"registered_validators"`
++	AppliedConsolidations         int    `json:"applied_consolidations"`
++	ConsolidationTargets          int    `json:"consolidation_targets"`
++	PlaceholderKeyValidators      int    `json:"placeholder_key_validators"`
++	Builders                      int    `json:"builders"`
++	BuilderRegistrations          int    `json:"builder_registrations"`
++	RegisteredBuilders            int    `json:"registered_builders"`
++	PendingDeposits               int    `json:"pending_deposits"`
++	PendingDepositsRekeyed        int    `json:"pending_deposits_rekeyed"`
++	BuilderPaymentsMoved          int    `json:"builder_payments_moved_to_withdrawals"`
++	BuilderPaymentsCleared        int    `json:"builder_payments_cleared"`
++	CandidatesUpgradeEpoch        int    `json:"attesting_candidates_upgrade_epoch"`
++	CandidatesNextEpoch           int    `json:"attesting_candidates_next_epoch"`
++	RankedCandidates              int    `json:"ranked_candidates"`
++	CoreSize                      int    `json:"core_size"`
++	CoreTieCandidates             int    `json:"core_boundary_tie_candidates"`
++	OrbitSizeUpgradeEpoch         int    `json:"orbit_size_upgrade_epoch"`
++	OrbitSizeNextEpoch            int    `json:"orbit_size_next_epoch"`
++	ProposerSamplingAttempts      uint64 `json:"proposer_sampling_attempts"`
++	ProposerFullShuffles          int    `json:"proposer_full_shuffle_fallbacks"`
++	ProposerShuffledIndexComputed uint64 `json:"proposer_shuffled_index_computations"`
++}
++
++// UpgradeStats is everything measured inside one upgrade besides its total duration.
++type UpgradeStats struct {
++	Phases    UpgradePhases
++	Counts    UpgradeCounts
++	Reconcile ReconcileStats
++}
++
++func checkedAdd(a, b uint64) (uint64, error) {
++	if a > math.MaxUint64-b {
++		return 0, fmt.Errorf("uint64 overflow adding %d and %d", a, b)
++	}
++	return a + b, nil
++}
++
++// UpgradeToPQ is upgrade_to_pq of the pinned draft. It reads the immutable pre-state and
++// returns the complete post-state. The spec mutates `pre` in
++// process_validator_pq_registrations and then copies it; here those mutations are written
++// straight into the post-state's validators and a copy-on-write balances list, which is
++// observably the same because nothing else reads the mutated pre-state fields.
++//
++// cache supplies whatever was prepared ahead of the fork. It is verified against the state
++// and repaired here, so the result is the same for an empty, partial, stale or complete
++// cache.
++func UpgradeToPQ(pre *PreState, cfg *Config, cache *Prepared) (*PQState, *UpgradeStats, error) {
++	bc := params.BeaconConfig()
++	stats := &UpgradeStats{}
++	t := newTimer()
++
++	epoch := pre.Epoch
++	n := len(pre.Validators)
++	regs := pre.ValidatorRegistrations
++	if uint64(n) >= uint64(noTarget) || len(regs) > math.MaxInt32 {
++		return nil, nil, fmt.Errorf("registry of %d validators with %d registrations exceeds the adapter's index width", n, len(regs))
++	}
++	stats.Counts.Validators = n
++	stats.Counts.Registrations = len(regs)
++
++	// --- Legacy keys: verify the prepared cache against this state, derive what is missing.
++	cache.reconcile(pre.Validators, &stats.Reconcile)
++	entries := cache.entries
++	stats.Phases.CacheReconcile = t.lap()
++
++	// --- get_validator_pq_registrations: self registrations whose XMSS key is not the legacy
++	// key of any validator. regOf is the `registered` dict: the last such registration of
++	// each validator.
++	accepted := make([]bool, len(regs))
++	parallelFor(len(regs), 4096, func(_, lo, hi int) {
++		var key [xmssPubkeyLength]byte
++		for j := lo; j < hi; j++ {
++			r := &regs[j]
++			if r.TargetIndex != r.ValidatorIndex {
++				continue
++			}
++			copy(key[:], r.PQData[:xmssPubkeyLength])
++			accepted[j] = !cache.keySet.contains(entries, &key)
++		}
++	})
++	regOf := make([]int32, n)
++	for i := range regOf {
++		regOf[i] = noRegistration
++	}
++	for j := range regs {
++		r := &regs[j]
++		if r.TargetIndex != r.ValidatorIndex {
++			continue
++		}
++		if !accepted[j] {
++			stats.Counts.ReservedLegacyRegistrations++
++			continue
++		}
++		if r.ValidatorIndex >= uint64(n) {
++			return nil, nil, fmt.Errorf("registration %d names validator %d beyond the registry of %d", j, r.ValidatorIndex, n)
++		}
++		stats.Counts.AcceptedSelfRegistrations++
++		if regOf[r.ValidatorIndex] == noRegistration {
++			stats.Counts.RegisteredValidators++
++		}
++		regOf[r.ValidatorIndex] = int32(j)
++	}
++	stats.Phases.RegistrationFilter = t.lap()
++
++	// --- compute_validators, for every validator, on the unmutated pre-state. The spec's
++	// mutations by process_validator_pq_registrations are applied to these records next.
++	post := &PQState{Pre: pre}
++	post.Validators = make([]PQValidator, n)
++	unregisteredDelay := cfg.UnregisteredValidatorWithdrawabilityDelay
++	withdrawableCap, err := checkedAdd(epoch, unregisteredDelay)
++	if err != nil {
++		return nil, nil, err
++	}
++	parallelFor(n, 4096, func(_, lo, hi int) {
++		for i := lo; i < hi; i++ {
++			src := &pre.Validators[i]
++			dst := &post.Validators[i]
++			dst.WithdrawalCredentials = src.WithdrawalCredentials
++			dst.EffectiveBalance = src.EffectiveBalance
++			dst.Slashed = src.Slashed
++			dst.ActivationEligibilityEpoch = uint64(src.ActivationEligibilityEpoch)
++			dst.ActivationEpoch = uint64(src.ActivationEpoch)
++			exitEpoch := uint64(src.ExitEpoch)
++			withdrawableEpoch := uint64(src.WithdrawableEpoch)
++			if j := regOf[i]; j != noRegistration {
++				pq := &regs[j].PQData
++				copy(dst.Pubkey[:], pq[:xmssPubkeyLength])
++				copy(dst.VRFRoot[:], pq[xmssPubkeyLength:])
++			} else {
++				e := &entries[i]
++				dst.Pubkey = e.XMSS
++				dst.VRFRoot = e.VRF
++				exitEpoch = min(exitEpoch, epoch)
++				if !src.Slashed {
++					withdrawableEpoch = min(withdrawableEpoch, withdrawableCap)
++				}
++			}
++			dst.ExitEpoch = exitEpoch
++			dst.WithdrawableEpoch = withdrawableEpoch
++		}
++	})
++	stats.Counts.PlaceholderKeyValidators = n - stats.Counts.RegisteredValidators
++	stats.Phases.ValidatorMigration = t.lap()
++
++	// --- get_consolidation_targets and apply_upgrade_consolidation, in the spec's dict order:
++	// sources in order of first appearance, each with its last recorded target.
++	var (
++		targetOf    []uint32
++		sources     []uint64
++		isTarget    bitset
++		isSource    bitset
++		balances    = pre.Balances
++		copiedState bool
++	)
++	for j := range regs {
++		r := &regs[j]
++		if r.TargetIndex == r.ValidatorIndex {
++			continue
++		}
++		if r.TargetIndex >= uint64(n) || regOf[r.TargetIndex] == noRegistration {
++			continue
++		}
++		targetReg := &regs[regOf[r.TargetIndex]]
++		if targetReg.PQData != r.PQData || targetReg.SweepThreshold != r.SweepThreshold {
++			continue
++		}
++		if r.ValidatorIndex >= uint64(n) {
++			return nil, nil, fmt.Errorf("consolidation registration %d names source validator %d beyond the registry of %d", j, r.ValidatorIndex, n)
++		}
++		if targetOf == nil {
++			targetOf = make([]uint32, n)
++			for i := range targetOf {
++				targetOf[i] = noTarget
++			}
++		}
++		if targetOf[r.ValidatorIndex] == noTarget {
++			sources = append(sources, r.ValidatorIndex)
++		}
++		targetOf[r.ValidatorIndex] = uint32(r.TargetIndex)
++	}
++	if len(sources) > 0 {
++		// Copy-on-write: the pre-state's balances stay untouched.
++		balances = make([]uint64, n)
++		copy(balances, pre.Balances)
++		copiedState = true
++		isTarget = newBitset(n)
++		isSource = newBitset(n)
++		for _, source := range sources {
++			target := uint64(targetOf[source])
++			sum, err := checkedAdd(balances[target], balances[source])
++			if err != nil {
++				return nil, nil, fmt.Errorf("consolidating validator %d into %d: %w", source, target, err)
++			}
++			balances[target] = sum
++			balances[source] = 0
++			v := &post.Validators[source]
++			v.EffectiveBalance = 0
++			v.ExitEpoch = epoch
++			v.WithdrawableEpoch = epoch
++			if !isTarget.has(target) {
++				isTarget.set(target)
++				stats.Counts.ConsolidationTargets++
++			}
++			isSource.set(source)
++		}
++	}
++	post.Balances = balances
++	post.BalancesShared = !copiedState
++	stats.Counts.AppliedConsolidations = len(sources)
++	stats.Phases.Consolidations = t.lap()
++
++	// --- The second loop of process_validator_pq_registrations, over every accepted self
++	// registration in list order.
++	increment := bc.EffectiveBalanceIncrement
++	for j := range regs {
++		if !accepted[j] {
++			continue
++		}
++		r := &regs[j]
++		index := r.ValidatorIndex
++		v := &post.Validators[index]
++
++		// get_upgrade_max_effective_balance
++		maxEffectiveBalance := uint64(r.SweepThreshold) * increment
++		if maxEffectiveBalance < bc.MinActivationBalance || maxEffectiveBalance > maxEffectiveBalancePQ {
++			// heze.get_max_effective_balance
++			if v.WithdrawalCredentials[0] == bc.CompoundingWithdrawalPrefixByte {
++				maxEffectiveBalance = bc.MaxEffectiveBalanceElectra
++			} else {
++				maxEffectiveBalance = bc.MinActivationBalance
++			}
++		}
++		balance := balances[index]
++		if maxEffectiveBalance+increment < balance {
++			maxEffectiveBalance = min(balance-balance%increment, maxEffectiveBalancePQ)
++		}
++
++		if v.WithdrawalCredentials[0] == bc.ETH1AddressWithdrawalPrefixByte {
++			v.WithdrawalCredentials[0] = bc.CompoundingWithdrawalPrefixByte
++		}
++		if v.WithdrawalCredentials[0] == bc.CompoundingWithdrawalPrefixByte {
++			// set_max_effective_balance
++			increments := maxEffectiveBalance / increment
++			if increments > math.MaxUint16 {
++				return nil, nil, fmt.Errorf("maximum effective balance %d of validator %d does not fit the credentials", maxEffectiveBalance, index)
++			}
++			v.WithdrawalCredentials[1] = byte(increments)
++			v.WithdrawalCredentials[2] = byte(increments >> 8)
++		}
++		if isTarget != nil && isTarget.has(index) {
++			v.EffectiveBalance = balance - balance%increment
++		}
++		v.EffectiveBalance = min(v.EffectiveBalance, maxEffectiveBalance)
++	}
++	stats.Phases.RegistrationApply = t.lap()
++
++	// --- Fork, builders, queues and the PTC window.
++	post.Fork = &ethpb.Fork{
++		PreviousVersion: append([]byte(nil), pre.Fork.CurrentVersion...),
++		CurrentVersion:  append([]byte(nil), cfg.PQForkVersion[:]...),
++		Epoch:           ethEpoch(epoch),
++	}
++	if err := upgradeBuildersAndQueues(pre, post, cache, epoch, isSource, stats); err != nil {
++		return nil, nil, err
++	}
++	post.PTCWindow = make([]uint64, ptcWindowSlots*ptcSizePQ)
++	for i, ptc := range pre.PTCWindow {
++		if len(ptc.ValidatorIndices) < ptcSizePQ {
++			return nil, nil, fmt.Errorf("ptc_window entry %d has %d members, fewer than PTC_SIZE_PQ", i, len(ptc.ValidatorIndices))
++		}
++		for k := range ptcSizePQ {
++			post.PTCWindow[i*ptcSizePQ+k] = uint64(ptc.ValidatorIndices[k])
++		}
++	}
++	post.CoreEntryBalance = 0
++	stats.Phases.BuildersAndQueues = t.lap()
++
++	// --- initialize_attesting_sets and the proposer lookahead, on the post-state.
++	sel, err := newSelection(pre, post, cfg, cache, regOf, stats)
++	if err != nil {
++		return nil, nil, err
++	}
++	if err := sel.initializeAttestingSets(); err != nil {
++		return nil, nil, err
++	}
++	stats.Phases.AttestingSets = t.lap()
++	if err := sel.computeProposerLookahead(); err != nil {
++		return nil, nil, err
++	}
++	stats.Phases.ProposerLookahead = t.lap()
++
++	return post, stats, nil
++}
++
++// upgradeBuildersAndQueues implements compute_builders, compute_pending_deposits,
++// compute_builder_pending_payments and compute_builder_pending_withdrawals.
++func upgradeBuildersAndQueues(pre *PreState, post *PQState, cache *Prepared, epoch uint64, isSource bitset, stats *UpgradeStats) error {
++	bc := params.BeaconConfig()
++	d := newDeriver()
++
++	// get_builder_pq_registrations: registrations whose key is not a builder's legacy key.
++	builderKeys := make([][48]byte, len(pre.Builders))
++	legacyOfBuilder := make([][xmssPubkeyLength]byte, len(pre.Builders))
++	legacySet := make(map[[xmssPubkeyLength]byte]struct{}, len(pre.Builders))
++	for i, b := range pre.Builders {
++		copy(builderKeys[i][:], b.Pubkey)
++		legacyOfBuilder[i] = cache.builderLegacyKey(d, &builderKeys[i], &stats.Reconcile)
++		legacySet[legacyOfBuilder[i]] = struct{}{}
++	}
++	registered := make(map[[48]byte][xmssPubkeyLength]byte, len(pre.BuilderRegistrations))
++	for i := range pre.BuilderRegistrations {
++		r := &pre.BuilderRegistrations[i]
++		if _, reserved := legacySet[r.PQData]; reserved {
++			continue
++		}
++		registered[r.BuilderPubkey] = r.PQData
++	}
++	stats.Counts.Builders = len(pre.Builders)
++	stats.Counts.BuilderRegistrations = len(pre.BuilderRegistrations)
++
++	// compute_builders
++	post.Builders = make([]PQBuilder, len(pre.Builders))
++	for i, b := range pre.Builders {
++		out := &post.Builders[i]
++		withdrawableEpoch := uint64(b.WithdrawableEpoch)
++		if pq, ok := registered[builderKeys[i]]; ok {
++			out.Pubkey = pq
++			stats.Counts.RegisteredBuilders++
++		} else {
++			out.Pubkey = legacyOfBuilder[i]
++			withdrawableEpoch = min(withdrawableEpoch, epoch)
++		}
++		if len(b.Version) != 1 || len(b.ExecutionAddress) != 20 {
++			return fmt.Errorf("builder %d has a malformed version or execution address", i)
++		}
++		out.Version = b.Version[0]
++		copy(out.ExecutionAddress[:], b.ExecutionAddress)
++		out.Balance = uint64(b.Balance)
++		out.DepositEpoch = uint64(b.DepositEpoch)
++		out.WithdrawableEpoch = withdrawableEpoch
++	}
++
++	// compute_pending_deposits: deposits for existing validators get the validator's XMSS
++	// key. The validator lookup is Prysm's ordinary pubkey-to-index map.
++	post.PendingDeposits = make([]*ethpb.PendingDeposit, len(pre.PendingDeposits))
++	for i, deposit := range pre.PendingDeposits {
++		var pubkey [48]byte
++		copy(pubkey[:], deposit.PublicKey)
++		found, ok := pre.Native.ValidatorIndexByPubkey(pubkey)
++		if !ok || uint64(found) >= uint64(len(post.Validators)) {
++			post.PendingDeposits[i] = deposit
++			continue
++		}
++		// The spec uses validator_pubkeys.index(pubkey): the first validator with the key.
++		// Prysm's map keeps the last one, so resolve duplicates through the legacy-key index.
++		index := cache.firstIndexWithKey(int(found))
++		rekeyed := make([]byte, 48)
++		copy(rekeyed[12:], post.Validators[index].Pubkey[:])
++		post.PendingDeposits[i] = &ethpb.PendingDeposit{
++			PublicKey:             rekeyed,
++			WithdrawalCredentials: deposit.WithdrawalCredentials,
++			Amount:                deposit.Amount,
++			Signature:             deposit.Signature,
++			Slot:                  deposit.Slot,
++		}
++		stats.Counts.PendingDepositsRekeyed++
++	}
++	stats.Counts.PendingDeposits = len(pre.PendingDeposits)
++
++	// compute_builder_pending_payments and compute_builder_pending_withdrawals. The quorum
++	// needs the total active balance of the pre-state as mutated by the registration
++	// processing; it is only computed when some payment can use it.
++	post.BuilderPendingPayments = make([]*ethpb.BuilderPendingPayment, len(pre.BuilderPendingPayments))
++	post.BuilderPendingWithdrawals = append([]*ethpb.BuilderPendingWithdrawal(nil), pre.BuilderPendingWithdrawals...)
++	var (
++		quorum       uint64
++		quorumLoaded bool
++	)
++	for i, payment := range pre.BuilderPendingPayments {
++		if payment.Withdrawal == nil {
++			return fmt.Errorf("builder pending payment %d has no withdrawal", i)
++		}
++		if payment.Withdrawal.Amount == 0 {
++			post.BuilderPendingPayments[i] = payment
++			continue
++		}
++		builderIndex := uint64(payment.Withdrawal.BuilderIndex)
++		if builderIndex >= uint64(len(pre.Builders)) {
++			return fmt.Errorf("builder pending payment %d names builder %d beyond the registry of %d", i, builderIndex, len(pre.Builders))
++		}
++		if _, ok := registered[builderKeys[builderIndex]]; ok {
++			post.BuilderPendingPayments[i] = payment
++			continue
++		}
++		if !quorumLoaded {
++			start := time.Now()
++			total, err := mutatedTotalActiveBalance(pre, post, epoch, isSource)
++			if err != nil {
++				return err
++			}
++			perSlot := total / uint64(bc.SlotsPerEpoch)
++			quorum = perSlot * bc.BuilderPaymentThresholdNumerator / bc.BuilderPaymentThresholdDenominator
++			quorumLoaded = true
++			stats.Phases.QuorumActiveBalance = ms(time.Since(start))
++		}
++		if uint64(payment.Weight) >= quorum {
++			post.BuilderPendingWithdrawals = append(post.BuilderPendingWithdrawals, payment.Withdrawal)
++			stats.Counts.BuilderPaymentsMoved++
++		}
++		post.BuilderPendingPayments[i] = &ethpb.BuilderPendingPayment{
++			Withdrawal: &ethpb.BuilderPendingWithdrawal{FeeRecipient: make([]byte, 20)},
++		}
++		stats.Counts.BuilderPaymentsCleared++
++	}
++	return nil
++}
++
++// mutatedTotalActiveBalance is heze.get_total_active_balance evaluated on the pre-state after
++// process_validator_pq_registrations: effective balances are the mutated ones (which are the
++// post-state's), and the active set is the pre-state's minus the consolidation sources, which
++// exit at the upgrade epoch.
++func mutatedTotalActiveBalance(pre *PreState, post *PQState, epoch uint64, isSource bitset) (uint64, error) {
++	n := len(pre.Validators)
++	sums := make([]uint64, chunkCount(n, 8192))
++	overflowed := make([]bool, len(sums))
++	parallelFor(n, 8192, func(chunk, lo, hi int) {
++		var sum, carry uint64
++		for i := lo; i < hi; i++ {
++			v := &pre.Validators[i]
++			if uint64(v.ActivationEpoch) > epoch || epoch >= uint64(v.ExitEpoch) {
++				continue
++			}
++			if isSource != nil && isSource.has(uint64(i)) {
++				continue
++			}
++			var c uint64
++			sum, c = bits.Add64(sum, post.Validators[i].EffectiveBalance, 0)
++			carry |= c
++		}
++		sums[chunk] = sum
++		overflowed[chunk] = carry != 0
++	})
++	var total uint64
++	for i, s := range sums {
++		var err error
++		if overflowed[i] {
++			return 0, fmt.Errorf("total active balance overflows uint64")
++		}
++		if total, err = checkedAdd(total, s); err != nil {
++			return 0, fmt.Errorf("total active balance overflows uint64")
++		}
++	}
++	return max(params.BeaconConfig().EffectiveBalanceIncrement, total), nil
++}
+diff --git a/tools/pq-transition-bench/util.go b/tools/pq-transition-bench/util.go
+new file mode 100644
+index 0000000000..c8cea181ee
+--- /dev/null
++++ b/tools/pq-transition-bench/util.go
+@@ -0,0 +1,83 @@
++package main
++
++import (
++	"crypto/sha256"
++	"encoding/binary"
++	"runtime"
++	"sync"
++	"time"
++)
++
++// chunkCount returns how many chunks parallelFor splits n items into.
++func chunkCount(n, minChunk int) int {
++	if n <= 0 {
++		return 0
++	}
++	workers := runtime.GOMAXPROCS(0)
++	chunks := (n + minChunk - 1) / minChunk
++	return max(1, min(workers, chunks))
++}
++
++// parallelFor splits [0, n) into chunkCount(n, minChunk) contiguous ranges and runs fn on
++// each concurrently. fn receives the chunk number and its half-open range.
++func parallelFor(n, minChunk int, fn func(chunk, lo, hi int)) {
++	chunks := chunkCount(n, minChunk)
++	if chunks == 0 {
++		return
++	}
++	if chunks == 1 {
++		fn(0, 0, n)
++		return
++	}
++	var wg sync.WaitGroup
++	wg.Add(chunks)
++	for c := range chunks {
++		lo := n * c / chunks
++		hi := n * (c + 1) / chunks
++		go func() {
++			defer wg.Done()
++			fn(c, lo, hi)
++		}()
++	}
++	wg.Wait()
++}
++
++func hashPair(a, b [32]byte) [32]byte {
++	var buf [64]byte
++	copy(buf[:32], a[:])
++	copy(buf[32:], b[:])
++	return sha256.Sum256(buf[:])
++}
++
++func uint64Chunk(v uint64) [32]byte {
++	var c [32]byte
++	binary.LittleEndian.PutUint64(c[:8], v)
++	return c
++}
++
++func ms(d time.Duration) float64 {
++	return float64(d.Nanoseconds()) / 1e6
++}
++
++// bitset is a fixed-size set of small non-negative integers.
++type bitset []uint64
++
++func newBitset(n int) bitset { return make(bitset, (n+63)/64) }
++
++func (b bitset) set(i uint64)      { b[i>>6] |= 1 << (i & 63) }
++func (b bitset) has(i uint64) bool { return b[i>>6]&(1<<(i&63)) != 0 }
++
++func sha256Sum(b []byte) [32]byte { return sha256.Sum256(b) }
++
++// timer measures consecutive phases.
++type timer struct{ last time.Time }
++
++func newTimer() *timer { return &timer{last: time.Now()} }
++
++// lap returns the milliseconds since the previous lap and starts the next one.
++func (t *timer) lap() float64 {
++	now := time.Now()
++	d := now.Sub(t.last)
++	t.last = now
++	return ms(d)
++}
