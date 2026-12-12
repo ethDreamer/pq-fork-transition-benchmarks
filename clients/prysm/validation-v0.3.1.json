@@ -1,0 +1,3398 @@
+{
+  "image": "pq-transition-bench-prysm:v0.3.1-local",
+  "image_id": "sha256:320aec97f34598b881712371196bd52d112bf90014fc8e1b60f2700daa93900f",
+  "image_architecture": "linux/arm64",
+  "image_labels": {
+    "io.ethdreamer.pq-benchmark.adapter-revision": "f466e31a5ae3a22fdf3db9fea12fda866c70fe67",
+    "io.ethdreamer.pq-benchmark.cache-policies": "prepared,prepared-cache-miss,cold,tree-warm",
+    "io.ethdreamer.pq-benchmark.client": "prysm",
+    "io.ethdreamer.pq-benchmark.fixture-format": "2",
+    "io.ethdreamer.pq-benchmark.fixture-release": "v0.3.1",
+    "io.ethdreamer.pq-benchmark.key-only-baseline-spec-revision": "ba67f6b06e2bfd082f0b70688c47b55c01b75a63",
+    "io.ethdreamer.pq-benchmark.key-only-variant": "orbit-key-only-v1",
+    "io.ethdreamer.pq-benchmark.measurement-protocol": "v0.3.0",
+    "io.ethdreamer.pq-benchmark.patch-sha256": "541892bc8e5ead0dfe487f44198e05346a4a4e177688bf520ef506ad22322805",
+    "io.ethdreamer.pq-benchmark.prysm-revision": "773bf8233575af5d05aed92fba912244510e652a",
+    "io.ethdreamer.pq-benchmark.spec-revision": "b9bcbcc1829e2e674492847542f7e61049f62678",
+    "io.ethdreamer.pq-benchmark.variants": "full,key-only",
+    "org.ethereum.pq-benchmark.benchmark-id": "pq-orbit-pr5989-b9bcbcc-pre-epoch",
+    "org.ethereum.pq-benchmark.interface.version": "3",
+    "org.opencontainers.image.description": "Experimental Prysm adapter for the Heze-to-PQ benchmark: final Heze epoch processing plus the full or key-only upgrade_to_pq; no fixtures included; not a production PQ fork",
+    "org.opencontainers.image.licenses": "GPL-3.0",
+    "org.opencontainers.image.revision": "f466e31a5ae3a22fdf3db9fea12fda866c70fe67",
+    "org.opencontainers.image.source": "https://github.com/ethDreamer/pq-fork-transition-benchmarks",
+    "org.opencontainers.image.title": "PQ-Orbit pre-epoch fork-transition benchmark, Prysm adapter",
+    "org.opencontainers.image.version": "v0.3.1"
+  },
+  "docker_server_version": "29.9.3",
+  "docker_operating_system": "Docker Desktop",
+  "host_machine": "arm64",
+  "host_system": "Darwin",
+  "emulated": false,
+  "json_schema": "runner-result-v3.schema.json",
+  "json_schema_validated": true,
+  "container_flags": "--network none --read-only --cap-drop ALL --security-opt no-new-privileges --user <uid>:<gid>; /fixtures read-only bind mount; /results writable bind mount",
+  "performance_claim": "None. Timings in this file come from correctness runs.",
+  "runs": [
+    {
+      "fixture": "all-self",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x6824a10e18f16d3ff0b21bf596784aa331b9bfc326b93d3a89d2c8c645f24325",
+      "post_root": "0xc261e3cdec92b41ce7388b85c561387432f3c41b665124b65534c2d2f173a861",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        21.446,
+        21.732,
+        19.163
+      ],
+      "upgrade_ms": [
+        0.669,
+        0.808,
+        0.604
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.078917,
+      "peak_process_rss_bytes": 80240640,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "all-self",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x6824a10e18f16d3ff0b21bf596784aa331b9bfc326b93d3a89d2c8c645f24325",
+      "post_root": "0xc261e3cdec92b41ce7388b85c561387432f3c41b665124b65534c2d2f173a861",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        19.194,
+        18.548,
+        13.733
+      ],
+      "upgrade_ms": [
+        0.638,
+        0.666,
+        0.537
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.078833,
+      "peak_process_rss_bytes": 78303232,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "all-self",
+      "variant": "full",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x6824a10e18f16d3ff0b21bf596784aa331b9bfc326b93d3a89d2c8c645f24325",
+      "post_root": "0xc261e3cdec92b41ce7388b85c561387432f3c41b665124b65534c2d2f173a861",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        18.986,
+        13.878,
+        12.192
+      ],
+      "upgrade_ms": [
+        0.677,
+        0.571,
+        0.469
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 83091456,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "all-self",
+      "variant": "full",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x6824a10e18f16d3ff0b21bf596784aa331b9bfc326b93d3a89d2c8c645f24325",
+      "post_root": "0xc261e3cdec92b41ce7388b85c561387432f3c41b665124b65534c2d2f173a861",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        19.847,
+        14.278,
+        12.282
+      ],
+      "upgrade_ms": [
+        0.757,
+        0.507,
+        0.433
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 91058176,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "all-self",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x6824a10e18f16d3ff0b21bf596784aa331b9bfc326b93d3a89d2c8c645f24325",
+      "post_root": "0x7aaff539becfb0324efb78d22276aeb7a84267cd0fa188187c98f0dec9435658",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        25.871,
+        17.511,
+        12.278
+      ],
+      "upgrade_ms": [
+        0.61,
+        0.621,
+        0.535
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.093333,
+      "peak_process_rss_bytes": 79536128,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "all-self",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x6824a10e18f16d3ff0b21bf596784aa331b9bfc326b93d3a89d2c8c645f24325",
+      "post_root": "0x7aaff539becfb0324efb78d22276aeb7a84267cd0fa188187c98f0dec9435658",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        17.639,
+        16.146,
+        14.413
+      ],
+      "upgrade_ms": [
+        0.584,
+        0.565,
+        0.466
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.071542,
+      "peak_process_rss_bytes": 78192640,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "all-self",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x6824a10e18f16d3ff0b21bf596784aa331b9bfc326b93d3a89d2c8c645f24325",
+      "post_root": "0x7aaff539becfb0324efb78d22276aeb7a84267cd0fa188187c98f0dec9435658",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        18.276,
+        14.031,
+        14.16
+      ],
+      "upgrade_ms": [
+        0.577,
+        0.707,
+        0.472
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 88391680,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "all-self",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x6824a10e18f16d3ff0b21bf596784aa331b9bfc326b93d3a89d2c8c645f24325",
+      "post_root": "0x7aaff539becfb0324efb78d22276aeb7a84267cd0fa188187c98f0dec9435658",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        16.571,
+        14.572,
+        14.817
+      ],
+      "upgrade_ms": [
+        1.014,
+        0.598,
+        0.574
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 86761472,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "builder-payment-quorum",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x59653c53fa566757a6b603a5fb2f42ebad5ba78b1a2295910502b8386abed582",
+      "post_root": "0x3491264b90e7c992c7f5fc2e42c1ec23af79e29bfe120028626b8b6efccfa360",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        18.116,
+        13.715,
+        12.963
+      ],
+      "upgrade_ms": [
+        0.649,
+        0.523,
+        0.506
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.071333,
+      "peak_process_rss_bytes": 78839808,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "builder-payment-quorum",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x59653c53fa566757a6b603a5fb2f42ebad5ba78b1a2295910502b8386abed582",
+      "post_root": "0x3491264b90e7c992c7f5fc2e42c1ec23af79e29bfe120028626b8b6efccfa360",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        18.931,
+        20.981,
+        18.007
+      ],
+      "upgrade_ms": [
+        0.668,
+        0.848,
+        0.517
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.070209,
+      "peak_process_rss_bytes": 80961536,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "builder-payment-quorum",
+      "variant": "full",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x59653c53fa566757a6b603a5fb2f42ebad5ba78b1a2295910502b8386abed582",
+      "post_root": "0x3491264b90e7c992c7f5fc2e42c1ec23af79e29bfe120028626b8b6efccfa360",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        18.038,
+        12.932,
+        13.433
+      ],
+      "upgrade_ms": [
+        1.05,
+        0.559,
+        0.559
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 92512256,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "builder-payment-quorum",
+      "variant": "full",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x59653c53fa566757a6b603a5fb2f42ebad5ba78b1a2295910502b8386abed582",
+      "post_root": "0x3491264b90e7c992c7f5fc2e42c1ec23af79e29bfe120028626b8b6efccfa360",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        19.563,
+        13.042,
+        14.376
+      ],
+      "upgrade_ms": [
+        1.754,
+        0.49,
+        0.478
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 88731648,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "builder-payment-quorum",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x59653c53fa566757a6b603a5fb2f42ebad5ba78b1a2295910502b8386abed582",
+      "post_root": "0x1181a7601cc9fa54e8154df0edb59f750731ec24c1a42c27a995afd3191ff76d",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        16.849,
+        14.419,
+        12.302
+      ],
+      "upgrade_ms": [
+        0.678,
+        0.534,
+        0.536
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.061833,
+      "peak_process_rss_bytes": 79708160,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "builder-payment-quorum",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x59653c53fa566757a6b603a5fb2f42ebad5ba78b1a2295910502b8386abed582",
+      "post_root": "0x1181a7601cc9fa54e8154df0edb59f750731ec24c1a42c27a995afd3191ff76d",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        19.536,
+        13.729,
+        13.346
+      ],
+      "upgrade_ms": [
+        0.719,
+        0.568,
+        0.528
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.079875,
+      "peak_process_rss_bytes": 78065664,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "builder-payment-quorum",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x59653c53fa566757a6b603a5fb2f42ebad5ba78b1a2295910502b8386abed582",
+      "post_root": "0x1181a7601cc9fa54e8154df0edb59f750731ec24c1a42c27a995afd3191ff76d",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        19.134,
+        14.34,
+        13.055
+      ],
+      "upgrade_ms": [
+        0.83,
+        0.74,
+        0.474
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 92262400,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "builder-payment-quorum",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x59653c53fa566757a6b603a5fb2f42ebad5ba78b1a2295910502b8386abed582",
+      "post_root": "0x1181a7601cc9fa54e8154df0edb59f750731ec24c1a42c27a995afd3191ff76d",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        16.378,
+        14.561,
+        11.933
+      ],
+      "upgrade_ms": [
+        0.58,
+        0.467,
+        0.502
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 89886720,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "consolidations",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x106f4e16cec91b451ab06db9447ca370ea25a70aca98a34571ce39f42ecf2f13",
+      "post_root": "0xf5659d2d0f12da4710631fdc7bf97af0a0dc3c3ff1ae01b9dbdf4fa6e3a360d0",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        19.422,
+        16.361,
+        17.412
+      ],
+      "upgrade_ms": [
+        0.709,
+        0.488,
+        0.752
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.077792,
+      "peak_process_rss_bytes": 78577664,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "consolidations",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x106f4e16cec91b451ab06db9447ca370ea25a70aca98a34571ce39f42ecf2f13",
+      "post_root": "0xf5659d2d0f12da4710631fdc7bf97af0a0dc3c3ff1ae01b9dbdf4fa6e3a360d0",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        18.596,
+        15.272,
+        12.799
+      ],
+      "upgrade_ms": [
+        0.662,
+        0.623,
+        0.506
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.076958,
+      "peak_process_rss_bytes": 84897792,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "consolidations",
+      "variant": "full",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x106f4e16cec91b451ab06db9447ca370ea25a70aca98a34571ce39f42ecf2f13",
+      "post_root": "0xf5659d2d0f12da4710631fdc7bf97af0a0dc3c3ff1ae01b9dbdf4fa6e3a360d0",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        17.94,
+        15.013,
+        15.437
+      ],
+      "upgrade_ms": [
+        0.713,
+        0.527,
+        0.408
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 81829888,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "consolidations",
+      "variant": "full",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x106f4e16cec91b451ab06db9447ca370ea25a70aca98a34571ce39f42ecf2f13",
+      "post_root": "0xf5659d2d0f12da4710631fdc7bf97af0a0dc3c3ff1ae01b9dbdf4fa6e3a360d0",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        17.718,
+        13.818,
+        17.149
+      ],
+      "upgrade_ms": [
+        0.552,
+        1.012,
+        0.462
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 86429696,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "deposit-postpone-withdrawn-unfinalized",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x6aafbba9f959b04450a0426b09684c6c3ee6d893df40fa573bf756b8e6b2d0d8",
+      "post_root": "0x1838f7b4e2981d4c489b0fc47a41a8fb5fc0a07f7970eab2f23ba33e45327e95",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        8.025,
+        9.274,
+        8.29
+      ],
+      "upgrade_ms": [
+        1.064,
+        0.823,
+        1.641
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.07,
+      "peak_process_rss_bytes": 79228928,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "deposit-postpone-withdrawn-unfinalized",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x6aafbba9f959b04450a0426b09684c6c3ee6d893df40fa573bf756b8e6b2d0d8",
+      "post_root": "0x1838f7b4e2981d4c489b0fc47a41a8fb5fc0a07f7970eab2f23ba33e45327e95",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        8.952,
+        6.995,
+        6.993
+      ],
+      "upgrade_ms": [
+        0.692,
+        0.608,
+        0.454
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.071083,
+      "peak_process_rss_bytes": 79781888,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "deposit-postpone-withdrawn-unfinalized",
+      "variant": "full",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x6aafbba9f959b04450a0426b09684c6c3ee6d893df40fa573bf756b8e6b2d0d8",
+      "post_root": "0x1838f7b4e2981d4c489b0fc47a41a8fb5fc0a07f7970eab2f23ba33e45327e95",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        7.538,
+        7.488,
+        6.849
+      ],
+      "upgrade_ms": [
+        0.68,
+        0.594,
+        0.407
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 83431424,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "deposit-postpone-withdrawn-unfinalized",
+      "variant": "full",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x6aafbba9f959b04450a0426b09684c6c3ee6d893df40fa573bf756b8e6b2d0d8",
+      "post_root": "0x1838f7b4e2981d4c489b0fc47a41a8fb5fc0a07f7970eab2f23ba33e45327e95",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        7.717,
+        6.999,
+        5.761
+      ],
+      "upgrade_ms": [
+        0.86,
+        0.51,
+        0.448
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 93679616,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "deposit-postpone-withdrawn-unfinalized",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x6aafbba9f959b04450a0426b09684c6c3ee6d893df40fa573bf756b8e6b2d0d8",
+      "post_root": "0x973875a69fefa829b9ba0426e48a982a831e3d0942abcacb86fce86b722b159b",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        8.491,
+        11.234,
+        8.475
+      ],
+      "upgrade_ms": [
+        0.778,
+        1.724,
+        0.599
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.094583,
+      "peak_process_rss_bytes": 79093760,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "deposit-postpone-withdrawn-unfinalized",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x6aafbba9f959b04450a0426b09684c6c3ee6d893df40fa573bf756b8e6b2d0d8",
+      "post_root": "0x973875a69fefa829b9ba0426e48a982a831e3d0942abcacb86fce86b722b159b",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        7.939,
+        6.091,
+        5.947
+      ],
+      "upgrade_ms": [
+        0.53,
+        0.501,
+        0.44
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.089208,
+      "peak_process_rss_bytes": 81031168,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "deposit-postpone-withdrawn-unfinalized",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x6aafbba9f959b04450a0426b09684c6c3ee6d893df40fa573bf756b8e6b2d0d8",
+      "post_root": "0x973875a69fefa829b9ba0426e48a982a831e3d0942abcacb86fce86b722b159b",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        9.17,
+        7.202,
+        6.437
+      ],
+      "upgrade_ms": [
+        0.642,
+        0.599,
+        0.531
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 77852672,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "deposit-postpone-withdrawn-unfinalized",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x6aafbba9f959b04450a0426b09684c6c3ee6d893df40fa573bf756b8e6b2d0d8",
+      "post_root": "0x973875a69fefa829b9ba0426e48a982a831e3d0942abcacb86fce86b722b159b",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        7.668,
+        8.706,
+        7.281
+      ],
+      "upgrade_ms": [
+        0.577,
+        0.561,
+        0.57
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 84045824,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "ejection-activation-slashing",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x73d010376b29381a34bc403ac05838b154af2565a4fcaf685bbe6d0dc7dbfdfc",
+      "post_root": "0x4d45425116ea69dbf9c46e12cb2ac700d1f36d975ba63ee7c0d95eaaa151e294",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        21.934,
+        20.205,
+        19.576
+      ],
+      "upgrade_ms": [
+        0.722,
+        0.586,
+        0.423
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.074625,
+      "peak_process_rss_bytes": 78839808,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "ejection-activation-slashing",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x73d010376b29381a34bc403ac05838b154af2565a4fcaf685bbe6d0dc7dbfdfc",
+      "post_root": "0x4d45425116ea69dbf9c46e12cb2ac700d1f36d975ba63ee7c0d95eaaa151e294",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        26.013,
+        20.153,
+        18.462
+      ],
+      "upgrade_ms": [
+        0.988,
+        0.63,
+        0.38
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.064209,
+      "peak_process_rss_bytes": 80207872,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "ejection-activation-slashing",
+      "variant": "full",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x73d010376b29381a34bc403ac05838b154af2565a4fcaf685bbe6d0dc7dbfdfc",
+      "post_root": "0x4d45425116ea69dbf9c46e12cb2ac700d1f36d975ba63ee7c0d95eaaa151e294",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        25.85,
+        23.036,
+        18
+      ],
+      "upgrade_ms": [
+        0.556,
+        0.393,
+        0.57
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 84709376,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "ejection-activation-slashing",
+      "variant": "full",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x73d010376b29381a34bc403ac05838b154af2565a4fcaf685bbe6d0dc7dbfdfc",
+      "post_root": "0x4d45425116ea69dbf9c46e12cb2ac700d1f36d975ba63ee7c0d95eaaa151e294",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        24.788,
+        19.308,
+        18.753
+      ],
+      "upgrade_ms": [
+        0.462,
+        1.16,
+        0.545
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 89153536,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "ejection-activation-slashing",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x73d010376b29381a34bc403ac05838b154af2565a4fcaf685bbe6d0dc7dbfdfc",
+      "post_root": "0x3e112989b3effe4e88ecd87c31d4a29e72cafac9d2ce38990bc16b0678a99831",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        26.515,
+        21.073,
+        18.139
+      ],
+      "upgrade_ms": [
+        0.431,
+        0.539,
+        0.382
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.07175,
+      "peak_process_rss_bytes": 79597568,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "ejection-activation-slashing",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x73d010376b29381a34bc403ac05838b154af2565a4fcaf685bbe6d0dc7dbfdfc",
+      "post_root": "0x3e112989b3effe4e88ecd87c31d4a29e72cafac9d2ce38990bc16b0678a99831",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        25.046,
+        21.593,
+        19.484
+      ],
+      "upgrade_ms": [
+        1.228,
+        0.489,
+        0.502
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.081084,
+      "peak_process_rss_bytes": 79376384,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "ejection-activation-slashing",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x73d010376b29381a34bc403ac05838b154af2565a4fcaf685bbe6d0dc7dbfdfc",
+      "post_root": "0x3e112989b3effe4e88ecd87c31d4a29e72cafac9d2ce38990bc16b0678a99831",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        24.629,
+        21.716,
+        16.965
+      ],
+      "upgrade_ms": [
+        0.784,
+        0.406,
+        0.513
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 87126016,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "ejection-activation-slashing",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x73d010376b29381a34bc403ac05838b154af2565a4fcaf685bbe6d0dc7dbfdfc",
+      "post_root": "0x3e112989b3effe4e88ecd87c31d4a29e72cafac9d2ce38990bc16b0678a99831",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        22.147,
+        20.183,
+        16.543
+      ],
+      "upgrade_ms": [
+        0.554,
+        0.437,
+        0.632
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 86642688,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "maturing-ordinary-and-fork-consolidation",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0xa7dc1a76d9afcf19bb6f62ae579078403a11c7ed6ab355f18df7be5b09f0fbfa",
+      "post_root": "0x76f672b8ca5c1252e75bfb1fa276556cf6c125ca94bb141f86a53a235b429931",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        7.667,
+        6.207,
+        6.568
+      ],
+      "upgrade_ms": [
+        0.919,
+        0.473,
+        0.519
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.063625,
+      "peak_process_rss_bytes": 80068608,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "maturing-ordinary-and-fork-consolidation",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0xa7dc1a76d9afcf19bb6f62ae579078403a11c7ed6ab355f18df7be5b09f0fbfa",
+      "post_root": "0x76f672b8ca5c1252e75bfb1fa276556cf6c125ca94bb141f86a53a235b429931",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        8.473,
+        7.207,
+        7.423
+      ],
+      "upgrade_ms": [
+        0.729,
+        0.852,
+        0.455
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.082084,
+      "peak_process_rss_bytes": 81252352,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "maturing-ordinary-and-fork-consolidation",
+      "variant": "full",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0xa7dc1a76d9afcf19bb6f62ae579078403a11c7ed6ab355f18df7be5b09f0fbfa",
+      "post_root": "0x76f672b8ca5c1252e75bfb1fa276556cf6c125ca94bb141f86a53a235b429931",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        6.787,
+        6.817,
+        6.07
+      ],
+      "upgrade_ms": [
+        0.687,
+        0.441,
+        0.409
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 81043456,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "maturing-ordinary-and-fork-consolidation",
+      "variant": "full",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0xa7dc1a76d9afcf19bb6f62ae579078403a11c7ed6ab355f18df7be5b09f0fbfa",
+      "post_root": "0x76f672b8ca5c1252e75bfb1fa276556cf6c125ca94bb141f86a53a235b429931",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        7.412,
+        5.656,
+        5.934
+      ],
+      "upgrade_ms": [
+        0.559,
+        0.793,
+        0.375
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 86343680,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "new-validator-and-topup",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x93176b94bd00018b5af5bb4d73ca9dfc521bf97e836726f9c348364db60a1157",
+      "post_root": "0x75d3aafd08e98380f2d53b59949d99040d8d5c7b9bf7a0697853f034fc774d6e",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        16.776,
+        15.279,
+        13.704
+      ],
+      "upgrade_ms": [
+        0.613,
+        0.474,
+        0.508
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.070583,
+      "peak_process_rss_bytes": 80453632,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "new-validator-and-topup",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x93176b94bd00018b5af5bb4d73ca9dfc521bf97e836726f9c348364db60a1157",
+      "post_root": "0x75d3aafd08e98380f2d53b59949d99040d8d5c7b9bf7a0697853f034fc774d6e",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        15.934,
+        13.377,
+        13.215
+      ],
+      "upgrade_ms": [
+        0.736,
+        0.498,
+        0.497
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.070583,
+      "peak_process_rss_bytes": 78561280,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "new-validator-and-topup",
+      "variant": "full",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x93176b94bd00018b5af5bb4d73ca9dfc521bf97e836726f9c348364db60a1157",
+      "post_root": "0x75d3aafd08e98380f2d53b59949d99040d8d5c7b9bf7a0697853f034fc774d6e",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        16.538,
+        11.845,
+        11.237
+      ],
+      "upgrade_ms": [
+        0.534,
+        0.59,
+        0.464
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 84754432,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "new-validator-and-topup",
+      "variant": "full",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x93176b94bd00018b5af5bb4d73ca9dfc521bf97e836726f9c348364db60a1157",
+      "post_root": "0x75d3aafd08e98380f2d53b59949d99040d8d5c7b9bf7a0697853f034fc774d6e",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        14.742,
+        14.51,
+        12.399
+      ],
+      "upgrade_ms": [
+        0.518,
+        0.583,
+        0.421
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 90189824,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "new-validator-and-topup",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x93176b94bd00018b5af5bb4d73ca9dfc521bf97e836726f9c348364db60a1157",
+      "post_root": "0xc51d138b058355224ca727bb8a90b549a8fd7979fab5b3b097a0b5e11f15f7a7",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        17.073,
+        13.653,
+        13.648
+      ],
+      "upgrade_ms": [
+        0.579,
+        0.638,
+        0.647
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.066667,
+      "peak_process_rss_bytes": 76062720,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "new-validator-and-topup",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x93176b94bd00018b5af5bb4d73ca9dfc521bf97e836726f9c348364db60a1157",
+      "post_root": "0xc51d138b058355224ca727bb8a90b549a8fd7979fab5b3b097a0b5e11f15f7a7",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        14.44,
+        13.064,
+        12.168
+      ],
+      "upgrade_ms": [
+        0.782,
+        0.487,
+        0.44
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.061792,
+      "peak_process_rss_bytes": 78245888,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "new-validator-and-topup",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x93176b94bd00018b5af5bb4d73ca9dfc521bf97e836726f9c348364db60a1157",
+      "post_root": "0xc51d138b058355224ca727bb8a90b549a8fd7979fab5b3b097a0b5e11f15f7a7",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        17.966,
+        14.514,
+        12.198
+      ],
+      "upgrade_ms": [
+        0.56,
+        0.409,
+        0.784
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 84393984,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "new-validator-and-topup",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x93176b94bd00018b5af5bb4d73ca9dfc521bf97e836726f9c348364db60a1157",
+      "post_root": "0xc51d138b058355224ca727bb8a90b549a8fd7979fab5b3b097a0b5e11f15f7a7",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        15.185,
+        12.329,
+        12.775
+      ],
+      "upgrade_ms": [
+        0.511,
+        0.49,
+        0.509
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 91484160,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "one-hop-overwrite",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x3e315012f01094285c3339d161f71df2b48def871739c0e087a67547e0d58ac8",
+      "post_root": "0x1a0296722854cdd3df4c30aba92ee2c7391b0cca27a45a5d4e29f425c3970ec4",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        13.942,
+        12.936,
+        12.431
+      ],
+      "upgrade_ms": [
+        0.609,
+        0.529,
+        0.806
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.062375,
+      "peak_process_rss_bytes": 84406272,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "one-hop-overwrite",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x3e315012f01094285c3339d161f71df2b48def871739c0e087a67547e0d58ac8",
+      "post_root": "0x1a0296722854cdd3df4c30aba92ee2c7391b0cca27a45a5d4e29f425c3970ec4",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        14.637,
+        12.176,
+        11.216
+      ],
+      "upgrade_ms": [
+        0.689,
+        0.541,
+        0.436
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.065833,
+      "peak_process_rss_bytes": 81932288,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "one-hop-overwrite",
+      "variant": "full",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x3e315012f01094285c3339d161f71df2b48def871739c0e087a67547e0d58ac8",
+      "post_root": "0x1a0296722854cdd3df4c30aba92ee2c7391b0cca27a45a5d4e29f425c3970ec4",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        17.907,
+        12.593,
+        12.091
+      ],
+      "upgrade_ms": [
+        0.548,
+        0.459,
+        0.48
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 87318528,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "one-hop-overwrite",
+      "variant": "full",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x3e315012f01094285c3339d161f71df2b48def871739c0e087a67547e0d58ac8",
+      "post_root": "0x1a0296722854cdd3df4c30aba92ee2c7391b0cca27a45a5d4e29f425c3970ec4",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        14.81,
+        12.316,
+        12.724
+      ],
+      "upgrade_ms": [
+        0.514,
+        0.706,
+        0.632
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 87236608,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "ordinary-pending-consolidation",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x9f9e492b2c29e1634ee521c44c0407407f078948d22818f527fb35db18a6094b",
+      "post_root": "0x59b5738244bc6fd6e5f04f71c0785007442df872f6967722f2e54981b0c33394",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        15.514,
+        12.671,
+        11.673
+      ],
+      "upgrade_ms": [
+        0.592,
+        0.674,
+        0.42
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.080334,
+      "peak_process_rss_bytes": 76386304,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "ordinary-pending-consolidation",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x9f9e492b2c29e1634ee521c44c0407407f078948d22818f527fb35db18a6094b",
+      "post_root": "0x59b5738244bc6fd6e5f04f71c0785007442df872f6967722f2e54981b0c33394",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        13.616,
+        12.471,
+        12.407
+      ],
+      "upgrade_ms": [
+        0.496,
+        0.394,
+        0.634
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.06025,
+      "peak_process_rss_bytes": 77840384,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "ordinary-pending-consolidation",
+      "variant": "full",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x9f9e492b2c29e1634ee521c44c0407407f078948d22818f527fb35db18a6094b",
+      "post_root": "0x59b5738244bc6fd6e5f04f71c0785007442df872f6967722f2e54981b0c33394",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        15.719,
+        14.154,
+        14.829
+      ],
+      "upgrade_ms": [
+        0.725,
+        0.428,
+        1.343
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 84410368,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "ordinary-pending-consolidation",
+      "variant": "full",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x9f9e492b2c29e1634ee521c44c0407407f078948d22818f527fb35db18a6094b",
+      "post_root": "0x59b5738244bc6fd6e5f04f71c0785007442df872f6967722f2e54981b0c33394",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        15.663,
+        12.123,
+        13.971
+      ],
+      "upgrade_ms": [
+        0.601,
+        0.447,
+        0.605
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 86736896,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "ordinary-pending-consolidation",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x9f9e492b2c29e1634ee521c44c0407407f078948d22818f527fb35db18a6094b",
+      "post_root": "0x8905d440f4c979cbb9d3362fda0b4203f56325d1cda3c1291364be9e1c398bd8",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        15.396,
+        13.439,
+        13.484
+      ],
+      "upgrade_ms": [
+        0.724,
+        1.028,
+        0.375
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.06825,
+      "peak_process_rss_bytes": 81833984,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "ordinary-pending-consolidation",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x9f9e492b2c29e1634ee521c44c0407407f078948d22818f527fb35db18a6094b",
+      "post_root": "0x8905d440f4c979cbb9d3362fda0b4203f56325d1cda3c1291364be9e1c398bd8",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        17.002,
+        13.895,
+        15.67
+      ],
+      "upgrade_ms": [
+        0.536,
+        1.294,
+        0.849
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.062833,
+      "peak_process_rss_bytes": 78823424,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "ordinary-pending-consolidation",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x9f9e492b2c29e1634ee521c44c0407407f078948d22818f527fb35db18a6094b",
+      "post_root": "0x8905d440f4c979cbb9d3362fda0b4203f56325d1cda3c1291364be9e1c398bd8",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        17.361,
+        16.498,
+        13.424
+      ],
+      "upgrade_ms": [
+        0.614,
+        0.673,
+        1.085
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 90083328,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "ordinary-pending-consolidation",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x9f9e492b2c29e1634ee521c44c0407407f078948d22818f527fb35db18a6094b",
+      "post_root": "0x8905d440f4c979cbb9d3362fda0b4203f56325d1cda3c1291364be9e1c398bd8",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        18.876,
+        14.649,
+        13.838
+      ],
+      "upgrade_ms": [
+        0.513,
+        0.512,
+        0.474
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 86650880,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "reserved-legacy",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x8e554e6e6b647cd72319851fb470c21d9b4eecbb83fbdd0734f2beb454bfe41a",
+      "post_root": "0x372a958eed339a1e2c78d5e3a8c7b14daca305cd48bb0d5443fd07ead30c6887",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        18.354,
+        13.604,
+        12.45
+      ],
+      "upgrade_ms": [
+        0.674,
+        0.579,
+        0.533
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.062208,
+      "peak_process_rss_bytes": 78123008,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "reserved-legacy",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x8e554e6e6b647cd72319851fb470c21d9b4eecbb83fbdd0734f2beb454bfe41a",
+      "post_root": "0x372a958eed339a1e2c78d5e3a8c7b14daca305cd48bb0d5443fd07ead30c6887",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        18.173,
+        16.122,
+        13.8
+      ],
+      "upgrade_ms": [
+        0.57,
+        0.909,
+        0.465
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.080458,
+      "peak_process_rss_bytes": 80011264,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "reserved-legacy",
+      "variant": "full",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x8e554e6e6b647cd72319851fb470c21d9b4eecbb83fbdd0734f2beb454bfe41a",
+      "post_root": "0x372a958eed339a1e2c78d5e3a8c7b14daca305cd48bb0d5443fd07ead30c6887",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        19.002,
+        14.886,
+        11.766
+      ],
+      "upgrade_ms": [
+        0.532,
+        0.595,
+        0.426
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 85688320,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "reserved-legacy",
+      "variant": "full",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x8e554e6e6b647cd72319851fb470c21d9b4eecbb83fbdd0734f2beb454bfe41a",
+      "post_root": "0x372a958eed339a1e2c78d5e3a8c7b14daca305cd48bb0d5443fd07ead30c6887",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        17.402,
+        16.905,
+        13.283
+      ],
+      "upgrade_ms": [
+        0.58,
+        0.523,
+        0.434
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 86994944,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "slashed-and-exited",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x5038e56af325eaac7170905afc4aa0a0b6de09ac0594aa4cc6824a85801bc6ed",
+      "post_root": "0x872e8e03f4ccf6f2d7febc1c3267c30c3f917354c46033485c5930709673cf9c",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        8.945,
+        7.693,
+        6.126
+      ],
+      "upgrade_ms": [
+        0.68,
+        0.467,
+        0.472
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.083792,
+      "peak_process_rss_bytes": 79585280,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "slashed-and-exited",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x5038e56af325eaac7170905afc4aa0a0b6de09ac0594aa4cc6824a85801bc6ed",
+      "post_root": "0x872e8e03f4ccf6f2d7febc1c3267c30c3f917354c46033485c5930709673cf9c",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        9.007,
+        7.217,
+        6.851
+      ],
+      "upgrade_ms": [
+        0.656,
+        0.51,
+        0.689
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.065708,
+      "peak_process_rss_bytes": 79347712,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "slashed-and-exited",
+      "variant": "full",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x5038e56af325eaac7170905afc4aa0a0b6de09ac0594aa4cc6824a85801bc6ed",
+      "post_root": "0x872e8e03f4ccf6f2d7febc1c3267c30c3f917354c46033485c5930709673cf9c",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        8.851,
+        10.073,
+        6.307
+      ],
+      "upgrade_ms": [
+        0.691,
+        0.636,
+        0.429
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 80125952,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "slashed-and-exited",
+      "variant": "full",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x5038e56af325eaac7170905afc4aa0a0b6de09ac0594aa4cc6824a85801bc6ed",
+      "post_root": "0x872e8e03f4ccf6f2d7febc1c3267c30c3f917354c46033485c5930709673cf9c",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        8.377,
+        7.018,
+        5.104
+      ],
+      "upgrade_ms": [
+        0.608,
+        0.725,
+        0.386
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 86085632,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "slashed-and-exited",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x5038e56af325eaac7170905afc4aa0a0b6de09ac0594aa4cc6824a85801bc6ed",
+      "post_root": "0x473c8935732c1e3536c2c87bb1d1f287712ff0984ba0bad2c3a09850679fe5a9",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        7.946,
+        6.193,
+        6.134
+      ],
+      "upgrade_ms": [
+        0.565,
+        0.566,
+        0.426
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.080084,
+      "peak_process_rss_bytes": 80371712,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "slashed-and-exited",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x5038e56af325eaac7170905afc4aa0a0b6de09ac0594aa4cc6824a85801bc6ed",
+      "post_root": "0x473c8935732c1e3536c2c87bb1d1f287712ff0984ba0bad2c3a09850679fe5a9",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        7.601,
+        6.9,
+        6.91
+      ],
+      "upgrade_ms": [
+        0.547,
+        0.533,
+        0.609
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.080417,
+      "peak_process_rss_bytes": 79392768,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "slashed-and-exited",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x5038e56af325eaac7170905afc4aa0a0b6de09ac0594aa4cc6824a85801bc6ed",
+      "post_root": "0x473c8935732c1e3536c2c87bb1d1f287712ff0984ba0bad2c3a09850679fe5a9",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        9.505,
+        7.972,
+        6.967
+      ],
+      "upgrade_ms": [
+        0.596,
+        0.558,
+        0.515
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 77926400,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "slashed-and-exited",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x5038e56af325eaac7170905afc4aa0a0b6de09ac0594aa4cc6824a85801bc6ed",
+      "post_root": "0x473c8935732c1e3536c2c87bb1d1f287712ff0984ba0bad2c3a09850679fe5a9",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        8.157,
+        6.318,
+        5.835
+      ],
+      "upgrade_ms": [
+        0.65,
+        0.853,
+        0.422
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 82759680,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "source-deposits-and-withdrawals",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x2d29a19f4578f9b814d84aa42cd3ad763a5ef88ec8c615a46a6bd758f301cc5c",
+      "post_root": "0x574e6ef3e8cf4a4c393b5eed09011d65b4ccf8a1d9b18ec82d56ab02a207e935",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        19.258,
+        14.63,
+        13.538
+      ],
+      "upgrade_ms": [
+        0.546,
+        0.717,
+        0.47
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.063125,
+      "peak_process_rss_bytes": 82366464,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "source-deposits-and-withdrawals",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x2d29a19f4578f9b814d84aa42cd3ad763a5ef88ec8c615a46a6bd758f301cc5c",
+      "post_root": "0x574e6ef3e8cf4a4c393b5eed09011d65b4ccf8a1d9b18ec82d56ab02a207e935",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        18.085,
+        15.261,
+        14.458
+      ],
+      "upgrade_ms": [
+        0.551,
+        0.42,
+        0.399
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.07125,
+      "peak_process_rss_bytes": 80494592,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "source-deposits-and-withdrawals",
+      "variant": "full",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x2d29a19f4578f9b814d84aa42cd3ad763a5ef88ec8c615a46a6bd758f301cc5c",
+      "post_root": "0x574e6ef3e8cf4a4c393b5eed09011d65b4ccf8a1d9b18ec82d56ab02a207e935",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        18.685,
+        16.06,
+        13.375
+      ],
+      "upgrade_ms": [
+        0.59,
+        0.472,
+        0.429
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 84516864,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "source-deposits-and-withdrawals",
+      "variant": "full",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x2d29a19f4578f9b814d84aa42cd3ad763a5ef88ec8c615a46a6bd758f301cc5c",
+      "post_root": "0x574e6ef3e8cf4a4c393b5eed09011d65b4ccf8a1d9b18ec82d56ab02a207e935",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        18.498,
+        13.276,
+        13.003
+      ],
+      "upgrade_ms": [
+        0.618,
+        0.59,
+        0.54
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 91131904,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "stale-key",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0xc9789556517067de6ba52a550f869a9838b76704d1148c264fc1da8337cf6cec",
+      "post_root": "0x94d487368cf67099ce08b2fff4b0d50008cefe4ae77bcfb2057c9fd0e73d92e4",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        14.406,
+        14.514,
+        13.751
+      ],
+      "upgrade_ms": [
+        0.498,
+        0.483,
+        0.519
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.067583,
+      "peak_process_rss_bytes": 76021760,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "stale-key",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0xc9789556517067de6ba52a550f869a9838b76704d1148c264fc1da8337cf6cec",
+      "post_root": "0x94d487368cf67099ce08b2fff4b0d50008cefe4ae77bcfb2057c9fd0e73d92e4",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        12.519,
+        12.235,
+        11.834
+      ],
+      "upgrade_ms": [
+        0.462,
+        0.624,
+        0.395
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.071917,
+      "peak_process_rss_bytes": 80654336,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "stale-key",
+      "variant": "full",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0xc9789556517067de6ba52a550f869a9838b76704d1148c264fc1da8337cf6cec",
+      "post_root": "0x94d487368cf67099ce08b2fff4b0d50008cefe4ae77bcfb2057c9fd0e73d92e4",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        14.97,
+        11.945,
+        14.079
+      ],
+      "upgrade_ms": [
+        0.398,
+        0.411,
+        0.397
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 87535616,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "stale-key",
+      "variant": "full",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0xc9789556517067de6ba52a550f869a9838b76704d1148c264fc1da8337cf6cec",
+      "post_root": "0x94d487368cf67099ce08b2fff4b0d50008cefe4ae77bcfb2057c9fd0e73d92e4",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        14.545,
+        11.21,
+        13.532
+      ],
+      "upgrade_ms": [
+        0.524,
+        0.514,
+        0.392
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 86237184,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "stale-threshold",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x4b3e61e489caadd03e7ff4ee3f40e50a1bd93f567e870b969bb5f8757f9ed50f",
+      "post_root": "0xf49c534f20d397c20f3984abcecdf4dddcc6e40a380fdf0b577bc48b4f082d33",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        15.642,
+        14.563,
+        12.72
+      ],
+      "upgrade_ms": [
+        0.49,
+        0.471,
+        0.382
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.074916,
+      "peak_process_rss_bytes": 80134144,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "stale-threshold",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x4b3e61e489caadd03e7ff4ee3f40e50a1bd93f567e870b969bb5f8757f9ed50f",
+      "post_root": "0xf49c534f20d397c20f3984abcecdf4dddcc6e40a380fdf0b577bc48b4f082d33",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        15.649,
+        11.796,
+        11.721
+      ],
+      "upgrade_ms": [
+        0.509,
+        0.406,
+        0.97
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.06725,
+      "peak_process_rss_bytes": 77033472,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "stale-threshold",
+      "variant": "full",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x4b3e61e489caadd03e7ff4ee3f40e50a1bd93f567e870b969bb5f8757f9ed50f",
+      "post_root": "0xf49c534f20d397c20f3984abcecdf4dddcc6e40a380fdf0b577bc48b4f082d33",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        18.238,
+        12.802,
+        12.216
+      ],
+      "upgrade_ms": [
+        0.443,
+        0.597,
+        0.45
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 86274048,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "stale-threshold",
+      "variant": "full",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x4b3e61e489caadd03e7ff4ee3f40e50a1bd93f567e870b969bb5f8757f9ed50f",
+      "post_root": "0xf49c534f20d397c20f3984abcecdf4dddcc6e40a380fdf0b577bc48b4f082d33",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        15.99,
+        12.286,
+        13.837
+      ],
+      "upgrade_ms": [
+        0.458,
+        0.444,
+        0.392
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 84000768,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "threshold-edges",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x8ec44cd2f1025cc376ef0271bf96ccedc0ba00a5afdecfc50d956628e3961f0d",
+      "post_root": "0x55a4af1c861185fe5674b14cad806cd0d10ea22cd47a02f30956830f956aae89",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        13.413,
+        14.34,
+        11.656
+      ],
+      "upgrade_ms": [
+        0.483,
+        0.527,
+        1.549
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.065459,
+      "peak_process_rss_bytes": 78532608,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "threshold-edges",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x8ec44cd2f1025cc376ef0271bf96ccedc0ba00a5afdecfc50d956628e3961f0d",
+      "post_root": "0x55a4af1c861185fe5674b14cad806cd0d10ea22cd47a02f30956830f956aae89",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        15.678,
+        11.652,
+        12.393
+      ],
+      "upgrade_ms": [
+        0.992,
+        0.748,
+        0.669
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.062042,
+      "peak_process_rss_bytes": 82329600,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "threshold-edges",
+      "variant": "full",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x8ec44cd2f1025cc376ef0271bf96ccedc0ba00a5afdecfc50d956628e3961f0d",
+      "post_root": "0x55a4af1c861185fe5674b14cad806cd0d10ea22cd47a02f30956830f956aae89",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        15.824,
+        11.442,
+        12.653
+      ],
+      "upgrade_ms": [
+        1.018,
+        0.496,
+        0.591
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 85078016,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "threshold-edges",
+      "variant": "full",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x8ec44cd2f1025cc376ef0271bf96ccedc0ba00a5afdecfc50d956628e3961f0d",
+      "post_root": "0x55a4af1c861185fe5674b14cad806cd0d10ea22cd47a02f30956830f956aae89",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        16.264,
+        14.29,
+        14.266
+      ],
+      "upgrade_ms": [
+        0.593,
+        0.539,
+        0.476
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 84471808,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "threshold-edges",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x8ec44cd2f1025cc376ef0271bf96ccedc0ba00a5afdecfc50d956628e3961f0d",
+      "post_root": "0xa78255ba84d942e3f2b981f741f2c283fa63f13823510f2bb334703b789d2075",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        14.462,
+        11.534,
+        13.622
+      ],
+      "upgrade_ms": [
+        0.538,
+        0.484,
+        0.468
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.061583,
+      "peak_process_rss_bytes": 78106624,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "threshold-edges",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "prepared-cache-miss",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x8ec44cd2f1025cc376ef0271bf96ccedc0ba00a5afdecfc50d956628e3961f0d",
+      "post_root": "0xa78255ba84d942e3f2b981f741f2c283fa63f13823510f2bb334703b789d2075",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        14.681,
+        13.37,
+        13.77
+      ],
+      "upgrade_ms": [
+        0.563,
+        0.563,
+        0.74
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.056416,
+      "peak_process_rss_bytes": 80113664,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "threshold-edges",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "cold",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x8ec44cd2f1025cc376ef0271bf96ccedc0ba00a5afdecfc50d956628e3961f0d",
+      "post_root": "0xa78255ba84d942e3f2b981f741f2c283fa63f13823510f2bb334703b789d2075",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        17.412,
+        12.524,
+        11.878
+      ],
+      "upgrade_ms": [
+        0.556,
+        0.543,
+        0.539
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 83611648,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "threshold-edges",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "tree-warm",
+      "runs": 3,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x8ec44cd2f1025cc376ef0271bf96ccedc0ba00a5afdecfc50d956628e3961f0d",
+      "post_root": "0xa78255ba84d942e3f2b981f741f2c283fa63f13823510f2bb334703b789d2075",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        15.136,
+        12.474,
+        13.676
+      ],
+      "upgrade_ms": [
+        0.72,
+        0.439,
+        0.687
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 89038848,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "new-validator-and-topup",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 1,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x93176b94bd00018b5af5bb4d73ca9dfc521bf97e836726f9c348364db60a1157",
+      "post_root": "0x75d3aafd08e98380f2d53b59949d99040d8d5c7b9bf7a0697853f034fc774d6e",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        15.704
+      ],
+      "upgrade_ms": [
+        0.637
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.072084,
+      "peak_process_rss_bytes": 80752640,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "new-validator-and-topup",
+      "variant": "key-only",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 10,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x93176b94bd00018b5af5bb4d73ca9dfc521bf97e836726f9c348364db60a1157",
+      "post_root": "0xc51d138b058355224ca727bb8a90b549a8fd7979fab5b3b097a0b5e11f15f7a7",
+      "pre_upgrade_and_post_ssz_match_reference": true,
+      "pre_upgrade_ms": [
+        14.666,
+        13.205,
+        13.503,
+        12.271,
+        13.142,
+        13.215,
+        14.213,
+        12.711,
+        12.512,
+        13.003
+      ],
+      "upgrade_ms": [
+        0.52,
+        0.482,
+        0.463,
+        0.709,
+        0.495,
+        0.53,
+        0.621,
+        0.544,
+        0.558,
+        1.393
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 0.08475,
+      "peak_process_rss_bytes": 79925248,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "all-self",
+      "variant": "full",
+      "arm": "B",
+      "policy": "prepared",
+      "runs": 2,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x81f56fbc35112b9343c6cbf9c8e9ce3762d7483560adc06eab08c640a44f11c4",
+      "post_root": "0xde5f6488edf4ab7c03efa63f6c145322c5fec26eee50e3b8f09756803f5b89d5",
+      "pre_upgrade_and_post_ssz_match_reference": null,
+      "pre_upgrade_ms": [
+        1147.632,
+        1271.945
+      ],
+      "upgrade_ms": [
+        62.084,
+        59.19
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 340.431792,
+      "peak_process_rss_bytes": 3431686144,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "all-self",
+      "variant": "full",
+      "arm": "B",
+      "policy": "prepared-cache-miss",
+      "runs": 2,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x81f56fbc35112b9343c6cbf9c8e9ce3762d7483560adc06eab08c640a44f11c4",
+      "post_root": "0xde5f6488edf4ab7c03efa63f6c145322c5fec26eee50e3b8f09756803f5b89d5",
+      "pre_upgrade_and_post_ssz_match_reference": null,
+      "pre_upgrade_ms": [
+        1182.155,
+        1352.134
+      ],
+      "upgrade_ms": [
+        67.647,
+        66.104
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 292.732042,
+      "peak_process_rss_bytes": 4164444160,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "all-self",
+      "variant": "full",
+      "arm": "B",
+      "policy": "cold",
+      "runs": 2,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x81f56fbc35112b9343c6cbf9c8e9ce3762d7483560adc06eab08c640a44f11c4",
+      "post_root": "0xde5f6488edf4ab7c03efa63f6c145322c5fec26eee50e3b8f09756803f5b89d5",
+      "pre_upgrade_and_post_ssz_match_reference": null,
+      "pre_upgrade_ms": [
+        1329.231,
+        1549.936
+      ],
+      "upgrade_ms": [
+        59.603,
+        70.043
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 5467123712,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "all-self",
+      "variant": "full",
+      "arm": "B",
+      "policy": "tree-warm",
+      "runs": 2,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x81f56fbc35112b9343c6cbf9c8e9ce3762d7483560adc06eab08c640a44f11c4",
+      "post_root": "0xde5f6488edf4ab7c03efa63f6c145322c5fec26eee50e3b8f09756803f5b89d5",
+      "pre_upgrade_and_post_ssz_match_reference": null,
+      "pre_upgrade_ms": [
+        1344.665,
+        1476.609
+      ],
+      "upgrade_ms": [
+        56.783,
+        60.509
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 3798093824,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "all-self",
+      "variant": "key-only",
+      "arm": "C",
+      "policy": "prepared",
+      "runs": 2,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x81f56fbc35112b9343c6cbf9c8e9ce3762d7483560adc06eab08c640a44f11c4",
+      "post_root": "0xba1d92b2d52db9f652e87add6c2b530b1bfd8876b12daca29e90c7d3d73b6f58",
+      "pre_upgrade_and_post_ssz_match_reference": null,
+      "pre_upgrade_ms": [
+        1144.895,
+        1260.998
+      ],
+      "upgrade_ms": [
+        51.089,
+        50.931
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 212.021125,
+      "peak_process_rss_bytes": 3454865408,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "all-self",
+      "variant": "key-only",
+      "arm": "C",
+      "policy": "prepared-cache-miss",
+      "runs": 2,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x81f56fbc35112b9343c6cbf9c8e9ce3762d7483560adc06eab08c640a44f11c4",
+      "post_root": "0xba1d92b2d52db9f652e87add6c2b530b1bfd8876b12daca29e90c7d3d73b6f58",
+      "pre_upgrade_and_post_ssz_match_reference": null,
+      "pre_upgrade_ms": [
+        1139.415,
+        1312.713
+      ],
+      "upgrade_ms": [
+        55.136,
+        61.587
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 253.167751,
+      "peak_process_rss_bytes": 3380293632,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "all-self",
+      "variant": "key-only",
+      "arm": "C",
+      "policy": "cold",
+      "runs": 2,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x81f56fbc35112b9343c6cbf9c8e9ce3762d7483560adc06eab08c640a44f11c4",
+      "post_root": "0xba1d92b2d52db9f652e87add6c2b530b1bfd8876b12daca29e90c7d3d73b6f58",
+      "pre_upgrade_and_post_ssz_match_reference": null,
+      "pre_upgrade_ms": [
+        1440.022,
+        1468.995
+      ],
+      "upgrade_ms": [
+        53.591,
+        61.07
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 5504675840,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "all-self",
+      "variant": "key-only",
+      "arm": "C",
+      "policy": "tree-warm",
+      "runs": 2,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x81f56fbc35112b9343c6cbf9c8e9ce3762d7483560adc06eab08c640a44f11c4",
+      "post_root": "0xba1d92b2d52db9f652e87add6c2b530b1bfd8876b12daca29e90c7d3d73b6f58",
+      "pre_upgrade_and_post_ssz_match_reference": null,
+      "pre_upgrade_ms": [
+        1709.143,
+        1695.403
+      ],
+      "upgrade_ms": [
+        77.309,
+        60.837
+      ],
+      "preprocessing_status": "not_applicable",
+      "preprocessing_ms": null,
+      "peak_process_rss_bytes": 3458809856,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "matrix-moderate-A",
+      "variant": "full",
+      "arm": "A",
+      "policy": "prepared",
+      "runs": 2,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x157d18506c269036b36218dee145f9f1c8b7ecd376f352b46f4c684326b61609",
+      "post_root": "0x6a42332549dc97e57b772ddfe4a1d173de3dc8e17e1debf2fd384887340a5bce",
+      "pre_upgrade_and_post_ssz_match_reference": null,
+      "pre_upgrade_ms": [
+        1517.148,
+        1553.56
+      ],
+      "upgrade_ms": [
+        63.258,
+        53.125
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 302.406167,
+      "peak_process_rss_bytes": 3435376640,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "matrix-moderate-B",
+      "variant": "full",
+      "arm": "B",
+      "policy": "prepared",
+      "runs": 2,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0xaae7b32612b8cd5c71a1f2cf633758c1ddb10431e248d94b1dfb36e0a6aa284c",
+      "post_root": "0x679b79b76de6d6ea8a86f9dd6f6178587f8456c69b376d0a040b3807d92d4cea",
+      "pre_upgrade_and_post_ssz_match_reference": null,
+      "pre_upgrade_ms": [
+        1290.484,
+        1418.914
+      ],
+      "upgrade_ms": [
+        62.234,
+        53.997
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 319.712708,
+      "peak_process_rss_bytes": 3385278464,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "matrix-moderate-B",
+      "variant": "key-only",
+      "arm": "C",
+      "policy": "prepared",
+      "runs": 2,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0xaae7b32612b8cd5c71a1f2cf633758c1ddb10431e248d94b1dfb36e0a6aa284c",
+      "post_root": "0xd1dd69e4a7e3063de61f47552a91e823d9464cb6882751b4c4f5d054e878c362",
+      "pre_upgrade_and_post_ssz_match_reference": null,
+      "pre_upgrade_ms": [
+        1281.275,
+        1401.688
+      ],
+      "upgrade_ms": [
+        51.825,
+        47.789
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 306.322334,
+      "peak_process_rss_bytes": 3371794432,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "matrix-heavy-A",
+      "variant": "full",
+      "arm": "A",
+      "policy": "prepared",
+      "runs": 2,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x453490d6fd3a6ea9d674a5de72db61591d62c739229376e4abfd2590e4d89574",
+      "post_root": "0xc5005f9423d4ccec787a7c71fee13bb3d37917e02af328d4cb9402fa4e6a3881",
+      "pre_upgrade_and_post_ssz_match_reference": null,
+      "pre_upgrade_ms": [
+        1317.363,
+        1494.69
+      ],
+      "upgrade_ms": [
+        25.924,
+        34.378
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 233.738667,
+      "peak_process_rss_bytes": 3323105280,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "matrix-heavy-B",
+      "variant": "full",
+      "arm": "B",
+      "policy": "prepared",
+      "runs": 2,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0xb14100eb2090ff9ec371ce4c91767c0a3c2fbebc6af14e2a067711af10de593c",
+      "post_root": "0xd6b3868621911c93c873b5916eae113938e0a6e24f2b1fd5a47e7fb03820addb",
+      "pre_upgrade_and_post_ssz_match_reference": null,
+      "pre_upgrade_ms": [
+        992.563,
+        1071.402
+      ],
+      "upgrade_ms": [
+        18.764,
+        17.986
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 312.503834,
+      "peak_process_rss_bytes": 3237654528,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "matrix-heavy-B",
+      "variant": "key-only",
+      "arm": "C",
+      "policy": "prepared",
+      "runs": 2,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0xb14100eb2090ff9ec371ce4c91767c0a3c2fbebc6af14e2a067711af10de593c",
+      "post_root": "0xaf909354a31081e82ed2258bd1f00d674c215d73f0915c059d3b83a596e04f7b",
+      "pre_upgrade_and_post_ssz_match_reference": null,
+      "pre_upgrade_ms": [
+        932.381,
+        1190.956
+      ],
+      "upgrade_ms": [
+        17.116,
+        16.94
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 298.786375,
+      "peak_process_rss_bytes": 3233816576,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "high-fan-in",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 2,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x17d179130b6070ed5df3345775cba8922e9d716126c23790fd99fec5694513f7",
+      "post_root": "0x2f8251effd2b04afad4e31fbc09cca3ab32795c80d88e1bcea402d8c8fe43e9f",
+      "pre_upgrade_and_post_ssz_match_reference": null,
+      "pre_upgrade_ms": [
+        1174.702,
+        1225.847
+      ],
+      "upgrade_ms": [
+        30.243,
+        29.413
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 319.811834,
+      "peak_process_rss_bytes": 3454517248,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "low-participation",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 2,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0xb2334e30ab2ae90c08fa29147072b492967c550932aeb00cdbcea1ffa5162771",
+      "post_root": "0x82db8f464eb40848c2ad7b5285fada40257785dc4f30742f3a7fb7aed648b461",
+      "pre_upgrade_and_post_ssz_match_reference": null,
+      "pre_upgrade_ms": [
+        1211.488,
+        1266.988
+      ],
+      "upgrade_ms": [
+        33.47,
+        33.845
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 200.330541,
+      "peak_process_rss_bytes": 3220389888,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "low-participation-seed-1",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 2,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x1033dff2f195c6d5c38f7e5c60911c75e783a7162611ec40f69befa74f767478",
+      "post_root": "0x6fbcefe3115a22a681be5f9586b96eaaeacaf4a1f1f87d6cdf8d5d84ec27b2c2",
+      "pre_upgrade_and_post_ssz_match_reference": null,
+      "pre_upgrade_ms": [
+        1239.427,
+        1232.258
+      ],
+      "upgrade_ms": [
+        30.011,
+        33.336
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 292.085834,
+      "peak_process_rss_bytes": 3196100608,
+      "gomaxprocs": 16
+    },
+    {
+      "fixture": "low-participation-seed-2",
+      "variant": "full",
+      "arm": null,
+      "policy": "prepared",
+      "runs": 2,
+      "all_roots_match": true,
+      "pre_upgrade_root": "0x0b738c7d1bdba8e2abb9ff4b4de23c6627b039fb6ebd16c54cef60a310ee47f2",
+      "post_root": "0x175952a7bdd289cc497adc80aeedb051e890db398139773354f8fad702e75de2",
+      "pre_upgrade_and_post_ssz_match_reference": null,
+      "pre_upgrade_ms": [
+        1174.888,
+        1229.267
+      ],
+      "upgrade_ms": [
+        30.698,
+        32.601
+      ],
+      "preprocessing_status": "measured",
+      "preprocessing_ms": 249.237083,
+      "peak_process_rss_bytes": 3282116608,
+      "gomaxprocs": 16
+    }
+  ],
+  "negative_tests": [
+    {
+      "test": "incorrect expected_post_root rejected (full, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "incorrect expected_post_root rejected (full, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "incorrect expected_post_root rejected (key-only, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "incorrect expected_post_root rejected (key-only, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "incorrect expected_pre_upgrade_root (intermediate Heze root) rejected (full, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "incorrect expected_pre_upgrade_root (intermediate Heze root) rejected (full, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "incorrect expected_pre_upgrade_root (intermediate Heze root) rejected (key-only, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "incorrect expected_pre_upgrade_root (intermediate Heze root) rejected (key-only, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "incorrect pre_state_root rejected (full, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "incorrect pre_state_root rejected (full, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "incorrect pre_state_root rejected (key-only, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "incorrect pre_state_root rejected (key-only, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "manifest without expected_pre_upgrade_root rejected (full, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "manifest without expected_pre_upgrade_root rejected (full, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "manifest without expected_pre_upgrade_root rejected (key-only, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "manifest without expected_pre_upgrade_root rejected (key-only, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "unsupported spec_sha rejected (full, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "unsupported spec_sha rejected (full, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "unsupported spec_sha rejected (key-only, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "unsupported spec_sha rejected (key-only, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "format-1 (after-epoch) manifest rejected (full, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "format-1 (after-epoch) manifest rejected (full, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "format-1 (after-epoch) manifest rejected (key-only, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "format-1 (after-epoch) manifest rejected (key-only, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "after-epoch benchmark id rejected (full, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "after-epoch benchmark id rejected (full, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "after-epoch benchmark id rejected (key-only, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "after-epoch benchmark id rejected (key-only, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "after-epoch boundary_id rejected (full, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "after-epoch boundary_id rejected (full, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "after-epoch boundary_id rejected (key-only, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "after-epoch boundary_id rejected (key-only, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "process_slot_completed false rejected (full, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "process_slot_completed false rejected (full, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "process_slot_completed false rejected (key-only, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "process_slot_completed false rejected (key-only, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "input slot that is not PQ_FORK_EPOCH * SLOTS_PER_EPOCH - 1 rejected (full, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "input slot that is not PQ_FORK_EPOCH * SLOTS_PER_EPOCH - 1 rejected (full, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "input slot that is not PQ_FORK_EPOCH * SLOTS_PER_EPOCH - 1 rejected (key-only, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "input slot that is not PQ_FORK_EPOCH * SLOTS_PER_EPOCH - 1 rejected (key-only, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "diagnostic checkpoint artifact_role rejected by primary run (full, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "diagnostic checkpoint artifact_role rejected by primary run (full, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "diagnostic checkpoint artifact_role rejected by primary run (key-only, prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "diagnostic checkpoint artifact_role rejected by primary run (key-only, cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "input checksum corruption rejected (prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "corrupt input with a recomputed checksum rejected by root checks (prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "input checksum corruption rejected (cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "corrupt input with a recomputed checksum rejected by root checks (cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "truncated input rejected",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "configuration that differs from the pinned epoch-processing configuration rejected",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "key-only variant rejected on full-only input consolidations",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "key-only variant rejected on full-only input maturing-ordinary-and-fork-consolidation",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "key-only variant rejected on full-only input one-hop-overwrite",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "key-only variant rejected on full-only input reserved-legacy",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "key-only variant rejected on full-only input source-deposits-and-withdrawals",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "key-only variant rejected on full-only input stale-key",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "key-only variant rejected on full-only input stale-threshold",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "full variant refuses a key-only expected-output manifest",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "key-only variant refuses a full expected-output manifest",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "key-only variant rejects a state with consolidation registrations even under a forged manifest (prepared)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "key-only variant rejects a state with consolidation registrations even under a forged manifest (cold)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "unsupported cache policy rejected",
+      "exit_code": 2,
+      "result_file_left": false
+    },
+    {
+      "test": "unknown policy name rejected",
+      "exit_code": 2,
+      "result_file_left": false
+    },
+    {
+      "test": "unsupported variant rejected",
+      "exit_code": 2,
+      "result_file_left": false
+    },
+    {
+      "test": "misspelled variant rejected rather than defaulted",
+      "exit_code": 2,
+      "result_file_left": false
+    },
+    {
+      "test": "--runs 0 rejected",
+      "exit_code": 2,
+      "result_file_left": false
+    },
+    {
+      "test": "negative --runs rejected",
+      "exit_code": 2,
+      "result_file_left": false
+    },
+    {
+      "test": "non-numeric --runs rejected",
+      "exit_code": 2,
+      "result_file_left": false
+    },
+    {
+      "test": "unknown flag rejected",
+      "exit_code": 2,
+      "result_file_left": false
+    },
+    {
+      "test": "missing --output rejected",
+      "exit_code": 2,
+      "result_file_left": false
+    },
+    {
+      "test": "unsupported optional diagnose-registration-stage command fails explicitly",
+      "exit_code": 2,
+      "result_file_left": false
+    },
+    {
+      "test": "existing output file not replaced",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "released v0.1.0 after-epoch fixture all-self rejected (full)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "released v0.1.0 after-epoch fixture all-self rejected (key-only)",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "registration-stage checkpoint all-self rejected by primary run",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "registration-stage checkpoint high-fan-in rejected by primary run",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "registration-stage checkpoint low-participation rejected by primary run",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "registration-stage checkpoint low-participation-seed-1 rejected by primary run",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "registration-stage checkpoint low-participation-seed-2 rejected by primary run",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "registration-stage checkpoint matrix-heavy-A rejected by primary run",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "registration-stage checkpoint matrix-heavy-B rejected by primary run",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "registration-stage checkpoint matrix-moderate-A rejected by primary run",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "registration-stage checkpoint matrix-moderate-B rejected by primary run",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "key-only variant rejected on full-only large input matrix-moderate-A",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "key-only variant rejected on full-only large input matrix-heavy-A",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "key-only variant rejected on full-only large input high-fan-in",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "key-only variant rejected on full-only large input low-participation",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "key-only variant rejected on full-only large input low-participation-seed-1",
+      "exit_code": 1,
+      "result_file_left": false
+    },
+    {
+      "test": "key-only variant rejected on full-only large input low-participation-seed-2",
+      "exit_code": 1,
+      "result_file_left": false
+    }
+  ],
+  "advertised_policies": [
+    "prepared",
+    "prepared-cache-miss",
+    "cold",
+    "tree-warm"
+  ],
+  "advertised_variants": [
+    "full",
+    "key-only"
+  ],
+  "build": {
+    "adapter_version": "v0.3.1",
+    "build_flags": "go build -trimpath -buildvcs=false -ldflags=-s,-w; CGO_ENABLED=1; CGO_CFLAGS=-O2 -D__BLST_PORTABLE__; GOFLAGS=-mod=readonly; GOTOOLCHAIN=local",
+    "client": "prysm",
+    "compiler": "gc",
+    "go_build_settings": {
+      "-buildmode": "exe",
+      "-compiler": "gc",
+      "-trimpath": "true",
+      "CGO_ENABLED": "1",
+      "GOARCH": "arm64",
+      "GOARM64": "v8.0",
+      "GOOS": "linux"
+    },
+    "go_version": "go1.26.10",
+    "goarch": "arm64",
+    "goos": "linux",
+    "implementation_revision": "f466e31a5ae3a22fdf3db9fea12fda866c70fe67",
+    "integration_patch_sha256": "541892bc8e5ead0dfe487f44198e05346a4a4e177688bf520ef506ad22322805",
+    "interface_version": 3,
+    "key_only_baseline_spec": "ba67f6b06e2bfd082f0b70688c47b55c01b75a63",
+    "key_only_variant": "orbit-key-only-v1",
+    "optimization": "Go compiler defaults (optimizations and inlining enabled), no race detector",
+    "prysm_base_revision": "773bf8233575af5d05aed92fba912244510e652a",
+    "spec_revision": "b9bcbcc1829e2e674492847542f7e61049f62678",
+    "toolchain_image": "golang:1.26.10-bookworm@sha256:5de7c99eb78ca5e515a4c340235d0955ec5964a5071c492c15503d7c267da473"
+  },
+  "diagnostic_checkpoints_rejected": [
+    "all-self",
+    "high-fan-in",
+    "low-participation",
+    "low-participation-seed-1",
+    "low-participation-seed-2",
+    "matrix-heavy-A",
+    "matrix-heavy-B",
+    "matrix-moderate-A",
+    "matrix-moderate-B"
+  ],
+  "large_fixtures_checked": {
+    "all-self": [
+      "full",
+      "key-only"
+    ],
+    "matrix-moderate-A": [
+      "full"
+    ],
+    "matrix-moderate-B": [
+      "full",
+      "key-only"
+    ],
+    "matrix-heavy-A": [
+      "full"
+    ],
+    "matrix-heavy-B": [
+      "full",
+      "key-only"
+    ],
+    "high-fan-in": [
+      "full"
+    ],
+    "low-participation": [
+      "full"
+    ],
+    "low-participation-seed-1": [
+      "full"
+    ],
+    "low-participation-seed-2": [
+      "full"
+    ]
+  },
+  "correctness_cases_checked": {
+    "all-self": [
+      "full",
+      "key-only"
+    ],
+    "builder-payment-quorum": [
+      "full",
+      "key-only"
+    ],
+    "consolidations": [
+      "full"
+    ],
+    "deposit-postpone-withdrawn-unfinalized": [
+      "full",
+      "key-only"
+    ],
+    "ejection-activation-slashing": [
+      "full",
+      "key-only"
+    ],
+    "maturing-ordinary-and-fork-consolidation": [
+      "full"
+    ],
+    "new-validator-and-topup": [
+      "full",
+      "key-only"
+    ],
+    "one-hop-overwrite": [
+      "full"
+    ],
+    "ordinary-pending-consolidation": [
+      "full",
+      "key-only"
+    ],
+    "reserved-legacy": [
+      "full"
+    ],
+    "slashed-and-exited": [
+      "full",
+      "key-only"
+    ],
+    "source-deposits-and-withdrawals": [
+      "full"
+    ],
+    "stale-key": [
+      "full"
+    ],
+    "stale-threshold": [
+      "full"
+    ],
+    "threshold-edges": [
+      "full",
+      "key-only"
+    ]
+  },
+  "memory_limits": {
+    "correctness": "2g",
+    "large": "7g"
+  }
+}
