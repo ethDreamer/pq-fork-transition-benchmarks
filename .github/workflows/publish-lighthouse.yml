@@ -23,7 +23,7 @@ permissions:
 
 env:
   IMAGE: ghcr.io/ethdreamer/pq-fork-transition-benchmarks/lighthouse
-  ADAPTER_REVISION: 8374eb3426a99855ba25098fdf47571511cf48c1
+  ADAPTER_REVISION: 1794dfa835df5ddc808522641449badbcd57a52d
   VERSION: v0.3.1
   FIXTURE_RELEASE: v0.3.1
 
@@ -46,7 +46,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 8374eb3426a99855ba25098fdf47571511cf48c1
+          ref: 1794dfa835df5ddc808522641449badbcd57a52d
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Login to GHCR using this workflow's scoped token
