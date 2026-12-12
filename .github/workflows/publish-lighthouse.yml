@@ -15,7 +15,7 @@ on:
         type: string
 
 concurrency:
-  group: publish-lighthouse-v0.2.0
+  group: publish-lighthouse-v0.3.1
   cancel-in-progress: false
 
 permissions:
@@ -23,8 +23,9 @@ permissions:
 
 env:
   IMAGE: ghcr.io/ethdreamer/pq-fork-transition-benchmarks/lighthouse
-  ADAPTER_REVISION: abdd422668f84e1ee3abfb9e574566afd5fbf8ca
-  VERSION: v0.2.0
+  ADAPTER_REVISION: 1794dfa835df5ddc808522641449badbcd57a52d
+  VERSION: v0.3.1
+  FIXTURE_RELEASE: v0.3.1
 
 jobs:
   build-test-push:
@@ -45,7 +46,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: abdd422668f84e1ee3abfb9e574566afd5fbf8ca
+          ref: 1794dfa835df5ddc808522641449badbcd57a52d
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Login to GHCR using this workflow's scoped token
@@ -77,20 +78,27 @@ jobs:
             --label "io.ethdreamer.pq-benchmark.adapter-revision=$ADAPTER_REVISION" \
             --file clients/lighthouse/Dockerfile \
             --tag "$IMAGE:sha-$ADAPTER_REVISION-$ARCH" .
-      - name: Download and verify released correctness fixtures
+      - name: Download and verify v0.3.1 fixtures and the v0.1.0 rejection input
         run: |
           set -euo pipefail
-          mkdir -p downloads extracted results
-          asset=pq-orbit-pr5989-b9bcbcc-correctness.tar.zst
-          curl --fail --location --retry 3 \
-            "https://github.com/ethDreamer/pq-fork-transition-benchmarks/releases/download/v0.1.0/$asset" \
-            --output "downloads/$asset"
-          cp benchmarks/pq-orbit-pr5989-b9bcbcc/SHA256SUMS downloads/SHA256SUMS
-          python3 tools/verify_downloads.py downloads
-          tar --zstd -xf "downloads/$asset" -C extracted
+          mkdir -p downloads-v031 downloads-v010 extracted-v031 extracted-v010 results
+          release=https://github.com/ethDreamer/pq-fork-transition-benchmarks/releases/download
+          for asset in pq-orbit-pr5989-b9bcbcc-pre-epoch-correctness.tar.zst \
+                       pq-orbit-pr5989-b9bcbcc-pre-epoch-matrix-heavy-B.tar.zst; do
+            curl --fail --location --retry 3 "$release/$FIXTURE_RELEASE/$asset" --output "downloads-v031/$asset"
+          done
+          cp benchmarks/pq-orbit-pr5989-b9bcbcc-pre-epoch/SHA256SUMS downloads-v031/SHA256SUMS
+          python3 tools/verify_downloads.py downloads-v031
+          old=pq-orbit-pr5989-b9bcbcc-correctness.tar.zst
+          curl --fail --location --retry 3 "$release/v0.1.0/$old" --output "downloads-v010/$old"
+          cp benchmarks/pq-orbit-pr5989-b9bcbcc/SHA256SUMS downloads-v010/SHA256SUMS
+          python3 tools/verify_downloads.py downloads-v010
+          for archive in downloads-v031/*.tar.zst; do tar --zstd -xf "$archive" -C extracted-v031; done
+          tar --zstd -xf "downloads-v010/$old" -C extracted-v010
+          test "$(find extracted-v031/correctness -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 15
           python3 -m venv /tmp/result-validator
           /tmp/result-validator/bin/pip install 'jsonschema==4.25.1'
-      - name: Validate help, all reference cases, schema, and failure behavior
+      - name: Validate help, all small cases for both variants, schema, and failure behavior
         env:
           ARCH: ${{ matrix.arch }}
         shell: bash
@@ -101,106 +109,34 @@ jobs:
           docker run --rm --network none --read-only --entrypoint cat "$image" \
             /usr/local/share/pq-transition-bench/build-info.txt > results/build-info.txt
           docker image inspect "$image" > results/image-inspect.json
+          docker image inspect "$image" --format '{{ index .Config.Labels "org.ethereum.pq-benchmark.interface.version" }}' | grep -qx 3
           docker version > results/docker-version.txt
           lscpu > results/host-cpu.txt
-          IMAGE_TAG="$image" /tmp/result-validator/bin/python - <<'PY'
-          import hashlib, json, os, pathlib, shutil, subprocess
-          from jsonschema import Draft202012Validator
-          root = pathlib.Path.cwd()
-          out = root / 'results'
-          schema = json.loads((root / 'schemas/runner-result-v2.schema.json').read_text())
-          validator = Draft202012Validator(schema)
-          cases = sorted(p for p in (root / 'extracted/correctness').iterdir() if p.is_dir())
-          assert len(cases) == 11, f'Expected 11 cases, found {len(cases)}'
-          def invoke(fixture, name, runs=1, policy='cold', fail=False, prefix=None):
-              output = out / f'{name}.json'
-              assert not output.exists()
-              command = ['docker', 'run', '--rm', '--network', 'none', '--read-only',
-                         '--user', f'{os.getuid()}:{os.getgid()}', '--cpus', '1',
-                         '--memory', '4g', '--memory-swap', '4g',
-                         '--mount', f'type=bind,src={fixture},dst=/fixtures,readonly',
-                         '--mount', f'type=bind,src={out},dst=/results', os.environ['IMAGE_TAG'],
-                         'run', '--fixture', '/fixtures', '--runs', str(runs),
-                         '--cache-policy', policy, '--output', f'/results/{name}.json']
-              if prefix is not None:
-                  command.extend(['--preparation-prefix', str(prefix)])
-              result = subprocess.run(command, capture_output=True, text=True)
-              (out / f'{name}.log').write_text(result.stdout + result.stderr)
-              if fail:
-                  assert result.returncode != 0 and not output.exists(), name
-                  return
-              assert result.returncode == 0, result.stderr
-              data = json.loads(output.read_text())
-              validator.validate(data)
-              manifest = json.loads((fixture / 'manifest.json').read_text())
-              for key in ['spec_sha', 'pre_state_sha256', 'pre_state_root', 'expected_post_root']:
-                  assert data['manifest'][key] == manifest[key], (name, key)
-              assert data['interface_version'] == 2
-              for category in ['preprocessing', 'pre_upgrade']:
-                  accounting = data[category]
-                  assert accounting['status'] in ['measured', 'not_measured', 'not_applicable']
-                  assert accounting['scope'] and accounting['notes']
-                  if accounting['status'] != 'measured':
-                      assert accounting['duration_ms'] is None
-              assert data['pre_upgrade']['status'] == 'not_measured'
-              assert data['preprocessing']['status'] == ('measured' if policy == 'prepared-keys' else 'not_applicable')
-              assert len(data['results']) == runs
-              if policy == 'prepared-keys':
-                  prep = data['preprocessing']['report']
-                  assert prep['total_ms'] >= 0
-                  assert data['preprocessing']['duration_ms'] == prep['total_ms']
-                  assert data['setup']['status'] == 'measured'
-                  assert data['setup']['duration_ms'] == prep['operational_cache_setup_ms']
-                  assert data['setup']['duration_ms'] >= 0
-                  assert prep['retained_payload_lower_bound_bytes'] >= 0
-                  if prefix is not None:
-                      assert prep['validator_keys'] == prefix
-              for i, row in enumerate(data['results']):
-                  assert row['iteration'] == i
-                  assert row['run_kind'] == ('first-in-process' if i == 0 else 'repeated-in-process')
-                  assert row['post_root'] == manifest['expected_post_root']
-                  if policy == 'prepared-keys':
-                      rec = row['report']['preparation_reconciliation']
-                      expected_misses = 0 if prefix is None or i > 0 else row['report']['validator_count'] - prefix
-                      assert rec['derived_key_pairs'] == expected_misses
-                      assert rec['invalidated_entries'] == 0
-                      assert rec['reserved_set_rebuilt'] == (i == 0)
-              assert output.stat().st_uid == os.getuid()
-              print(f'PASS {name}', flush=True)
-          for fixture in cases:
-              invoke(fixture, fixture.name)
-              invoke(fixture, fixture.name + '-prepared', runs=2, policy='prepared-keys')
-              invoke(fixture, fixture.name + '-empty-preparation', runs=2, policy='prepared-keys', prefix=0)
-              name = fixture.name + '-reconciliation'
-              command = ['docker', 'run', '--rm', '--network', 'none', '--read-only',
-                         '--user', f'{os.getuid()}:{os.getgid()}', '--cpus', '1',
-                         '--memory', '4g', '--memory-swap', '4g',
-                         '--mount', f'type=bind,src={fixture},dst=/fixtures,readonly',
-                         '--mount', f'type=bind,src={out},dst=/results', os.environ['IMAGE_TAG'],
-                         'verify-preparation', '--fixture', '/fixtures', '--output', f'/results/{name}.json']
-              subprocess.run(command, check=True)
-              checks = json.loads((out / f'{name}.json').read_text())['checks']
-              assert len(checks) == 6 and all(c['full_ssz_equal'] for c in checks)
-              print(f'PASS {name}', flush=True)
-          invoke(cases[0], 'tree-warm-repeated', runs=2, policy='tree-warm')
-          invoke(cases[0], 'invalid-prefix-policy', prefix=0, fail=True)
-          invoke(cases[0], 'prefix-out-of-range', policy='prepared-keys', prefix=999999999, fail=True)
-          for kind in ['wrong-root', 'corrupt-input']:
-              temporary = root / f'temporary-{kind}'
-              shutil.copytree(cases[0], temporary)
-              if kind == 'wrong-root':
-                  path = temporary / 'manifest.json'
-                  data = json.loads(path.read_text())
-                  data['expected_post_root'] = '0x' + '00' * 32
-                  path.write_text(json.dumps(data))
-              else:
-                  path = temporary / 'state.ssz'
-                  data = bytearray(path.read_bytes())
-                  data[-1] ^= 1
-                  path.write_bytes(data)
-              invoke(temporary, kind, fail=True)
-              invoke(temporary, kind + '-prepared', policy='prepared-keys', fail=True)
-          PY
+          /tmp/result-validator/bin/python clients/lighthouse/conformance.py \
+            --image "$image" --platform "linux/$ARCH" \
+            --correctness extracted-v031/correctness \
+            --old-fixture extracted-v010/correctness/all-self \
+            --out results/conformance
+      - name: Validate mainnet-sized B and C on the identical input
+        env:
+          ARCH: ${{ matrix.arch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="$IMAGE:sha-$ADAPTER_REVISION-$ARCH"
+          fixture="$PWD/extracted-v031/matrix-heavy-B"
+          mkdir -p results/mainnet
+          for variant in full key-only; do
+            docker run --rm --network none --read-only --user "$(id -u):$(id -g)" \
+              --memory 12g --memory-swap 12g \
+              --mount "type=bind,src=$fixture,dst=/fixtures,readonly" \
+              --mount "type=bind,src=$PWD/results/mainnet,dst=/results" \
+              "$image" run --fixture /fixtures --variant "$variant" --cache-policy prepared \
+              --runs 2 --output "/results/matrix-heavy-B-$variant.json"
+            /tmp/result-validator/bin/python clients/lighthouse/validate_result.py \
+              "results/mainnet/matrix-heavy-B-$variant.json" "$fixture" \
+              --variant "$variant" --policy prepared --runs 2
+          done
       - name: Push validated architecture image
         env:
           ARCH: ${{ matrix.arch }}
