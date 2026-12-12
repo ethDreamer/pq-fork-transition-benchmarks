@@ -1,0 +1,209 @@
+name: Publish Prysm benchmark image
+
+on:
+  workflow_dispatch:
+    inputs:
+      merge_only:
+        description: Combine image digests already validated by successful native build jobs
+        type: boolean
+        default: false
+      amd64_digest:
+        description: Previously validated AMD64 digest, required for merge-only
+        type: string
+      arm64_digest:
+        description: Previously validated ARM64 digest, required for merge-only
+        type: string
+
+concurrency:
+  group: publish-prysm-v0.3.1
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/ethdreamer/pq-fork-transition-benchmarks/prysm
+  # Commit of this repository that holds the Dockerfile, patch and validation script.
+  ADAPTER_REVISION: f466e31a5ae3a22fdf3db9fea12fda866c70fe67
+  # Immutable image tag; matches the fixture release this image conforms to (interface v3).
+  VERSION: v0.3.1
+
+jobs:
+  build-test-push:
+    if: ${{ !inputs.merge_only }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: f466e31a5ae3a22fdf3db9fea12fda866c70fe67
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Login to GHCR using this workflow's scoped token
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Refuse to replace an existing architecture tag
+        env:
+          ARCH: ${{ matrix.arch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$ADAPTER_REVISION"
+          tag="$IMAGE:sha-$ADAPTER_REVISION-$ARCH"
+          if docker buildx imagetools inspect "$tag" > /tmp/tag-inspect.log 2>&1; then
+            echo "Refusing to replace existing tag: $tag" >&2
+            exit 1
+          fi
+          if ! grep -Eiq 'not found|manifest unknown|name unknown' /tmp/tag-inspect.log; then
+            cat /tmp/tag-inspect.log >&2
+            exit 1
+          fi
+      - name: Build native optimized image
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          test "$(docker info --format '{{.Architecture}}')" = "$(uname -m)"
+          docker buildx build --load --platform "linux/$ARCH" \
+            --build-arg "ADAPTER_REVISION=$ADAPTER_REVISION" \
+            --build-arg "ADAPTER_VERSION=$VERSION" \
+            --file clients/prysm/Dockerfile \
+            --tag "$IMAGE:sha-$ADAPTER_REVISION-$ARCH" .
+      - name: Download and verify the released v0.3.1 fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p downloads extracted old-downloads old-extracted
+          release=https://github.com/ethDreamer/pq-fork-transition-benchmarks/releases/download
+          cp benchmarks/pq-orbit-pr5989-b9bcbcc-pre-epoch/SHA256SUMS downloads/SHA256SUMS
+          for name in correctness all-self matrix-moderate-A matrix-moderate-B matrix-heavy-A matrix-heavy-B \
+                      high-fan-in low-participation low-participation-seed-1 low-participation-seed-2; do
+            asset="pq-orbit-pr5989-b9bcbcc-pre-epoch-$name.tar.zst"
+            grep -q "  $asset\$" downloads/SHA256SUMS
+            curl --fail --silent --show-error --location --retry 3 "$release/v0.3.1/$asset" --output "downloads/$asset"
+          done
+          test "$(find downloads -name '*.tar.zst' | wc -l)" -eq 10
+          python3 tools/verify_downloads.py downloads | tee downloads.log
+          test "$(grep -c '^OK ' downloads.log)" -eq 10
+          for archive in downloads/*.tar.zst; do
+            tar --zstd -xf "$archive" -C extracted
+            rm "$archive"
+          done
+          for directory in extracted/correctness/* extracted/all-self extracted/matrix-* extracted/high-fan-in extracted/low-participation*; do
+            python3 tools/verify_fixture.py "$directory" > /dev/null
+            if [ -f "$directory/manifest-key-only.json" ]; then
+              python3 tools/verify_fixture.py "$directory" --manifest manifest-key-only.json > /dev/null
+            fi
+          done
+          # A released v0.1.0 after-epoch fixture, which this image must reject.
+          asset=pq-orbit-pr5989-b9bcbcc-correctness.tar.zst
+          cp benchmarks/pq-orbit-pr5989-b9bcbcc/SHA256SUMS old-downloads/SHA256SUMS
+          curl --fail --silent --show-error --location --retry 3 "$release/v0.1.0/$asset" --output "old-downloads/$asset"
+          python3 tools/verify_downloads.py old-downloads
+          tar --zstd -xf "old-downloads/$asset" -C old-extracted
+          python3 -m venv /tmp/result-validator
+          /tmp/result-validator/bin/pip install 'jsonschema==4.25.1'
+      - name: Validate interface, all reference cases and variants, all large inputs, schema and failure behavior
+        env:
+          ARCH: ${{ matrix.arch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="$IMAGE:sha-$ADAPTER_REVISION-$ARCH"
+          test "$(docker image inspect "$image" --format '{{.Architecture}}')" = "$ARCH"
+          old_fixture="$(find old-extracted/correctness -mindepth 1 -maxdepth 1 -type d | sort | head -1)"
+          /tmp/result-validator/bin/python clients/prysm/validate_container.py \
+            --image "$image" --fixtures extracted --old-fixture "$old_fixture" \
+            --results results --large all --large-memory 12g
+          docker run --rm --network none --read-only --entrypoint cat "$image" \
+            /usr/local/share/pq-transition-bench/build-info.txt > results/build-info.txt
+          docker image inspect "$image" > results/image-inspect.json
+          docker version > results/docker-version.txt
+          lscpu > results/host-cpu.txt
+      - name: Push validated architecture image
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          docker push "$IMAGE:sha-$ADAPTER_REVISION-$ARCH"
+          docker buildx imagetools inspect "$IMAGE:sha-$ADAPTER_REVISION-$ARCH" > results/published-manifest.txt
+      - name: Preserve runtime validation evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prysm-container-validation-${{ matrix.arch }}
+          path: results/
+          if-no-files-found: warn
+          retention-days: 90
+
+  publish-index:
+    needs: build-test-push
+    if: ${{ !cancelled() && (needs.build-test-push.result == 'success' || (inputs.merge_only && needs.build-test-push.result == 'skipped')) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    timeout-minutes: 10
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Login to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Refuse to replace existing index tags and publish
+        env:
+          MERGE_ONLY: ${{ inputs.merge_only }}
+          AMD64_DIGEST: ${{ inputs.amd64_digest }}
+          ARM64_DIGEST: ${{ inputs.arm64_digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for tag in "$IMAGE:$VERSION" "$IMAGE:sha-$ADAPTER_REVISION"; do
+            if docker buildx imagetools inspect "$tag" > /tmp/tag-inspect.log 2>&1; then
+              echo "Refusing to replace existing tag: $tag" >&2
+              exit 1
+            fi
+            if ! grep -Eiq 'not found|manifest unknown|name unknown' /tmp/tag-inspect.log; then
+              cat /tmp/tag-inspect.log >&2
+              exit 1
+            fi
+          done
+          amd64="$IMAGE:sha-$ADAPTER_REVISION-amd64"
+          arm64="$IMAGE:sha-$ADAPTER_REVISION-arm64"
+          if [ "$MERGE_ONLY" = true ]; then
+            [[ "$AMD64_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+            [[ "$ARM64_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+            amd64="$IMAGE@$AMD64_DIGEST"
+            arm64="$IMAGE@$ARM64_DIGEST"
+          fi
+          docker buildx imagetools create \
+            --tag "$IMAGE:$VERSION" --tag "$IMAGE:sha-$ADAPTER_REVISION" \
+            "$amd64" "$arm64"
+          docker buildx imagetools inspect "$IMAGE:$VERSION" | tee published-index.txt
+          docker buildx imagetools inspect --raw "$IMAGE:$VERSION" > published-index.json
+          python3 - <<'PY'
+          import json
+          index = json.load(open('published-index.json'))
+          platforms = {(m['platform']['os'], m['platform']['architecture']) for m in index['manifests']}
+          assert platforms == {('linux', 'amd64'), ('linux', 'arm64')}, platforms
+          PY
+          cat published-index.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prysm-published-index
+          path: published-index.*
+          retention-days: 90
