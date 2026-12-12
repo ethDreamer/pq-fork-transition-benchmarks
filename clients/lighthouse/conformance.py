@@ -57,7 +57,10 @@ def main():
     parser.add_argument("--old-fixture", type=pathlib.Path, required=True, help="an after-epoch v0.1.0/v0.2 fixture directory")
     parser.add_argument("--out", type=pathlib.Path, required=True)
     args = parser.parse_args()
+    # Docker bind mounts require absolute paths.
     args.out = args.out.resolve()
+    args.correctness = args.correctness.resolve()
+    args.old_fixture = args.old_fixture.resolve()
     args.out.mkdir(parents=True, exist_ok=False)
     runner = Runner(args)
     passed, failures = [], []
