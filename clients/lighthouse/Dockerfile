@@ -7,8 +7,8 @@ FROM ${RUST_IMAGE} AS builder
 ARG RUST_IMAGE
 ENV PQ_BENCH_TOOLCHAIN_IMAGE=${RUST_IMAGE}
 ARG LIGHTHOUSE_REVISION=b1a5f6cb5065a48bfeb9d1da918fa641877ef110
-ARG PATCH_SHA256=37476727fadde264ed247ba91f0cdfd98c31739bfb9162af774678c970a259f7
-ARG PQ_BENCH_REVISION=e9489c64a5aa6ad8b6f512a8032c193e16b80ee7
+ARG PATCH_SHA256=d5a8ff344048d709699232109ea4d05a33b7f5b9a8028fa3beb25417ee547bb7
+ARG PQ_BENCH_REVISION=8ebc1f4e1fbc144ce9761481008e40e1b5ac6774
 ARG TARGETARCH
 ENV CARGO_NET_GIT_FETCH_WITH_CLI=true CARGO_INCREMENTAL=0
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -19,7 +19,7 @@ RUN git init && git remote add origin https://github.com/sigp/lighthouse.git \
     && git fetch --depth 1 origin "${LIGHTHOUSE_REVISION}" \
     && git checkout --detach FETCH_HEAD \
     && test "$(git rev-parse HEAD)" = "${LIGHTHOUSE_REVISION}"
-COPY clients/lighthouse/pq-transition-benchmark-v0.2.0.patch /tmp/benchmark.patch
+COPY clients/lighthouse/pq-transition-benchmark-v0.3.1.patch /tmp/benchmark.patch
 RUN printf '%s  /tmp/benchmark.patch\n' "${PATCH_SHA256}" | sha256sum -c - \
     && git apply --check /tmp/benchmark.patch && git apply /tmp/benchmark.patch
 RUN --mount=type=cache,id=pq-bench-cargo-registry-${TARGETARCH},target=/usr/local/cargo/registry \
@@ -42,17 +42,24 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=builder /out/pq-transition-bench /usr/local/bin/pq-transition-bench
 COPY --from=builder /out/build-info.txt /usr/local/share/pq-transition-bench/build-info.txt
 ARG LIGHTHOUSE_REVISION=b1a5f6cb5065a48bfeb9d1da918fa641877ef110
-ARG PQ_BENCH_REVISION=e9489c64a5aa6ad8b6f512a8032c193e16b80ee7
-ARG PATCH_SHA256=37476727fadde264ed247ba91f0cdfd98c31739bfb9162af774678c970a259f7
-LABEL org.ethereum.pq-benchmark.interface.version="2" \
+ARG PQ_BENCH_REVISION=8ebc1f4e1fbc144ce9761481008e40e1b5ac6774
+ARG PATCH_SHA256=d5a8ff344048d709699232109ea4d05a33b7f5b9a8028fa3beb25417ee547bb7
+LABEL org.ethereum.pq-benchmark.interface.version="3" \
+      org.ethereum.pq-benchmark.measurement-protocol="v0.3.0" \
+      org.ethereum.pq-benchmark.benchmark-id="pq-orbit-pr5989-b9bcbcc-pre-epoch" \
+      org.ethereum.pq-benchmark.fixture-release="v0.3.1" \
+      org.ethereum.pq-benchmark.variants="full,key-only" \
+      org.ethereum.pq-benchmark.cache-policies="prepared,tree-warm,cold" \
+      org.ethereum.pq-benchmark.key-only-definition="orbit-key-only-v1" \
+      org.ethereum.pq-benchmark.key-only-baseline-spec-revision="ba67f6b06e2bfd082f0b70688c47b55c01b75a63" \
       org.opencontainers.image.revision="${PQ_BENCH_REVISION}" \
-      org.opencontainers.image.version="v0.2.0" \
+      org.opencontainers.image.version="v0.3.1" \
       io.ethdreamer.pq-benchmark.spec-revision="b9bcbcc1829e2e674492847542f7e61049f62678" \
       io.ethdreamer.pq-benchmark.lighthouse-revision="${LIGHTHOUSE_REVISION}" \
       io.ethdreamer.pq-benchmark.patch-sha256="${PATCH_SHA256}"
-LABEL org.opencontainers.image.title="PQ-Orbit upgrade-only benchmark" \
+LABEL org.opencontainers.image.title="PQ-Orbit pre-epoch transition benchmark" \
       org.opencontainers.image.source="https://github.com/ethDreamer/pq-fork-transition-benchmarks" \
-      org.opencontainers.image.description="Standalone configured Heze-to-PQ upgrade; no post-fork block"
+      org.opencontainers.image.description="Pinned Heze epoch, slot increment and one complete upgrade_to_pq (full or orbit-key-only-v1); no post-fork block"
 USER 65532:65532
 WORKDIR /results
 ENTRYPOINT ["/usr/local/bin/pq-transition-bench"]

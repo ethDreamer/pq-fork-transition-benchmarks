@@ -2,4 +2,4 @@
 !clients/
 !clients/lighthouse/
 !clients/lighthouse/Dockerfile
-!clients/lighthouse/pq-transition-benchmark-v0.2.0.patch
+!clients/lighthouse/pq-transition-benchmark-v0.3.1.patch

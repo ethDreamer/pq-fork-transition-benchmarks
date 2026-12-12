@@ -1,0 +1,3660 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index a6aca3d9f97267f8c8dd902f8c22571f9a7b4227..4de04fc86f0aa78c82edcf1e16242130d2528bff 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -7493,6 +7493,32 @@ dependencies = [
+  "zerocopy",
+ ]
+ 
++[[package]]
++name = "pq_transition_bench"
++version = "0.3.1"
++dependencies = [
++ "anyhow",
++ "bls",
++ "clap",
++ "ethereum_hashing",
++ "ethereum_ssz",
++ "ethereum_ssz_derive",
++ "hex",
++ "libc",
++ "milhouse",
++ "safe_arith",
++ "serde",
++ "serde_json",
++ "sha3 0.11.0",
++ "ssz_types",
++ "state_processing",
++ "swap_or_not_shuffle",
++ "tree_hash",
++ "tree_hash_derive",
++ "typenum",
++ "types",
++]
++
+ [[package]]
+ name = "predicates"
+ version = "3.1.4"
+diff --git a/Cargo.toml b/Cargo.toml
+index c430eeb5c90478ed02fbaa479f1a0a6ae1b42805..ea31b22a05d235f6f09dd41efc61c5e4ba777cb1 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -72,6 +72,7 @@ members = [
+     "testing/ef_tests",
+     "testing/execution_engine_integration",
+     "testing/node_test_rig",
++    "testing/pq_transition_bench",
+     "testing/simulator",
+     "testing/state_transition_vectors",
+     "testing/validator_test_rig",
+diff --git a/testing/pq_transition_bench/.gitignore b/testing/pq_transition_bench/.gitignore
+new file mode 100644
+index 0000000000000000000000000000000000000000..5d6460bd31d856ce18d8daf94f4141e753c82e66
+--- /dev/null
++++ b/testing/pq_transition_bench/.gitignore
+@@ -0,0 +1,4 @@
++__pycache__/
++*.py[cod]
++*.ssz
++*.tar.zst
+diff --git a/testing/pq_transition_bench/Cargo.toml b/testing/pq_transition_bench/Cargo.toml
+new file mode 100644
+index 0000000000000000000000000000000000000000..dc18f08c12009a2fbbd5217c6635ff3fb405bf7a
+--- /dev/null
++++ b/testing/pq_transition_bench/Cargo.toml
+@@ -0,0 +1,31 @@
++[package]
++name = "pq_transition_bench"
++version = "0.3.1"
++edition = { workspace = true }
++publish = false
++
++[[bin]]
++name = "pq-transition-bench"
++path = "src/main.rs"
++
++[dependencies]
++anyhow = { workspace = true }
++bls = { workspace = true }
++clap = { workspace = true }
++ethereum_hashing = { workspace = true }
++ethereum_ssz = { workspace = true }
++ethereum_ssz_derive = { workspace = true }
++hex = { workspace = true }
++libc = "0.2"
++milhouse = { workspace = true }
++safe_arith = { workspace = true }
++serde = { workspace = true }
++serde_json = { workspace = true }
++sha3 = "0.11"
++ssz_types = { workspace = true }
++state_processing = { workspace = true }
++swap_or_not_shuffle = { workspace = true }
++tree_hash = { workspace = true }
++tree_hash_derive = { workspace = true }
++typenum = { workspace = true }
++types = { workspace = true }
+diff --git a/testing/pq_transition_bench/README.md b/testing/pq_transition_bench/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..dbbd35f9a4ae88dccc68197dba3294a11b953f3b
+--- /dev/null
++++ b/testing/pq_transition_bench/README.md
+@@ -0,0 +1,217 @@
++# PQ-Orbit transition benchmark (interface v3)
++
++This isolated experiment measures the transition into the PQ fork from Potuz's draft PR 5989
++(`b9bcbcc1829e2e674492847542f7e61049f62678`) on Lighthouse upstream `unstable`
++`b1a5f6cb5065a48bfeb9d1da918fa641877ef110`. It does not add a production PQ fork,
++post-fork block, networking, signing, or validator-client support.
++
++It implements container interface 3 of
++[`pq-fork-transition-benchmarks`](https://github.com/ethDreamer/pq-fork-transition-benchmarks),
++measurement protocol `v0.3.0`, manifest format 2 and fixture release `v0.3.1`
++(`pq-orbit-pr5989-b9bcbcc-pre-epoch`). Older after-epoch (format 1) fixtures are rejected.
++
++## Boundary
++
++Each fixture is a pinned Heze `BeaconState` at slot `PQ_FORK_EPOCH * 32 - 1`, after the final
++slot's `process_slot` and **before** Heze `process_epoch`. One trial performs exactly:
++
++1. the complete pinned Heze `process_epoch`;
++2. `state.slot += 1`;
++3. one complete `upgrade_to_pq` for the selected variant.
++
++There is no second `process_slot`, no post-fork block and no baseline subtraction. The runner
++checks the input root, the intermediate root after step 2 (`expected_pre_upgrade_root`) and the
++final root of the selected variant, and fails without writing a result on any mismatch.
++
++## Variants
++
++`--variant` is required.
++
++| Variant    | Manifest                 | Arms                         | Definition |
++|------------|--------------------------|------------------------------|------------|
++| `full`     | `manifest.json`          | A, B, full-only cases        | Pinned PQ-Orbit `upgrade_to_pq` |
++| `key-only` | `manifest-key-only.json` | C (on the identical B input) | `orbit-key-only-v1` |
++
++`orbit-key-only-v1` is the same complete upgrade (common Orbit logic, legacy-key migration,
++pending-deposit rewrite, builders, attesting sets, proposer lookahead) without
++`process_validator_pq_registrations`: no consolidation resolution, transfers, exits,
++threshold credentials or effective-balance capping. Registrations have ordinary key
++semantics: they must be unique self registrations with distinct keys, and the reserved
++legacy-key filter still applies. Its registration semantics follow ethereum/consensus-specs
++`ba67f6b06e2bfd082f0b70688c47b55c01b75a63`.
++
++The runner refuses invalid combinations. `key-only` needs `manifest-key-only.json` with arm C,
++the `orbit-key-only-v1` definition and the baseline pin. That manifest must share the state
++digest, input root and intermediate root with `manifest.json`, and `manifest.json` (when
++labelled) must be arm B. Inputs containing consolidation registrations are rejected before
++timing. `full` refuses a key-only oracle. The diagnostic registration-stage checkpoint is
++never accepted as an input, as C or as anything else.
++
++## Epoch processing against the pinned spec
++
++Upstream Lighthouse's Heze differs from the pinned Heze. The runner reconciles the two:
++
++- **Schema.** The pinned Heze state drops `eth1_data`, `eth1_data_votes`, `eth1_deposit_index`
++  and `deposit_requests_start_index` and adds `validator_pq_registrations` and
++  `builder_pq_registrations`. The exact pinned wire types are in `src/types.rs`. Before epoch
++  processing, `epoch::into_upstream` moves the fields into upstream `BeaconState` and fills the
++  inactive ones with neutral values (no deposit-contract processing at this boundary). The
++  registration lists stay beside the state. The handoff back to the pinned schema
++  (`pinned_schema_handoff`) is a field move of the same milhouse lists, and it is timed.
++- **`initiate_validator_exit`** removes the validator's PQ registration (swap-remove). Within
++  the final epoch, the only exit initiations are ejections in `process_registry_updates`, in
++  index order. The runner collects candidates that are active, at or below `EJECTION_BALANCE`
++  and not exiting, then runs the upstream epoch. It checks that each candidate's exit is now
++  set and applies the spec-literal swap-removals in the same order
++  (`heze_registration_removal_on_exit`).
++- **`apply_pending_deposit`** does not create a validator for a new pubkey with BLS (`0x00`)
++  withdrawal credentials. If any such deposit can be reached in the epoch's deposit window,
++  the runner uses `split_heze_pending_deposits`. That path is upstream single-pass processing
++  split around a literal pinned `process_pending_deposits`, with Gloas activation churn, then
++  the remaining single-pass stages and upstream cache maintenance. Otherwise it uses the
++  upstream fused single pass (`path = fused`). Both paths give byte-identical SSZ on every
++  fixture (`verify-preparation` forces the split path to check this).
++- `process_eth1_data_reset` is absent in the pinned Heze and has no effect here.
++
++Upstream defers milhouse tree mutations until the next state-root computation. The runner
++reports that deferred work inside `post_root_ms` (`apply_pending_list_updates`), not inside the
++transition.
++
++## Accounting
++
++| Category | Field | Contents |
++|----------|-------|----------|
++| 1 | `preprocessing` | Once per process before trials (prepared policy only). |
++| 2 | `results[].pre_upgrade` | From the pre-epoch snapshot through upgrade entry. Scope `pre_epoch_snapshot_to_upgrade`. |
++| 3 | `results[].upgrade_ms` | One complete `upgrade_to_pq`. |
++
++Category 2 includes ejection-candidate filtering, slashings-cache maintenance, the Heze
++deposit-rule check, all of upstream `process_epoch` (including required progressive-balance,
++committee, exit and epoch cache maintenance), registration removals, the slot increment, the
++schema handoff and the timed PQ residual reconciliation. Every sub-phase is in
++`pre_upgrade.phases_ms`, with counts in `pre_upgrade.epoch` and `pre_upgrade.pq_reconciliation`.
++
++Category 3 phases are:
++
++- `legacy_keys_and_registration_index`
++- `resolve_and_apply_consolidations` (transfer)
++- `thresholds_and_balance_tree_updates` (threshold)
++- `validator_migration_and_tree_construction` (migration)
++- `pending_deposit_rewrite`
++- `builder_migration_and_payment_settlement`
++- `state_assembly_and_ptc_truncation`
++- `attesting_sets` (rank and selection)
++- `proposer_lookahead` (selection)
++
++The key-only rows contain neither the transfer nor the threshold phase.
++
++The following are outside categories 2 and 3 and reported separately: SSZ decode, optional
++pre-state tree warmup, conversion to upstream representation and cache install (`setup`), the
++post-state root (`post_root_ms`, including deferred list updates), post-state caches and
++invariants, teardown and preparation restore. The runner does not report a sum of categories
++as client slot latency.
++
++## Cache policies
++
++`--cache-policy` is required.
++
++- **`prepared`** (main comparison). Category 1 runs once per process from the registry known
++  before the final block, simulated with the snapshot:
++  - legacy XMSS/VRF derivation and storage for every known validator;
++  - the reserved legacy-key lookup set;
++  - the ejection-candidate superset;
++  - the registration index (reserved-key filter, accepted self registrations, key-only
++    projection check);
++  - core-rank tie hashes for the PQ epoch's candidate superset.
++
++  Ordinary operational caches are built once as setup and cloned into each trial. These are
++  the total active balance, progressive balances, committee caches, pubkey cache, exit,
++  slashings and epoch caches, i.e. what a node already holds before the final block. Cloning
++  them is cheap: milhouse and rpds structures are persistent.
++
++  **Availability.** Every prepared input depends only on data fixed before the final block:
++  BLS pubkeys (immutable per index), the registration list (only shrunk by epoch
++  processing), and the RANDAO mix of epoch E-2. Activations assigned in the final epoch land
++  after E. Exits and slashings only remove candidates.
++
++  **Invalidation (timed when it happens):**
++  - Validators appended at the boundary are derived into an overlay in
++    `pq_residual_reconciliation`.
++  - The registration index is reused only if the boundary list is element-for-element
++    identical and no appended validator's legacy key collides with an accepted registration.
++    Otherwise it is rebuilt inside category 3; `upgrade.registration_index` reports which
++    happened.
++  - Prepared tie hashes are used only when the recomputed orbit seed matches.
++  - A shorter registry aborts.
++
++  The overlay is cleared between trials, so every trial starts from the same prepared state.
++  The untimed correctness execution re-derives and compares the whole prefix.
++
++  **Modeled assumption.** The harness prepares from the supplied snapshot rather than
++  replaying earlier blocks. It does not prove background scheduling.
++- **`tree-warm`** (secondary). Builds the same operational caches as setup and hashes the input
++  tree before the timer. All PQ work happens at the boundary. `preprocessing` is
++  `not_applicable`.
++- **`cold`** (secondary). No explicit pre-hash and no prebuilt caches. Category 2 then includes
++  building the operational caches that block processing would normally have left behind, so it
++  is an upper-bound style baseline. `preprocessing` is `not_applicable`.
++
++`--preparation-prefix N` (prepared only) deliberately withholds key material for indices `>= N`
++as a robustness experiment. It is never the main comparison.
++
++Each iteration freshly decodes the fixture, so the input is uniquely owned and no state clone is
++hidden outside the timer. The first row in a process is `first-in-process` and later rows are
++`repeated-in-process`; keep them separate in summaries. The runner checks that repeated runs
++restore equivalent state and caches: every row must reproduce the final root, and
++`verify-preparation` compares complete SSZ across repetitions.
++
++## Build and run
++
++```sh
++cargo build --release -p pq_transition_bench
++cargo check -p pq_transition_bench
++cargo nextest run -p pq_transition_bench
++
++FIXTURE=/path/to/extracted/matrix-heavy-B   # a v0.3.1 fixture directory
++target/release/pq-transition-bench run --fixture "$FIXTURE" --variant full \
++  --cache-policy prepared --runs 10 --output results/heavy-B.json
++target/release/pq-transition-bench run --fixture "$FIXTURE" --variant key-only \
++  --cache-policy prepared --runs 10 --output results/heavy-C.json
++target/release/pq-transition-bench verify-preparation --fixture "$FIXTURE" \
++  --variant full --output results/heavy-B-verify.json
++```
++
++`run` refuses to overwrite an existing result. It writes `<output>.partial` and renames it only
++after every check has passed, so it never leaves a partial result. `--write-states DIR` writes
++the intermediate and post SSZ from the untimed correctness execution.
++
++`verify-preparation` is untimed. It runs a cold fused baseline that must match the oracle roots
++and, when shipped, the complete reference SSZ (`reference-pre-upgrade.ssz`,
++`reference-post.ssz` / `reference-key-only-post.ssz`). It then requires byte-identical
++intermediate and post SSZ from each of:
++- the forced split epoch path;
++- tree-warm (twice);
++- complete preparation (twice);
++- prepared with forced split;
++- an empty preparation prefix (twice);
++- a prefix two short of the registry (twice).
++
++`reference/run_protocol.py` runs sequential fresh processes followed by one repeated process
++and summarises categories 2, 3 and their sum. Run it only after correctness checks, with no
++concurrent builds or benchmark jobs.
++
++Set `PQ_BENCH_REVISION` to the exact source commit before building. Results record it, the
++Lighthouse base, the binary SHA-256, rustc, target, CPU and architecture. Peak RSS is a process
++high-water mark that includes decoding, validation, preparation and both state lifetimes.
++
++## Limitations
++
++- This is a standalone transition. Production readiness caches after the fork (signing,
++  validator client, database) are out of scope. The post-state key/committee caches are
++  benchmark-local.
++- Key material is deterministic structural data. The benchmark does no BLS or XMSS
++  cryptography.
++- Mainnet fixtures are synthetic boundary states built from a real registry. They are not a
++  replay of a future canonical chain.
++- The oracles are the released fixture roots, produced by the pinned Python specification
++  and shipped in the fixture release. This crate never generates or edits them.
+diff --git a/testing/pq_transition_bench/build.rs b/testing/pq_transition_bench/build.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ee8e7e67d01b21354a027effadd07c1b8aa82957
+--- /dev/null
++++ b/testing/pq_transition_bench/build.rs
+@@ -0,0 +1,28 @@
++use std::process::Command;
++fn main() {
++    println!("cargo:rerun-if-env-changed=PQ_BENCH_REVISION");
++    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
++    let version = Command::new(rustc)
++        .arg("--version")
++        .output()
++        .ok()
++        .filter(|o| o.status.success())
++        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
++        .unwrap_or_else(|| "unknown".into());
++    println!("cargo:rustc-env=PQ_BENCH_RUSTC={version}");
++    for (source, target) in [
++        ("TARGET", "PQ_BENCH_TARGET"),
++        ("PROFILE", "PQ_BENCH_PROFILE"),
++        ("OPT_LEVEL", "PQ_BENCH_OPT_LEVEL"),
++    ] {
++        println!(
++            "cargo:rustc-env={target}={}",
++            std::env::var(source).unwrap_or_default()
++        );
++    }
++    println!(
++        "cargo:rustc-env=PQ_BENCH_REVISION={}",
++        std::env::var("PQ_BENCH_REVISION")
++            .unwrap_or_else(|_| "uncommitted-development-build".into())
++    );
++}
+diff --git a/testing/pq_transition_bench/reference/run_protocol.py b/testing/pq_transition_bench/reference/run_protocol.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..7736cdd36dd3350f76cc883f0fcd9146ebc2a6bd
+--- /dev/null
++++ b/testing/pq_transition_bench/reference/run_protocol.py
+@@ -0,0 +1,104 @@
++#!/usr/bin/env python3
++"""Run interface-v3 fresh-process and repeated-fresh-decode measurements sequentially.
++
++Summarises category 2 (pre_upgrade: Heze epoch through upgrade entry), category 3 (complete
++upgrade_to_pq) and their sum, with category 1 (preprocessing) reported once per process.
++Do not run this alongside verification, compression, builds, or other benchmark jobs.
++"""
++
++import argparse
++import json
++import pathlib
++import statistics
++import subprocess
++
++
++FIELDS = {
++    "pre_upgrade_ms": lambda row: row["pre_upgrade"]["duration_ms"],
++    "upgrade_ms": lambda row: row["upgrade_ms"],
++    "transition_ms": lambda row: row["pre_upgrade"]["duration_ms"] + row["upgrade_ms"],
++    "post_root_ms": lambda row: row["post_root_ms"],
++    "decode_ms": lambda row: row["decode_ms"],
++    "teardown_ms": lambda row: row["teardown_ms"],
++}
++
++
++def stats(rows):
++    if not rows:
++        return {}
++    summary = {}
++    for field, read in FIELDS.items():
++        values = [read(row) for row in rows]
++        summary[field] = {
++            "n": len(values),
++            "median": statistics.median(values),
++            "min": min(values),
++            "max": max(values),
++        }
++    return summary
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--binary", type=pathlib.Path, required=True)
++    parser.add_argument("--fixture", type=pathlib.Path, required=True)
++    parser.add_argument("--output", type=pathlib.Path, required=True)
++    parser.add_argument("--fresh-processes", type=int, default=10)
++    parser.add_argument("--repeated-runs", type=int, default=10)
++    parser.add_argument("--cache-policy", choices=["prepared", "tree-warm", "cold"], required=True)
++    parser.add_argument("--variant", choices=["full", "key-only"], required=True)
++    parser.add_argument("--preparation-prefix", type=int)
++    args = parser.parse_args()
++    assert args.fresh_processes > 0 and args.repeated_runs > 0
++    args.output.mkdir(parents=True, exist_ok=False)
++    command = [
++        str(args.binary.resolve()),
++        "run",
++        "--fixture",
++        str(args.fixture.resolve()),
++        "--cache-policy",
++        args.cache_policy,
++        "--variant",
++        args.variant,
++    ]
++    if args.preparation_prefix is not None:
++        command += ["--preparation-prefix", str(args.preparation_prefix)]
++    fresh = []
++    preparation = []
++    for index in range(args.fresh_processes):
++        output = args.output / f"fresh-{index:02}.json"
++        subprocess.run(command + ["--runs", "1", "--output", str(output)], check=True)
++        document = json.loads(output.read_text())
++        fresh.extend(document["results"])
++        if document["preprocessing"]["status"] == "measured":
++            preparation.append(document["preprocessing"]["duration_ms"])
++    output = args.output / "repeated.json"
++    subprocess.run(
++        command + ["--runs", str(args.repeated_runs), "--output", str(output)],
++        check=True,
++    )
++    repeated = json.loads(output.read_text())
++    summary = {
++        "fixture_id": args.fixture.name,
++        "cache_policy": args.cache_policy,
++        "variant": args.variant,
++        "manifest_file": repeated["manifest_file"],
++        "experiment": repeated.get("experiment"),
++        "protocol": "sequential fresh processes, followed by one process with fresh SSZ decode for every upgrade; no overlapping verification/build/compression",
++        "build": repeated["build"],
++        "preparation_once_per_process_ms": {"fresh": preparation, "repeated": repeated.get("preprocessing")},
++        "fresh_process": stats(fresh),
++        "repeated_process_first": stats(repeated["results"][:1]),
++        "repeated_process_subsequent": stats(repeated["results"][1:]),
++        "peak_process_rss_bytes": max(
++            row["peak_process_rss_bytes"] for row in fresh + repeated["results"]
++        ),
++        "rss_scope": "process lifetime high-water, including loading/decoding/validation, not incremental migration allocation",
++        "tail_statistics": "No p95/p99 inference from this sample size",
++    }
++    (args.output / "summary.json").write_text(json.dumps(summary, indent=2))
++    print(json.dumps(summary, indent=2))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/testing/pq_transition_bench/src/epoch.rs b/testing/pq_transition_bench/src/epoch.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b8fb1010a4c25435ff5580238b53eb76d0aeb78a
+--- /dev/null
++++ b/testing/pq_transition_bench/src/epoch.rs
+@@ -0,0 +1,522 @@
++//! Final pinned Heze epoch transition, executed with upstream Lighthouse epoch processing.
++//!
++//! The pinned Heze schema (potuz/consensus-specs b9bcbcc) differs from upstream Lighthouse's
++//! `BeaconStateHeze`: it removes the eth1 fields and `deposit_requests_start_index`
++//! (EIP-8015) and appends the two PQ registration lists (EIP-8483). Both use the same
++//! progressive milhouse collections, so the representation handoff moves fields only.
++//!
++//! Upstream epoch processing is reconciled against the pinned Heze `process_epoch`:
++//!
++//! * `process_eth1_data_reset` was removed in Heze. Upstream still resets its (synthetic,
++//!   discarded) eth1 vote list; the pinned state has no such field, so this is inert.
++//! * Heze `initiate_validator_exit` also calls `remove_validator_pq_registration`. Within
++//!   epoch processing the only exit initiation is the ejection in `process_registry_updates`,
++//!   applied in ascending validator-index order. Ejected validators are identified from their
++//!   pre-epoch fields (exactly the spec predicate) and their registrations are swap-removed in
++//!   that order after upstream processing.
++//! * Heze `apply_pending_deposit` does not create validators with BLS (0x00) withdrawal
++//!   credentials. If such a deposit can be reached this epoch, upstream single-pass processing
++//!   is split around a literal Heze `process_pending_deposits`; otherwise the upstream fused
++//!   pass is semantically identical and is used directly.
++use crate::types::{BuilderRegistration, HezeState, Registration};
++use anyhow::{Context, Result, anyhow, bail, ensure};
++use milhouse::{List, ProgressiveList};
++use safe_arith::SafeArith;
++use serde::Serialize;
++use state_processing::{
++    common::update_progressive_balances_cache::{
++        initialize_progressive_balances_cache, update_progressive_balances_on_epoch_transition,
++    },
++    epoch_cache::initialize_epoch_cache,
++    per_block_processing::is_valid_deposit_signature,
++    per_epoch_processing::{
++        altair::{
++            process_justification_and_finalization, process_participation_flag_updates,
++            process_sync_committee_updates,
++        },
++        capella::process_historical_summaries_update,
++        resets::{process_eth1_data_reset, process_randao_mixes_reset, process_slashings_reset},
++        single_pass::{SinglePassConfig, process_epoch_single_pass},
++    },
++};
++use std::{collections::BTreeMap, path::Path, time::Instant};
++use types::{
++    BeaconState, BeaconStateHeze, ChainSpec, Config, DepositData, Epoch, Eth1Data, EthSpec,
++    MainnetEthSpec, PendingDeposit, RelativeEpoch,
++};
++
++pub type E = MainnetEthSpec;
++
++/// Convert any debuggable upstream error (epoch, state, arithmetic) into `anyhow`.
++fn up<T, Er: std::fmt::Debug>(result: std::result::Result<T, Er>) -> Result<T> {
++    result.map_err(|e| anyhow!("upstream: {e:?}"))
++}
++const BLS_WITHDRAWAL_PREFIX: u8 = 0x00;
++
++/// Build the upstream `ChainSpec` from the fixture's complete pinned `config.yaml`.
++pub fn chain_spec(directory: &Path) -> Result<ChainSpec> {
++    let config = Config::from_file(&directory.join("config.yaml"))
++        .map_err(|e| anyhow!("config.yaml: {e}"))?;
++    config
++        .apply_to_chain_spec::<E>(&ChainSpec::mainnet())
++        .context("config.yaml is not a mainnet-preset configuration")
++}
++
++/// Registration lists carried beside the upstream state during epoch processing.
++pub struct PqRegistrations {
++    pub validator: ProgressiveList<Registration>,
++    pub builder: ProgressiveList<BuilderRegistration>,
++}
++
++/// Move the pinned Heze fields into an upstream Heze state with empty operational caches.
++pub fn into_upstream(pre: HezeState) -> (BeaconState<E>, PqRegistrations) {
++    let registrations = PqRegistrations {
++        validator: pre.validator_pq_registrations,
++        builder: pre.builder_pq_registrations,
++    };
++    let state = BeaconState::Heze(BeaconStateHeze {
++        genesis_time: pre.genesis_time,
++        genesis_validators_root: pre.genesis_validators_root,
++        slot: pre.slot,
++        fork: pre.fork,
++        latest_block_header: pre.latest_block_header,
++        block_roots: pre.block_roots,
++        state_roots: pre.state_roots,
++        historical_roots: pre.historical_roots,
++        // Removed by pinned Heze (EIP-8015); never read by Heze epoch processing.
++        eth1_data: Eth1Data::default(),
++        eth1_data_votes: List::default(),
++        eth1_deposit_index: 0,
++        validators: pre.validators,
++        balances: pre.balances,
++        randao_mixes: pre.randao_mixes,
++        slashings: pre.slashings,
++        previous_epoch_participation: pre.previous_epoch_participation,
++        current_epoch_participation: pre.current_epoch_participation,
++        justification_bits: pre.justification_bits,
++        previous_justified_checkpoint: pre.previous_justified_checkpoint,
++        current_justified_checkpoint: pre.current_justified_checkpoint,
++        finalized_checkpoint: pre.finalized_checkpoint,
++        inactivity_scores: pre.inactivity_scores,
++        current_sync_committee: pre.current_sync_committee,
++        next_sync_committee: pre.next_sync_committee,
++        latest_block_hash: pre.latest_block_hash,
++        next_withdrawal_index: pre.next_withdrawal_index,
++        next_withdrawal_validator_index: pre.next_withdrawal_validator_index,
++        historical_summaries: pre.historical_summaries,
++        // Removed by pinned Heze; `u64::MAX` is upstream's "unset" value.
++        deposit_requests_start_index: u64::MAX,
++        deposit_balance_to_consume: pre.deposit_balance_to_consume,
++        exit_balance_to_consume: pre.exit_balance_to_consume,
++        earliest_exit_epoch: pre.earliest_exit_epoch,
++        consolidation_balance_to_consume: pre.consolidation_balance_to_consume,
++        earliest_consolidation_epoch: pre.earliest_consolidation_epoch,
++        pending_deposits: pre.pending_deposits,
++        pending_partial_withdrawals: pre.pending_partial_withdrawals,
++        pending_consolidations: pre.pending_consolidations,
++        proposer_lookahead: pre.proposer_lookahead,
++        builders: pre.builders,
++        next_withdrawal_builder_index: pre.next_withdrawal_builder_index,
++        execution_payload_availability: pre.execution_payload_availability,
++        builder_pending_payments: pre.builder_pending_payments,
++        builder_pending_withdrawals: pre.builder_pending_withdrawals,
++        latest_execution_payload_bid: pre.latest_execution_payload_bid,
++        payload_expected_withdrawals: pre.payload_expected_withdrawals,
++        ptc_window: pre.ptc_window,
++        total_active_balance: None,
++        progressive_balances_cache: Default::default(),
++        committee_caches: Default::default(),
++        pubkey_cache: Default::default(),
++        exit_cache: Default::default(),
++        slashings_cache: Default::default(),
++        epoch_cache: Default::default(),
++    });
++    (state, registrations)
++}
++
++/// Move the fields back into the pinned Heze schema, returning the maintained ordinary
++/// pubkey cache for reuse by the upgrade. The upstream-only fields are discarded.
++pub fn from_upstream(
++    state: BeaconState<E>,
++    registrations: PqRegistrations,
++) -> Result<(HezeState, types::PubkeyCache)> {
++    let BeaconState::Heze(mut state) = state else {
++        bail!("epoch processing left a non-Heze state");
++    };
++    let pubkey_cache = std::mem::take(&mut state.pubkey_cache);
++    let mut pre = crate::fixture::from_upstream(state);
++    pre.validator_pq_registrations = registrations.validator;
++    pre.builder_pq_registrations = registrations.builder;
++    Ok((pre, pubkey_cache))
++}
++
++/// Ordinary operational caches that a running client holds for the pre-epoch state.
++/// Captured once, then reinstalled into every freshly decoded trial state.
++#[derive(Clone)]
++pub struct OperationalCaches {
++    total_active_balance: Option<(Epoch, u64)>,
++    progressive_balances_cache: types::ProgressiveBalancesCache,
++    committee_caches: [std::sync::Arc<types::CommitteeCache>; 3],
++    pubkey_cache: types::PubkeyCache,
++    exit_cache: types::ExitCache,
++    slashings_cache: types::SlashingsCache,
++    epoch_cache: types::EpochCache,
++}
++
++impl OperationalCaches {
++    pub fn build(state: &mut BeaconState<E>, spec: &ChainSpec) -> Result<Self> {
++        use state_processing::AllCaches;
++        state
++            .build_all_caches(spec)
++            .map_err(|e| anyhow!("building operational caches: {e:?}"))?;
++        let BeaconState::Heze(heze) = state else {
++            bail!("expected Heze state");
++        };
++        Ok(Self {
++            total_active_balance: heze.total_active_balance,
++            progressive_balances_cache: heze.progressive_balances_cache.clone(),
++            committee_caches: heze.committee_caches.clone(),
++            pubkey_cache: heze.pubkey_cache.clone(),
++            exit_cache: heze.exit_cache.clone(),
++            slashings_cache: heze.slashings_cache.clone(),
++            epoch_cache: heze.epoch_cache.clone(),
++        })
++    }
++
++    pub fn install(&self, state: &mut BeaconState<E>) -> Result<()> {
++        let BeaconState::Heze(heze) = state else {
++            bail!("expected Heze state");
++        };
++        heze.total_active_balance = self.total_active_balance;
++        heze.progressive_balances_cache = self.progressive_balances_cache.clone();
++        heze.committee_caches = self.committee_caches.clone();
++        heze.pubkey_cache = self.pubkey_cache.clone();
++        heze.exit_cache = self.exit_cache.clone();
++        heze.slashings_cache = self.slashings_cache.clone();
++        heze.epoch_cache = self.epoch_cache.clone();
++        Ok(())
++    }
++
++    pub fn validator_count(&self) -> usize {
++        self.pubkey_cache.len()
++    }
++}
++
++/// Validators that `process_registry_updates` will eject in this epoch, in ascending order.
++///
++/// Exactly the pinned predicate evaluated on pre-epoch fields: justification, inactivity and
++/// rewards never change activation/exit epochs or effective balances before registry updates,
++/// and the activation-queue branch cannot apply to an active validator.
++pub fn ejection_candidates(state: &BeaconState<E>, spec: &ChainSpec) -> Vec<usize> {
++    let epoch = state.current_epoch();
++    state
++        .validators()
++        .iter()
++        .enumerate()
++        .filter(|(_, v)| {
++            v.is_active_at(epoch)
++                && v.effective_balance <= spec.ejection_balance
++                && v.exit_epoch == spec.far_future_epoch
++        })
++        .map(|(index, _)| index)
++        .collect()
++}
++
++#[derive(Default, Serialize)]
++pub struct EpochReport {
++    pub phases_ms: BTreeMap<String, f64>,
++    /// `fused` (upstream single pass) or `split_heze_pending_deposits`.
++    pub path: &'static str,
++    pub ejection_source: &'static str,
++    pub ejected_validators: usize,
++    pub registrations_removed_on_ejection: usize,
++    pub heze_bls_credential_deposits_skipped: usize,
++    pub validators_added: usize,
++    pub operational_caches_prebuilt: bool,
++}
++
++fn record(report: &mut EpochReport, name: &str, start: Instant) {
++    report
++        .phases_ms
++        .insert(name.into(), start.elapsed().as_secs_f64() * 1000.0);
++}
++
++/// Where the ejection candidates come from (prepared before the final block, or a timed scan).
++pub enum Ejections<'a> {
++    Scan,
++    /// Superset prepared before the final block; refiltered against the snapshot here.
++    Prepared(&'a [usize]),
++}
++
++/// Run pinned Heze `process_epoch` and the single slot increment.
++pub fn process_heze_epoch(
++    state: &mut BeaconState<E>,
++    registrations: &mut PqRegistrations,
++    spec: &ChainSpec,
++    ejections: Ejections,
++    force_split: bool,
++) -> Result<EpochReport> {
++    let mut report = EpochReport {
++        operational_caches_prebuilt: state.pubkey_cache().len() == state.validators().len()
++            && state.committee_cache_is_initialized(RelativeEpoch::Current),
++        ..Default::default()
++    };
++    ensure!(
++        state.fork_name_unchecked() == types::ForkName::Heze,
++        "epoch input is not Heze"
++    );
++    ensure!(
++        up(state.slot().as_u64().safe_add(1))?.is_multiple_of(E::slots_per_epoch()),
++        "state is not at the last slot of an epoch"
++    );
++
++    let start = Instant::now();
++    let ejected = match ejections {
++        Ejections::Scan => {
++            report.ejection_source = "timed_registry_scan";
++            ejection_candidates(state, spec)
++        }
++        Ejections::Prepared(candidates) => {
++            report.ejection_source = "prepared_superset_refiltered";
++            let epoch = state.current_epoch();
++            let mut ejected = Vec::new();
++            for &index in candidates {
++                let v = state.get_validator(index).map_err(|e| anyhow!("{e:?}"))?;
++                if v.is_active_at(epoch)
++                    && v.effective_balance <= spec.ejection_balance
++                    && v.exit_epoch == spec.far_future_epoch
++                {
++                    ejected.push(index);
++                }
++            }
++            ejected
++        }
++    };
++    record(&mut report, "heze_ejection_candidates", start);
++
++    // Upstream epoch processing builds most caches itself but expects the slashings cache to
++    // have been maintained by slot/block processing. No-op when ordinary caches are supplied.
++    let start = Instant::now();
++    up(state.build_slashings_cache())?;
++    record(&mut report, "slashings_cache_maintenance", start);
++
++    // Is any Heze-rejected (BLS-credential, new-pubkey) deposit reachable this epoch?
++    let start = Instant::now();
++    state
++        .update_pubkey_cache()
++        .map_err(|e| anyhow!("pubkey cache: {e:?}"))?;
++    let reachable = E::max_pending_deposits_per_epoch();
++    let mut needs_split = false;
++    for deposit in state
++        .pending_deposits()
++        .map_err(|e| anyhow!("{e:?}"))?
++        .iter()
++        .take(reachable)
++    {
++        if deposit.withdrawal_credentials.as_slice().first() == Some(&BLS_WITHDRAWAL_PREFIX)
++            && state.pubkey_cache().get(&deposit.pubkey).is_none()
++        {
++            needs_split = true;
++            break;
++        }
++    }
++    record(&mut report, "heze_deposit_rule_check", start);
++
++    let validators_before = state.validators().len();
++    let start = Instant::now();
++    if needs_split || force_split {
++        report.path = "split_heze_pending_deposits";
++        report.heze_bls_credential_deposits_skipped = process_epoch_split(state, spec)?;
++    } else {
++        report.path = "fused";
++        state_processing::per_epoch_processing::process_epoch(state, spec)
++            .map_err(|e| anyhow!("upstream epoch processing: {e:?}"))?;
++    }
++    record(&mut report, "upstream_epoch_processing", start);
++    report.validators_added = state.validators().len().saturating_sub(validators_before);
++
++    let start = Instant::now();
++    report.ejected_validators = ejected.len();
++    for &index in &ejected {
++        let v = state.get_validator(index).map_err(|e| anyhow!("{e:?}"))?;
++        ensure!(
++            v.exit_epoch != spec.far_future_epoch,
++            "upstream did not eject predicted validator {index}"
++        );
++    }
++    report.registrations_removed_on_ejection =
++        remove_registrations(&mut registrations.validator, &ejected)?;
++    record(&mut report, "heze_registration_removal_on_exit", start);
++
++    let start = Instant::now();
++    *state.slot_mut() = up(state.slot().safe_add(1))?;
++    record(&mut report, "slot_increment", start);
++    Ok(report)
++}
++
++/// Literal `remove_validator_pq_registration`, applied for each exit in initiation order.
++fn remove_registrations(
++    registrations: &mut ProgressiveList<Registration>,
++    exited: &[usize],
++) -> Result<usize> {
++    if exited.is_empty() {
++        return Ok(0);
++    }
++    let mut list: Vec<Registration> = registrations.iter().cloned().collect();
++    let mut removed = 0;
++    for &index in exited {
++        let index = u64::try_from(index)?;
++        if let Some(position) = list.iter().position(|r| r.validator_index == index) {
++            list.swap_remove(position);
++            removed += 1;
++        }
++    }
++    if removed > 0 {
++        *registrations = ProgressiveList::try_from_iter(list).map_err(|e| anyhow!("{e:?}"))?;
++    }
++    Ok(removed)
++}
++
++/// Upstream `altair::process_epoch` with pending deposits replaced by literal Heze semantics.
++/// Two single-pass invocations keep the pinned order: rewards/registry/slashings, then deposits,
++/// then consolidations/payments/effective balances/lookahead/PTC window.
++fn process_epoch_split(state: &mut BeaconState<E>, spec: &ChainSpec) -> Result<usize> {
++    up(state.build_committee_cache(RelativeEpoch::Previous, spec))?;
++    up(state.build_committee_cache(RelativeEpoch::Current, spec))?;
++    up(state.build_committee_cache(RelativeEpoch::Next, spec))?;
++    up(state.build_total_active_balance_cache(spec))?;
++    up(initialize_epoch_cache(state, spec))?;
++    up(initialize_progressive_balances_cache::<E>(state, spec))?;
++
++    up(process_justification_and_finalization(state))?.apply_changes_to_state(state);
++    let first = SinglePassConfig {
++        inactivity_updates: true,
++        rewards_and_penalties: true,
++        registry_updates: true,
++        slashings: true,
++        ..SinglePassConfig::disable_all()
++    };
++    up(process_epoch_single_pass(state, spec, first))?;
++    let skipped = process_pending_deposits_heze(state, spec)?;
++    let second = SinglePassConfig {
++        pending_consolidations: true,
++        effective_balance_updates: true,
++        builder_pending_payments: true,
++        proposer_lookahead: true,
++        ptc_window: true,
++        ..SinglePassConfig::disable_all()
++    };
++    let result = up(process_epoch_single_pass(state, spec, second))?;
++    up(process_eth1_data_reset(state))?;
++    up(process_slashings_reset(state))?;
++    up(process_randao_mixes_reset(state))?;
++    up(process_historical_summaries_update(state))?;
++    up(process_participation_flag_updates(state))?;
++    up(process_sync_committee_updates(state, spec))?;
++    up(state.advance_caches())?;
++    if let Some(cache) = result.lookahead_committee_cache {
++        up(state.set_committee_cache(RelativeEpoch::Next, cache))?;
++    }
++    up(update_progressive_balances_on_epoch_transition(state, spec))?;
++    Ok(skipped)
++}
++
++/// Literal pinned Heze `process_pending_deposits` (Gloas EIP-8061 activation churn, Heze
++/// EIP-8365 BLS-credential rule), using the maintained pubkey cache for lookups.
++fn process_pending_deposits_heze(state: &mut BeaconState<E>, spec: &ChainSpec) -> Result<usize> {
++    let next_epoch = up(state.next_epoch())?;
++    let available =
++        up(up(state.deposit_balance_to_consume())?
++            .safe_add(get_activation_churn_limit(state, spec)?))?;
++    let finalized_slot = state
++        .finalized_checkpoint()
++        .epoch
++        .start_slot(E::slots_per_epoch());
++    let deposits: Vec<PendingDeposit> = up(state.pending_deposits())?.iter().cloned().collect();
++    let mut processed = 0u64;
++    let mut next_index = 0usize;
++    let mut postponed = Vec::new();
++    let mut churn_reached = false;
++    let mut skipped = 0;
++    for deposit in &deposits {
++        if deposit.slot > finalized_slot || next_index >= E::max_pending_deposits_per_epoch() {
++            break;
++        }
++        let (exited, withdrawn) = match state.pubkey_cache().get(&deposit.pubkey) {
++            Some(index) => {
++                let v = up(state.get_validator(index))?;
++                (
++                    v.exit_epoch < spec.far_future_epoch,
++                    v.withdrawable_epoch < next_epoch,
++                )
++            }
++            None => (false, false),
++        };
++        if withdrawn {
++            skipped += apply_pending_deposit_heze(state, deposit, spec)?;
++        } else if exited {
++            postponed.push(deposit.clone());
++        } else {
++            churn_reached = up(processed.safe_add(deposit.amount))? > available;
++            if churn_reached {
++                break;
++            }
++            up(processed.safe_add_assign(deposit.amount))?;
++            skipped += apply_pending_deposit_heze(state, deposit, spec)?;
++        }
++        next_index += 1;
++    }
++    let remaining: Vec<PendingDeposit> = deposits
++        .get(next_index..)
++        .context("pending deposit index")?
++        .iter()
++        .cloned()
++        .chain(postponed)
++        .collect();
++    up(state.set_pending_deposits_from_iter(remaining))?;
++    *up(state.deposit_balance_to_consume_mut())? = if churn_reached {
++        up(available.safe_sub(processed))?
++    } else {
++        0
++    };
++    Ok(skipped)
++}
++
++fn apply_pending_deposit_heze(
++    state: &mut BeaconState<E>,
++    deposit: &PendingDeposit,
++    spec: &ChainSpec,
++) -> Result<usize> {
++    if let Some(index) = state.pubkey_cache().get(&deposit.pubkey) {
++        up(up(state.get_balance_mut(index))?.safe_add_assign(deposit.amount))?;
++        return Ok(0);
++    }
++    if deposit.withdrawal_credentials.as_slice().first() == Some(&BLS_WITHDRAWAL_PREFIX) {
++        return Ok(1);
++    }
++    let data = DepositData {
++        pubkey: deposit.pubkey,
++        withdrawal_credentials: deposit.withdrawal_credentials,
++        amount: deposit.amount,
++        signature: deposit.signature.clone(),
++    };
++    if is_valid_deposit_signature(&data, spec).is_ok() {
++        up(state.add_validator_to_registry(
++            data.pubkey,
++            data.withdrawal_credentials,
++            data.amount,
++            spec,
++        ))?;
++    }
++    Ok(0)
++}
++
++/// Pinned Gloas `get_activation_churn_limit` (EIP-8061).
++fn get_activation_churn_limit(state: &BeaconState<E>, spec: &ChainSpec) -> Result<u64> {
++    let total = up(state.get_total_active_balance())?;
++    let churn = spec
++        .min_per_epoch_churn_limit_electra
++        .max(up(total.safe_div(spec.churn_limit_quotient_gloas))?);
++    let churn = up(churn.safe_sub(up(churn.safe_rem(spec.effective_balance_increment))?))?;
++    Ok(spec.max_per_epoch_activation_churn_limit_gloas.min(churn))
++}
+diff --git a/testing/pq_transition_bench/src/fixture.rs b/testing/pq_transition_bench/src/fixture.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..8cc63eb8c16504548d4a949d7ca1ef5b92d4e17f
+--- /dev/null
++++ b/testing/pq_transition_bench/src/fixture.rs
+@@ -0,0 +1,56 @@
++//! Representation move from upstream Lighthouse's Heze state into the pinned Heze schema.
++use crate::types::HezeState;
++use milhouse::ProgressiveList;
++use types::{BeaconStateHeze, MainnetEthSpec};
++
++/// Upstream-only fields (eth1 data/votes/deposit index, `deposit_requests_start_index`)
++/// were removed by the pinned Heze spec and are dropped; the registration lists start empty
++/// and are reattached by the caller.
++pub fn from_upstream(pre: BeaconStateHeze<MainnetEthSpec>) -> HezeState {
++    HezeState {
++        genesis_time: pre.genesis_time,
++        genesis_validators_root: pre.genesis_validators_root,
++        slot: pre.slot,
++        fork: pre.fork,
++        latest_block_header: pre.latest_block_header,
++        block_roots: pre.block_roots,
++        state_roots: pre.state_roots,
++        historical_roots: pre.historical_roots,
++        validators: pre.validators,
++        balances: pre.balances,
++        randao_mixes: pre.randao_mixes,
++        slashings: pre.slashings,
++        previous_epoch_participation: pre.previous_epoch_participation,
++        current_epoch_participation: pre.current_epoch_participation,
++        justification_bits: pre.justification_bits,
++        previous_justified_checkpoint: pre.previous_justified_checkpoint,
++        current_justified_checkpoint: pre.current_justified_checkpoint,
++        finalized_checkpoint: pre.finalized_checkpoint,
++        inactivity_scores: pre.inactivity_scores,
++        current_sync_committee: pre.current_sync_committee,
++        next_sync_committee: pre.next_sync_committee,
++        latest_block_hash: pre.latest_block_hash,
++        next_withdrawal_index: pre.next_withdrawal_index,
++        next_withdrawal_validator_index: pre.next_withdrawal_validator_index,
++        historical_summaries: pre.historical_summaries,
++        deposit_balance_to_consume: pre.deposit_balance_to_consume,
++        exit_balance_to_consume: pre.exit_balance_to_consume,
++        earliest_exit_epoch: pre.earliest_exit_epoch,
++        consolidation_balance_to_consume: pre.consolidation_balance_to_consume,
++        earliest_consolidation_epoch: pre.earliest_consolidation_epoch,
++        pending_deposits: pre.pending_deposits,
++        pending_partial_withdrawals: pre.pending_partial_withdrawals,
++        pending_consolidations: pre.pending_consolidations,
++        proposer_lookahead: pre.proposer_lookahead,
++        builders: pre.builders,
++        next_withdrawal_builder_index: pre.next_withdrawal_builder_index,
++        execution_payload_availability: pre.execution_payload_availability,
++        builder_pending_payments: pre.builder_pending_payments,
++        builder_pending_withdrawals: pre.builder_pending_withdrawals,
++        latest_execution_payload_bid: pre.latest_execution_payload_bid,
++        payload_expected_withdrawals: pre.payload_expected_withdrawals,
++        ptc_window: pre.ptc_window,
++        validator_pq_registrations: ProgressiveList::default(),
++        builder_pq_registrations: ProgressiveList::default(),
++    }
++}
+diff --git a/testing/pq_transition_bench/src/main.rs b/testing/pq_transition_bench/src/main.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..4bf22e4d1ac5975fb9b8e1f16acdc7b33f142730
+--- /dev/null
++++ b/testing/pq_transition_bench/src/main.rs
+@@ -0,0 +1,704 @@
++mod epoch;
++mod fixture;
++mod manifest;
++mod preparation;
++mod types;
++mod upgrade;
++mod verification;
++use crate::{
++    epoch::{E, Ejections, EpochReport, OperationalCaches, PqRegistrations},
++    manifest::{Selected, Variant},
++    preparation::{PreparedKeys, ReconciliationReport},
++    types::{HezeState, Key},
++    upgrade::checked,
++};
++use ::types::{BeaconState, ChainSpec};
++use anyhow::{Context, Result, bail, ensure};
++use clap::{Parser, Subcommand, ValueEnum};
++use serde::Serialize;
++use serde_json::{Value, json};
++use ssz::{Decode, Encode};
++use std::{
++    collections::{BTreeMap, HashMap},
++    fs,
++    path::{Path, PathBuf},
++    time::Instant,
++};
++use tree_hash::TreeHash;
++
++pub const LIGHTHOUSE_BASE: &str = "b1a5f6cb5065a48bfeb9d1da918fa641877ef110";
++const CATEGORY_2_SCOPE: &str = "pre_epoch_snapshot_to_upgrade";
++
++#[derive(Parser)]
++#[command(
++    about = "PQ-Orbit transition benchmark (container interface v3, protocol v0.3.0, fixture release v0.3.1)",
++    long_about = "PQ-Orbit transition benchmark (container interface v3, protocol v0.3.0, fixture \
++release v0.3.1). Runs the pinned final Heze epoch transition from a format-v2 pre-epoch fixture, \
++increments the slot once and performs one complete upgrade_to_pq for the explicitly selected \
++variant. No process_slot, post-fork block or baseline subtraction."
++)]
++struct Cli {
++    #[command(subcommand)]
++    command: Command,
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum, Serialize)]
++#[serde(rename_all = "kebab-case")]
++pub enum CachePolicy {
++    /// Primary: ordinary operational caches and warm pre-state trees as in a running client,
++    /// plus category-1 PQ preparation (key material, reserved-key set, ejection candidates).
++    #[value(alias = "prepared-keys")]
++    Prepared,
++    /// Secondary: ordinary caches and warm trees, no PQ preparation.
++    TreeWarm,
++    /// Secondary: no prebuilt caches (epoch processing builds them in category 2), cold trees,
++    /// no PQ preparation.
++    Cold,
++}
++
++#[derive(Subcommand)]
++enum Command {
++    /// Measure the epoch-plus-upgrade transition and write a v3 result.
++    Run {
++        #[arg(long)]
++        fixture: PathBuf,
++        #[arg(long)]
++        runs: usize,
++        #[arg(long, value_enum)]
++        cache_policy: CachePolicy,
++        /// Complete upgrade implementation: full (manifest.json, arms A/B and full-only cases)
++        /// or key-only (orbit-key-only-v1, manifest-key-only.json, arm C on B's input).
++        #[arg(long, value_enum)]
++        variant: Variant,
++        #[arg(long)]
++        output: PathBuf,
++        /// Secondary incomplete-cache experiment: prepare only this registry prefix.
++        #[arg(long)]
++        preparation_prefix: Option<usize>,
++        /// Write the correctness execution's pre-upgrade and post SSZ into this new directory.
++        #[arg(long)]
++        write_states: Option<PathBuf>,
++    },
++    /// Untimed differential correctness checks (complete SSZ, prepared/cold, fused/split epoch).
++    VerifyPreparation {
++        #[arg(long)]
++        fixture: PathBuf,
++        #[arg(long, value_enum)]
++        variant: Variant,
++        #[arg(long)]
++        output: PathBuf,
++    },
++}
++
++fn main() -> Result<()> {
++    match Cli::parse().command {
++        Command::Run {
++            fixture,
++            runs,
++            cache_policy,
++            variant,
++            output,
++            preparation_prefix,
++            write_states,
++        } => {
++            ensure!(
++                !output.exists(),
++                "refusing to overwrite existing result {}",
++                output.display()
++            );
++            let result = run(
++                &fixture,
++                runs,
++                cache_policy,
++                variant,
++                preparation_prefix,
++                write_states.as_deref(),
++            )?;
++            write_new(&output, &result)
++        }
++        Command::VerifyPreparation {
++            fixture,
++            variant,
++            output,
++        } => {
++            ensure!(
++                !output.exists(),
++                "refusing to overwrite {}",
++                output.display()
++            );
++            let report = verification::verify(&fixture, variant)?;
++            write_new(&output, &report)
++        }
++    }
++}
++
++/// Write only after complete success; never leave a partial result behind.
++fn write_new(output: &Path, value: &Value) -> Result<()> {
++    if let Some(parent) = output.parent().filter(|p| !p.as_os_str().is_empty()) {
++        fs::create_dir_all(parent)?;
++    }
++    let partial = output.with_extension("partial");
++    fs::write(&partial, serde_json::to_vec_pretty(value)?)?;
++    fs::rename(&partial, output)?;
++    Ok(())
++}
++
++pub fn ms(start: Instant) -> f64 {
++    start.elapsed().as_secs_f64() * 1000.0
++}
++
++/// Loaded and validated fixture shared by `run` and `verify-preparation`.
++pub struct Fixture {
++    pub selected: Selected,
++    pub spec: ChainSpec,
++    pub bytes: Vec<u8>,
++    pub validation: Value,
++    pub key_only_projection: Option<Value>,
++}
++
++pub fn load(directory: &Path, variant: Variant) -> Result<Fixture> {
++    let selected = manifest::select(directory, variant)?;
++    let m = &selected.manifest;
++    let spec = epoch::chain_spec(directory)?;
++    let pq_epoch = ::types::Epoch::new(m.pq_epoch);
++    ensure!(
++        spec.fork_name_at_epoch(pq_epoch.saturating_sub(1u64)) == ::types::ForkName::Heze
++            && spec.heze_fork_version == manifest::HEZE_FORK_VERSION,
++        "configuration does not place the input epoch in pinned Heze"
++    );
++    let start = Instant::now();
++    let bytes = fs::read(directory.join("state.ssz")).context("reading state.ssz")?;
++    let read_ms = ms(start);
++    ensure!(
++        u64::try_from(bytes.len())? == m.pre_state_bytes,
++        "state.ssz size differs from manifest"
++    );
++    let start = Instant::now();
++    ensure!(
++        hex::encode(ethereum_hashing::hash(&bytes)) == m.pre_state_sha256,
++        "state.ssz checksum mismatch"
++    );
++    let sha_ms = ms(start);
++    let start = Instant::now();
++    let state = checked(HezeState::from_ssz_bytes(&bytes)).context("decoding pinned Heze SSZ")?;
++    let decode_ms = ms(start);
++    ensure!(
++        state.slot.as_u64() == m.state_slot,
++        "state slot {} differs from manifest boundary slot {}",
++        state.slot,
++        m.state_slot
++    );
++    ensure!(
++        state.fork.current_version == manifest::HEZE_FORK_VERSION,
++        "input is not a pinned Heze state"
++    );
++    ensure!(
++        state.validators.len() == state.balances.len(),
++        "registry/balance length mismatch"
++    );
++    let start = Instant::now();
++    let root = format!("{:#x}", state.tree_hash_root());
++    let root_ms = ms(start);
++    ensure!(
++        root == m.pre_state_root,
++        "input root mismatch: observed {root}"
++    );
++    let key_only_projection = match variant {
++        Variant::KeyOnly => Some(upgrade::validate_key_only_projection(&state)?),
++        Variant::Full => None,
++    };
++    let validation = json!({
++        "input_sha256": m.pre_state_sha256,
++        "input_bytes": bytes.len(),
++        "input_root": root,
++        "input_slot": m.state_slot,
++        "pq_epoch": m.pq_epoch,
++        "boundary_id": manifest::BOUNDARY_ID,
++        "configuration": selected.configuration_check,
++        "timings_ms": {"read": read_ms, "sha256": sha_ms, "decode": decode_ms, "input_root": root_ms},
++        "scope": "Once per process on a dedicated decoded instance that is then dropped",
++    });
++    Ok(Fixture {
++        selected,
++        spec,
++        bytes,
++        validation,
++        key_only_projection,
++    })
++}
++
++/// Untimed per-trial setup: fresh decode, optional tree warmth, representation and caches.
++pub struct Trial {
++    pub state: BeaconState<E>,
++    pub registrations: PqRegistrations,
++    pub setup: Value,
++}
++
++pub fn setup_trial(
++    fixture: &Fixture,
++    policy: CachePolicy,
++    caches: Option<&OperationalCaches>,
++) -> Result<Trial> {
++    let start = Instant::now();
++    let pre = checked(HezeState::from_ssz_bytes(&fixture.bytes))?;
++    let decode_ms = ms(start);
++    let start = Instant::now();
++    let warm = policy != CachePolicy::Cold;
++    if warm {
++        let root = format!("{:#x}", pre.tree_hash_root());
++        ensure!(
++            root == fixture.selected.manifest.pre_state_root,
++            "trial input root mismatch"
++        );
++    }
++    let tree_warmup_ms = warm.then(|| ms(start));
++    let start = Instant::now();
++    let (mut state, registrations) = epoch::into_upstream(pre);
++    if let Some(caches) = caches {
++        caches.install(&mut state)?;
++    }
++    let cache_install_ms = ms(start);
++    Ok(Trial {
++        state,
++        registrations,
++        setup: json!({
++            "decode_ms": decode_ms,
++            "tree_warmup_ms": tree_warmup_ms,
++            "representation_and_cache_install_ms": cache_install_ms,
++            "operational_caches_installed": caches.is_some(),
++        }),
++    })
++}
++
++/// Category 2: from the supplied snapshot through upgrade entry.
++pub struct Category2 {
++    pub pre: HezeState,
++    pub pubkeys: ::types::PubkeyCache,
++    pub duration_ms: f64,
++    pub phases_ms: BTreeMap<String, f64>,
++    pub epoch: EpochReport,
++    pub reconciliation: Option<ReconciliationReport>,
++}
++
++pub fn category2(
++    trial: Trial,
++    spec: &ChainSpec,
++    prepared: Option<&mut PreparedKeys>,
++    force_split: bool,
++) -> Result<Category2> {
++    let Trial {
++        mut state,
++        mut registrations,
++        ..
++    } = trial;
++    let total = Instant::now();
++    let ejections = match prepared.as_deref() {
++        Some(cache) => Ejections::Prepared(&cache.ejection_candidates),
++        None => Ejections::Scan,
++    };
++    let epoch_report =
++        epoch::process_heze_epoch(&mut state, &mut registrations, spec, ejections, force_split)?;
++    let start = Instant::now();
++    let (pre, pubkeys) = epoch::from_upstream(state, registrations)?;
++    let handoff_ms = ms(start);
++    let start = Instant::now();
++    let reconciliation = match prepared {
++        Some(cache) => Some(cache.reconcile(&pre)?),
++        None => None,
++    };
++    let reconciliation_ms = ms(start);
++    let duration_ms = ms(total);
++    let mut phases_ms = epoch_report.phases_ms.clone();
++    phases_ms.insert("pinned_schema_handoff".into(), handoff_ms);
++    if reconciliation.is_some() {
++        phases_ms.insert("pq_residual_reconciliation".into(), reconciliation_ms);
++    }
++    Ok(Category2 {
++        pre,
++        pubkeys,
++        duration_ms,
++        phases_ms,
++        epoch: epoch_report,
++        reconciliation,
++    })
++}
++
++pub struct Preparation {
++    pub caches: Option<OperationalCaches>,
++    pub prepared: Option<PreparedKeys>,
++    pub setup: Value,
++    pub preprocessing: Value,
++}
++
++pub fn prepare(
++    fixture: &Fixture,
++    policy: CachePolicy,
++    prefix: Option<usize>,
++) -> Result<Preparation> {
++    if policy == CachePolicy::Cold {
++        return Ok(Preparation {
++            caches: None,
++            prepared: None,
++            setup: json!({"status":"not_applicable","duration_ms":null,
++                "scope":"cold secondary policy",
++                "notes":"No ordinary operational caches are supplied; upstream epoch processing builds committee, pubkey, exit, progressive-balance and epoch caches inside category 2."}),
++            preprocessing: json!({"status":"not_applicable","duration_ms":null,
++                "scope":"cold secondary policy",
++                "notes":"No category-1 preparation. Legacy key derivation, the reserved-key set and the ejection scan run inside categories 2 and 3."}),
++        });
++    }
++    let start = Instant::now();
++    let template = checked(HezeState::from_ssz_bytes(&fixture.bytes))?;
++    let decode_ms = ms(start);
++    let (mut state, template_registrations) = epoch::into_upstream(template);
++    let start = Instant::now();
++    let caches = OperationalCaches::build(&mut state, &fixture.spec)?;
++    let caches_ms = ms(start);
++    let setup = json!({"status":"measured","duration_ms":caches_ms,
++        "scope":"once per process: ordinary upstream operational caches for the pre-epoch state",
++        "notes":"Committee (previous/current/next), pubkey, exit, slashings, progressive-balance, total-active-balance and epoch caches, which a running Lighthouse node already holds for this state, are reconstructed from SSZ once and reinstalled (cheap persistent clones) into every freshly decoded trial. This is harness setup, not category-1 PQ preparation.",
++        "template_decode_ms": decode_ms,
++        "validators": caches.validator_count()});
++    if policy == CachePolicy::TreeWarm {
++        return Ok(Preparation {
++            caches: Some(caches),
++            prepared: None,
++            setup,
++            preprocessing: json!({"status":"not_applicable","duration_ms":null,
++                "scope":"tree-warm secondary policy",
++                "notes":"Ordinary caches and warm pre-state trees, but no PQ preparation: legacy keys, the reserved-key set and the ejection scan remain in categories 2 and 3."}),
++        });
++    }
++    let (prepared, report) = PreparedKeys::prepare(
++        &state,
++        &template_registrations.validator,
++        &fixture.spec,
++        prefix,
++    )?;
++    let preprocessing = json!({"status":"measured","duration_ms":report.total_ms,
++        "scope":"once per process before the measured trials; the immutable prepared base is reused by every trial",
++        "notes":"Category 1 = work completable before the final Heze block: legacy XMSS/VRF derivation and storage for every known validator, the reserved legacy-key lookup set, the ejection-candidate superset, the registration index (reserved-key filter, accepted self registrations, key-only projection check) and core-rank tie hashes for the PQ epoch's candidate superset. Preparing from the supplied snapshot simulates the registry known before that block; it is not an earlier-state replay. Validators appended by epoch processing (deposits) are reconciled in a timed category-2 residual step into an overlay that is cleared between trials.",
++        "availability":"BLS pubkeys are immutable per index and the registry is append-only (the invariant upstream PubkeyCache maintenance relies on); new validators can only be appended by epoch processing from pending deposits. Effective balances and activation epochs change only in epoch processing and exits are only initiated, so the final block can only shrink the ejection superset; the epoch refilters it against the snapshot.",
++        "invalidation":"A registry shorter than the prepared base aborts the trial. The registration index is reused only if the boundary registration list is element-for-element identical (a timed category-3 comparison) and no boundary-appended validator's legacy key collides with an accepted registration; otherwise it is rebuilt exactly inside category 3 (upgrade.registration_index reports which). Prepared tie hashes are used only when the recomputed orbit seed for the PQ epoch matches (it reads the RANDAO mix of epoch E-2, fixed before the final block); indices outside the provable candidate superset {activation <= E, not exiting, unslashed} are hashed at the boundary. The untimed correctness execution re-derives every prepared key and the complete reserved set from the final registry. Registration validity, consolidation targets, balances, exits, thresholds, candidate ranks and proposer selections are never prepared.",
++        "excluded_from_preparation":"Anything depending on final balances, exits or the next-epoch seed (which includes the final block's RANDAO reveal): consolidation resolution/transfers, thresholds, effective-balance caps, candidate sets, ranks/sorting, orbit shuffles and proposer sampling. Builder key derivation, the total-active-balance scan for the builder payment quorum and the pending-deposit rewrite also remain in category 3.",
++        "preparation_prefix": prefix,
++        "secondary_experiment": prefix.is_some(),
++        "report": report});
++    Ok(Preparation {
++        caches: Some(caches),
++        prepared: Some(prepared),
++        setup,
++        preprocessing,
++    })
++}
++
++fn run(
++    directory: &Path,
++    runs: usize,
++    policy: CachePolicy,
++    variant: Variant,
++    prefix: Option<usize>,
++    write_states: Option<&Path>,
++) -> Result<Value> {
++    ensure!(runs > 0, "--runs must be positive");
++    ensure!(
++        prefix.is_none() || policy == CachePolicy::Prepared,
++        "--preparation-prefix requires --cache-policy prepared"
++    );
++    if let Some(dir) = write_states {
++        ensure!(!dir.exists(), "--write-states directory must be new");
++    }
++    let fixture = load(directory, variant)?;
++    let m = &fixture.selected.manifest;
++    let mut preparation = prepare(&fixture, policy, prefix)?;
++
++    // Separate untimed correctness execution: intermediate root, prefix and full invariants.
++    let start = Instant::now();
++    let trial = setup_trial(&fixture, policy, preparation.caches.as_ref())?;
++    let mut c2 = category2(trial, &fixture.spec, preparation.prepared.as_mut(), false)?;
++    let start_root = Instant::now();
++    checked(c2.pre.apply_pending())?;
++    let pre_upgrade_root = format!("{:#x}", c2.pre.tree_hash_root());
++    let pre_upgrade_root_ms = ms(start_root);
++    ensure!(
++        pre_upgrade_root == m.expected_pre_upgrade_root,
++        "intermediate (post-epoch, post-slot-increment) root mismatch: observed {pre_upgrade_root}"
++    );
++    let prefix_verified = match &preparation.prepared {
++        Some(cache) => Some(cache.verify_prefix(&c2.pre)?),
++        None => None,
++    };
++    if variant == Variant::KeyOnly {
++        upgrade::validate_key_only_projection(&c2.pre)?;
++    }
++    if let Some(dir) = write_states {
++        fs::create_dir_all(dir)?;
++        fs::write(dir.join("pre-upgrade.ssz"), c2.pre.as_ssz_bytes())?;
++    }
++    let balance_before: u128 = c2.pre.balances.iter().map(|b| u128::from(*b)).sum();
++    let validators_before = c2.pre.validators.len();
++    let (mut post, _) =
++        upgrade::upgrade(c2.pre, variant, preparation.prepared.as_ref(), &c2.pubkeys)?;
++    checked(post.apply_pending())?;
++    let post_root = format!("{:#x}", post.tree_hash_root());
++    ensure!(
++        post_root == m.expected_post_root,
++        "final post-upgrade root mismatch for {} variant: observed {post_root}",
++        variant.definition()
++    );
++    ensure!(
++        post.validators.len() == validators_before,
++        "registry length changed"
++    );
++    let balance_after: u128 = post.balances.iter().map(|b| u128::from(*b)).sum();
++    ensure!(
++        balance_after == balance_before,
++        "upgrade did not conserve total balance"
++    );
++    if let Some(dir) = write_states {
++        fs::write(dir.join("post.ssz"), post.as_ssz_bytes())?;
++    }
++    drop(post);
++    let restored = preparation.prepared.as_mut().map(PreparedKeys::restore);
++    let correctness_ms = ms(start);
++
++    let mut results = Vec::with_capacity(runs);
++    for iteration in 0..runs {
++        results.push(measured_row(
++            iteration,
++            &fixture,
++            policy,
++            variant,
++            &mut preparation,
++        )?);
++    }
++    let start = Instant::now();
++    drop(preparation.prepared.take());
++    let preparation_teardown_ms = ms(start);
++
++    let mut experiment = m.experiment.clone();
++    if let Some(Value::Object(object)) = experiment.as_mut() {
++        object.insert(
++            "execution".into(),
++            json!({"cli_variant": variant, "cache_policy": policy,
++                "manifest_file": fixture.selected.file,
++                "observed_pre_upgrade_root": pre_upgrade_root, "observed_post_root": post_root,
++                "output_oracle": {"expected_post_root": m.expected_post_root, "reference_verification": fixture.selected.raw.get("reference_verification")},
++                "execution_order": "One arm per invocation; run arms sequentially (never concurrently) and alternate arm order across repetitions.",
++                "pairing": "Rows carry contiguous iteration indices; pair observations across arm result files by (process, iteration)."}),
++        );
++    }
++    let variant_report = json!({
++        "selected": variant,
++        "implementation_variant": variant.implementation_variant(),
++        "variant_definition": variant.definition(),
++        "common_spec_sha": upgrade::SPEC_SHA,
++        "key_only_baseline_spec_sha": (variant == Variant::KeyOnly).then_some(manifest::KEY_ONLY_BASELINE_SPEC_SHA),
++        "omitted_stage": (variant == Variant::KeyOnly).then_some("process_validator_pq_registrations: consolidation resolution/transfers/exits, target effective-balance updates, sweep thresholds, credential conversion and effective-balance capping"),
++        "retained": "Pinned Heze epoch transition, legacy/registered key migration (unregistered-validator rule), deposit/builder migration, PTC truncation, Orbit attesting sets and proposer lookahead",
++        "projection": fixture.key_only_projection,
++        "implementation_revision": env!("PQ_BENCH_REVISION"),
++    });
++    Ok(json!({
++        "interface_version": manifest::INTERFACE_VERSION,
++        "measurement_protocol": manifest::MEASUREMENT_PROTOCOL,
++        "benchmark_id": manifest::BENCHMARK_ID,
++        "fixture_release": manifest::FIXTURE_RELEASE,
++        "manifest_file": fixture.selected.file,
++        "manifest_sha256": fixture.selected.file_sha256,
++        "manifest": fixture.selected.raw,
++        "variant": variant_report,
++        "experiment": experiment,
++        "cache_policy": policy,
++        "build": build_metadata()?,
++        "setup": preparation.setup,
++        "preprocessing": preparation.preprocessing,
++        "validation": {
++            "pre_upgrade_root": pre_upgrade_root,
++            "expected_pre_upgrade_root": m.expected_pre_upgrade_root,
++            "post_root": post_root,
++            "expected_post_root": m.expected_post_root,
++            "input": fixture.validation,
++            "scope": "Input checksum/size/schema/slot/fork version/configuration and input root checked on a dedicated instance. Intermediate root (after Heze epoch processing and the slot increment) and the final root were observed in a separate untimed correctness execution with the same policy before the measured rows, which then verify their own final roots outside the timers. That execution warms process-level state (allocator, page cache) but every measured row decodes a fresh state, and its PQ overlay was restored.",
++            "correctness_execution": {
++                "duration_ms": correctness_ms,
++                "pre_upgrade_root_ms": pre_upgrade_root_ms,
++                "prepared_prefix_rederived": prefix_verified,
++                "overlay_entries_restored": restored,
++                "balance_conservation_checked": true,
++            },
++        },
++        "accounting": accounting_notes(policy),
++        "preparation_teardown_ms": preparation_teardown_ms,
++        "results": results,
++    }))
++}
++
++fn measured_row(
++    iteration: usize,
++    fixture: &Fixture,
++    policy: CachePolicy,
++    variant: Variant,
++    preparation: &mut Preparation,
++) -> Result<Value> {
++    let m = &fixture.selected.manifest;
++    let trial = setup_trial(fixture, policy, preparation.caches.as_ref())?;
++    let setup = trial.setup.clone();
++    let c2 = category2(trial, &fixture.spec, preparation.prepared.as_mut(), false)?;
++    let start = Instant::now();
++    let validators_before = c2.pre.validators.len();
++    let (mut post, report) =
++        upgrade::upgrade(c2.pre, variant, preparation.prepared.as_ref(), &c2.pubkeys)?;
++    let upgrade_ms = ms(start);
++    // Deferred tree work: upstream applies pending list mutations only when the next state
++    // root is computed, after the fork upgrade. Reported with output hashing, not hidden.
++    let start = Instant::now();
++    checked(post.apply_pending())?;
++    let deferred_ms = ms(start);
++    let start = Instant::now();
++    let root = format!("{:#x}", post.tree_hash_root());
++    let hash_only_ms = ms(start);
++    let post_root_ms = deferred_ms + hash_only_ms;
++    ensure!(
++        root == m.expected_post_root,
++        "row {iteration}: post-root mismatch {root}"
++    );
++    let start = Instant::now();
++    let mut key_index: HashMap<Key, usize> = HashMap::with_capacity(post.validators.len());
++    for (index, v) in post.validators.iter().enumerate() {
++        ensure!(
++            key_index.insert(v.pubkey, index).is_none(),
++            "duplicate post key"
++        );
++    }
++    let mut committees = BTreeMap::new();
++    for set in post.attesting_sets.iter() {
++        let mut indices: Vec<_> = set.core.iter().chain(set.orbit.iter()).copied().collect();
++        indices.sort_unstable();
++        committees.insert(set.epoch, indices);
++    }
++    let post_cache_ms = ms(start);
++    let start = Instant::now();
++    ensure!(
++        post.validators.len() == validators_before,
++        "registry length changed"
++    );
++    for index in post.proposer_lookahead.iter() {
++        ensure!(
++            usize::try_from(*index)? < post.validators.len(),
++            "proposer index out of range"
++        );
++    }
++    let invariants_ms = ms(start);
++    let start = Instant::now();
++    drop(key_index);
++    drop(committees);
++    drop(post);
++    drop(c2.pubkeys);
++    let teardown_ms = ms(start);
++    let start = Instant::now();
++    let restored = preparation.prepared.as_mut().map(PreparedKeys::restore);
++    let restore_ms = ms(start);
++    eprintln!(
++        "run {iteration}: pre_upgrade {:.2} ms, upgrade {upgrade_ms:.2} ms, post root {post_root_ms:.2} ms",
++        c2.duration_ms
++    );
++    Ok(json!({
++        "iteration": iteration,
++        "run_kind": if iteration == 0 { "first-in-process" } else { "repeated-in-process" },
++        "pre_upgrade": {
++            "status": "measured",
++            "duration_ms": c2.duration_ms,
++            "scope": CATEGORY_2_SCOPE,
++            "notes": "Complete pinned Heze process_epoch (upstream Lighthouse epoch processing reconciled to the pin, including its cache maintenance), the single slot increment, the pinned-schema handoff and, when prepared, residual PQ reconciliation of validators appended at the boundary. Ordinary epoch work is included; nothing is subtracted.",
++            "phases_ms": c2.phases_ms,
++            "epoch": c2.epoch,
++            "pq_reconciliation": c2.reconciliation,
++        },
++        "upgrade_ms": upgrade_ms,
++        "upgrade": report,
++        "post_root": root,
++        "decode_ms": setup.get("decode_ms"),
++        "tree_warmup_ms": setup.get("tree_warmup_ms"),
++        "setup": setup,
++        "pre_validation_ms": null,
++        "post_root_ms": post_root_ms,
++        "post_root_breakdown_ms": {"apply_pending_list_updates": deferred_ms, "tree_hash": hash_only_ms},
++        "post_upgrade_cache_ms": post_cache_ms,
++        "post_invariants_ms": invariants_ms,
++        "teardown_ms": teardown_ms,
++        "preparation_restore_ms": restore_ms,
++        "preparation_overlay_entries_restored": restored,
++        "peak_process_rss_bytes": peak_rss_bytes()?,
++    }))
++}
++
++fn accounting_notes(policy: CachePolicy) -> Value {
++    json!({
++        "categories": "preprocessing = category 1; results[].pre_upgrade = category 2 (pre-epoch snapshot through upgrade entry); results[].upgrade_ms = category 3 (complete upgrade_to_pq of the selected variant). pre_upgrade.duration_ms + upgrade_ms is the measured snapshot-to-upgrade-return interval; it excludes the final block, its process_slot, output hashing and setup.",
++        "setup": "File read, checksum, SSZ decode, input-root validation and (non-cold) tree warming, ordinary-cache reconstruction/installation and the representation move into upstream's BeaconState are untimed setup, reported per row and per process.",
++        "deferred_work": "Post-state root computation (post_root_ms) is outside category 3. It includes the deferred tree work left by epoch processing and the upgrade: materializing pending milhouse list updates (post_root_breakdown_ms.apply_pending_list_updates, which upstream likewise performs only at the next state-root computation) and rehashing every changed subtree. The post-upgrade key index/attesting-index caches (post_upgrade_cache_ms) are a limited subset of client readiness. No other work runs between the timers.",
++        "not_measured": "Work during the final Heze block and its process_slot is before the snapshot and not measured. This standalone adapter performs no networking, signing, fork choice or database work.",
++        "adapter_overheads": "Upstream Lighthouse does not know the pinned Heze registration lists: the ejection-candidate predicate (a timed registry scan unless prepared) and the swap-removal of ejected validators' registrations are adapter work a fused production implementation would fold into the single pass. If a Heze-rejected BLS-credential deposit is reachable, the single pass is split around a literal Heze pending-deposit step, adding one registry pass.",
++        "ownership": "Every trial freshly decodes a uniquely owned input; ordinary caches are persistent clones from the once-built template; the prepared PQ base is shared and its overlay is restored after each row.",
++        "policy": policy,
++        "threading": "Upstream epoch processing and milhouse hashing use their default behaviour; the upgrade itself is serial.",
++        "allocator": "Rust system allocator",
++    })
++}
++
++pub fn peak_rss_bytes() -> Result<u64> {
++    let mut usage = std::mem::MaybeUninit::<libc::rusage>::uninit();
++    // SAFETY: getrusage writes a complete rusage on success; only then is it read.
++    let status = unsafe { libc::getrusage(libc::RUSAGE_SELF, usage.as_mut_ptr()) };
++    ensure!(
++        status == 0,
++        "getrusage failed: {}",
++        std::io::Error::last_os_error()
++    );
++    let usage = unsafe { usage.assume_init() };
++    let rss = u64::try_from(usage.ru_maxrss)?;
++    #[cfg(target_os = "macos")]
++    return Ok(rss);
++    #[cfg(not(target_os = "macos"))]
++    return rss
++        .checked_mul(1024)
++        .ok_or_else(|| anyhow::anyhow!("RSS overflow"));
++}
++
++fn build_metadata() -> Result<Value> {
++    let binary = fs::read(std::env::current_exe()?)?;
++    let cpu = if cfg!(target_os = "macos") {
++        std::process::Command::new("sysctl")
++            .args(["-n", "machdep.cpu.brand_string"])
++            .output()
++            .ok()
++            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
++    } else {
++        fs::read_to_string("/proc/cpuinfo").ok().and_then(|info| {
++            info.lines()
++                .find(|l| l.starts_with("model name") || l.starts_with("CPU part"))
++                .and_then(|l| l.split_once(':'))
++                .map(|(_, v)| v.trim().to_owned())
++        })
++    };
++    if env!("PQ_BENCH_REVISION").is_empty() {
++        bail!("missing build revision");
++    }
++    Ok(json!({
++        "implementation_revision": env!("PQ_BENCH_REVISION"),
++        "bench_revision": env!("PQ_BENCH_REVISION"),
++        "lighthouse_base": LIGHTHOUSE_BASE,
++        "binary_sha256": hex::encode(ethereum_hashing::hash(&binary)),
++        "rustc": env!("PQ_BENCH_RUSTC"),
++        "target": env!("PQ_BENCH_TARGET"),
++        "profile": env!("PQ_BENCH_PROFILE"),
++        "opt_level": env!("PQ_BENCH_OPT_LEVEL"),
++        "cpu_model": cpu,
++        "architecture": std::env::consts::ARCH,
++        "os": std::env::consts::OS,
++        "logical_cpus_available": std::thread::available_parallelism().ok().map(|n| n.get()),
++        "image": std::env::var("PQ_BENCH_IMAGE").ok(),
++        "peak_rss_scope": "getrusage process-lifetime high-water including load/decode/validation/preparation; NOT incremental transition allocation",
++    }))
++}
+diff --git a/testing/pq_transition_bench/src/manifest.rs b/testing/pq_transition_bench/src/manifest.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..456b5539f1c9e8969f0125070ca2e4a425fd1315
+--- /dev/null
++++ b/testing/pq_transition_bench/src/manifest.rs
+@@ -0,0 +1,316 @@
++//! Format-v2 pre-epoch manifests (fixture release v0.3.1, protocol v0.3.0, interface v3).
++use crate::upgrade::SPEC_SHA;
++use anyhow::{Context, Result, bail, ensure};
++use serde::{Deserialize, Serialize};
++use serde_json::Value;
++use std::{collections::BTreeMap, fs, path::Path};
++
++pub const BENCHMARK_ID: &str = "pq-orbit-pr5989-b9bcbcc-pre-epoch";
++pub const BOUNDARY_ID: &str = "before_heze_epoch_processing";
++pub const FIXTURE_RELEASE: &str = "v0.3.1";
++pub const MEASUREMENT_PROTOCOL: &str = "v0.3.0";
++pub const INTERFACE_VERSION: u64 = 3;
++pub const HEZE_FORK_VERSION: [u8; 4] = [0x08, 0, 0, 0];
++pub const KEY_ONLY_DEFINITION: &str = "orbit-key-only-v1";
++pub const FULL_DEFINITION: &str = "full-pinned-orbit";
++pub const KEY_ONLY_BASELINE_SPEC_SHA: &str = "ba67f6b06e2bfd082f0b70688c47b55c01b75a63";
++
++/// Complete-upgrade implementation selected explicitly on the command line.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum, Serialize)]
++#[serde(rename_all = "kebab-case")]
++pub enum Variant {
++    /// Full PQ-Orbit consolidation/threshold upgrade (arms A, B and full-only cases).
++    Full,
++    /// `orbit-key-only-v1`: complete common Orbit upgrade without the registration stage (arm C).
++    KeyOnly,
++}
++
++impl Variant {
++    pub fn manifest_file(self) -> &'static str {
++        match self {
++            Variant::Full => "manifest.json",
++            Variant::KeyOnly => "manifest-key-only.json",
++        }
++    }
++    pub fn implementation_variant(self) -> &'static str {
++        match self {
++            Variant::Full => "full",
++            Variant::KeyOnly => "key_only",
++        }
++    }
++    pub fn definition(self) -> &'static str {
++        match self {
++            Variant::Full => FULL_DEFINITION,
++            Variant::KeyOnly => KEY_ONLY_DEFINITION,
++        }
++    }
++}
++
++#[derive(Debug, Deserialize)]
++pub struct Manifest {
++    pub format_version: u64,
++    pub benchmark_id: String,
++    pub artifact_role: String,
++    pub boundary_id: String,
++    pub process_slot_completed: bool,
++    pub spec_sha: String,
++    pub preset: String,
++    pub slots_per_epoch: u64,
++    pub state_slot: u64,
++    pub pq_epoch: u64,
++    pub pre_state_sha256: String,
++    pub pre_state_bytes: u64,
++    pub pre_state_root: String,
++    pub expected_pre_upgrade_root: String,
++    pub expected_post_root: String,
++    #[serde(default)]
++    pub fixture_release: Option<String>,
++    #[serde(default)]
++    pub configuration_sha256: Option<BTreeMap<String, String>>,
++    #[serde(default)]
++    pub experiment: Option<Value>,
++    #[serde(default)]
++    pub scenario: Option<String>,
++}
++
++/// A validated manifest plus the raw JSON echoed into results.
++pub struct Selected {
++    pub manifest: Manifest,
++    pub raw: Value,
++    pub file: &'static str,
++    pub file_sha256: String,
++    pub configuration_check: Value,
++}
++
++fn sha256_hex(bytes: &[u8]) -> String {
++    hex::encode(ethereum_hashing::hash(bytes))
++}
++
++fn is_root(value: &str) -> bool {
++    value.len() == 66
++        && value.starts_with("0x")
++        && value
++            .bytes()
++            .skip(2)
++            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
++}
++
++fn read(directory: &Path, file: &str) -> Result<(Manifest, Value, String)> {
++    let bytes = fs::read(directory.join(file)).with_context(|| format!("reading {file}"))?;
++    let raw: Value = serde_json::from_slice(&bytes).with_context(|| format!("parsing {file}"))?;
++    let format = raw.get("format_version").and_then(Value::as_u64);
++    ensure!(
++        format == Some(2),
++        "{file}: unsupported manifest format {format:?}; interface v3 requires format 2 \
++         pre-epoch fixtures (older after-epoch fixtures are rejected)"
++    );
++    let manifest: Manifest =
++        serde_json::from_value(raw.clone()).with_context(|| format!("decoding {file}"))?;
++    Ok((manifest, raw, sha256_hex(&bytes)))
++}
++
++fn validate_common(m: &Manifest, file: &str) -> Result<()> {
++    ensure!(m.benchmark_id == BENCHMARK_ID, "{file}: wrong benchmark");
++    ensure!(
++        m.artifact_role == "primary_pre_epoch_input",
++        "{file}: not a primary pre-epoch input (diagnostic checkpoints are never accepted)"
++    );
++    ensure!(m.boundary_id == BOUNDARY_ID, "{file}: unsupported boundary");
++    ensure!(
++        m.process_slot_completed,
++        "{file}: process_slot not completed"
++    );
++    ensure!(m.spec_sha == SPEC_SHA, "{file}: spec pin mismatch");
++    ensure!(
++        m.preset == "mainnet",
++        "{file}: only the mainnet preset is supported"
++    );
++    ensure!(
++        m.slots_per_epoch == 32,
++        "{file}: unsupported SLOTS_PER_EPOCH"
++    );
++    let expected_slot = m
++        .pq_epoch
++        .checked_mul(m.slots_per_epoch)
++        .and_then(|s| s.checked_sub(1))
++        .context("slot overflow")?;
++    ensure!(
++        m.state_slot == expected_slot,
++        "{file}: input slot {} is not PQ_FORK_EPOCH * SLOTS_PER_EPOCH - 1",
++        m.state_slot
++    );
++    if let Some(release) = &m.fixture_release {
++        ensure!(
++            release == FIXTURE_RELEASE,
++            "{file}: unsupported fixture release {release}"
++        );
++    }
++    ensure!(
++        m.pre_state_sha256.len() == 64 && hex::decode(&m.pre_state_sha256).is_ok(),
++        "{file}: malformed input digest"
++    );
++    for root in [
++        &m.pre_state_root,
++        &m.expected_pre_upgrade_root,
++        &m.expected_post_root,
++    ] {
++        ensure!(is_root(root), "{file}: malformed root {root}");
++    }
++    Ok(())
++}
++
++fn experiment_str<'a>(m: &'a Manifest, key: &str) -> Option<&'a str> {
++    m.experiment.as_ref()?.get(key)?.as_str()
++}
++
++/// Select and validate the manifest for `variant`, rejecting invalid combinations.
++pub fn select(directory: &Path, variant: Variant) -> Result<Selected> {
++    let file = variant.manifest_file();
++    if variant == Variant::KeyOnly && !directory.join(file).exists() {
++        bail!(
++            "--variant key-only requires {file}; this input has no key-only oracle (consolidation \
++             workloads such as arm A and full-only stress cases are not valid C inputs)"
++        );
++    }
++    let (manifest, raw, file_sha256) = read(directory, file)?;
++    validate_common(&manifest, file)?;
++    match variant {
++        Variant::Full => {
++            if let Some(implementation) = experiment_str(&manifest, "implementation_variant") {
++                ensure!(
++                    implementation == "full",
++                    "{file}: not a full-variant oracle"
++                );
++            }
++            if let Some(definition) = experiment_str(&manifest, "variant_definition") {
++                ensure!(
++                    definition == FULL_DEFINITION,
++                    "{file}: unknown full variant"
++                );
++            }
++            if let Some(arm) = experiment_str(&manifest, "arm") {
++                ensure!(
++                    arm == "A" || arm == "B",
++                    "{file}: full variant is arm A or B"
++                );
++            }
++        }
++        Variant::KeyOnly => {
++            ensure!(
++                experiment_str(&manifest, "implementation_variant") == Some("key_only")
++                    && experiment_str(&manifest, "variant_definition") == Some(KEY_ONLY_DEFINITION)
++                    && experiment_str(&manifest, "arm") == Some("C"),
++                "{file}: not an {KEY_ONLY_DEFINITION} arm-C oracle"
++            );
++            ensure!(
++                experiment_str(&manifest, "key_only_baseline_spec_sha")
++                    == Some(KEY_ONLY_BASELINE_SPEC_SHA),
++                "{file}: key-only baseline pin mismatch"
++            );
++            if let Some(matched) = experiment_str(&manifest, "matched_input_sha256") {
++                ensure!(
++                    matched == manifest.pre_state_sha256,
++                    "{file}: matched input differs from state.ssz digest"
++                );
++            }
++            // C must run on exactly B's input and share B's intermediate state.
++            let (full, _, _) = read(directory, Variant::Full.manifest_file())?;
++            validate_common(&full, "manifest.json")?;
++            ensure!(
++                full.pre_state_sha256 == manifest.pre_state_sha256
++                    && full.pre_state_root == manifest.pre_state_root
++                    && full.expected_pre_upgrade_root == manifest.expected_pre_upgrade_root,
++                "{file}: key-only input/intermediate identity differs from manifest.json"
++            );
++            if let Some(arm) = experiment_str(&full, "arm") {
++                ensure!(
++                    arm == "B",
++                    "key-only C must share an arm-B input, found arm {arm}"
++                );
++            }
++        }
++    }
++    let configuration_check = validate_configuration(directory, &manifest)?;
++    Ok(Selected {
++        manifest,
++        raw,
++        file,
++        file_sha256,
++        configuration_check,
++    })
++}
++
++/// Check configuration digests (when listed) and the pinned values this runner relies on.
++fn validate_configuration(directory: &Path, m: &Manifest) -> Result<Value> {
++    let mut checked = Vec::new();
++    if let Some(digests) = &m.configuration_sha256 {
++        for (name, digest) in digests {
++            ensure!(
++                !name.contains("..") && !name.starts_with('/'),
++                "unsafe configuration path {name}"
++            );
++            let bytes =
++                fs::read(directory.join(name)).with_context(|| format!("reading {name}"))?;
++            ensure!(
++                &sha256_hex(&bytes) == digest,
++                "configuration digest mismatch: {name}"
++            );
++            checked.push(name.clone());
++        }
++        ensure!(
++            digests.contains_key("config.yaml") && digests.contains_key("config.json"),
++            "manifest configuration digests omit config.yaml/config.json"
++        );
++    }
++    let config: Value = serde_json::from_slice(&fs::read(directory.join("config.json"))?)?;
++    for (name, value) in [
++        ("PQ_FORK_EPOCH", m.pq_epoch),
++        ("CORE_SIZE", 6144),
++        ("ORBIT_SIZE", 2048),
++        ("PTC_SIZE_PQ", 32),
++        ("MAX_EFFECTIVE_BALANCE_PQ", 8_192_000_000_000),
++        ("UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY", 16384),
++        ("SHUFFLE_ROUND_COUNT", 90),
++        ("MIN_SEED_LOOKAHEAD", 1),
++        ("SLOTS_PER_EPOCH", 32),
++        ("ATTESTING_SET_EPOCHS", 3),
++        ("ATTESTING_SET_LIMIT", 16384),
++    ] {
++        ensure!(
++            config.get(name).and_then(Value::as_u64) == Some(value),
++            "unsupported/mismatched fixture config {name}"
++        );
++    }
++    ensure!(
++        config.get("PQ_FORK_VERSION").and_then(Value::as_str) == Some("0xef000000"),
++        "unsupported PQ fork version"
++    );
++    ensure!(
++        config.get("SPEC_SHA").and_then(Value::as_str) == Some(SPEC_SHA),
++        "config spec pin mismatch"
++    );
++    ensure!(
++        config.get("PRESET_BASE").and_then(Value::as_str) == Some("mainnet"),
++        "config preset mismatch"
++    );
++    let yaml = fs::read_to_string(directory.join("config.yaml"))?;
++    for (key, value) in [
++        ("PQ_FORK_EPOCH", m.pq_epoch.to_string()),
++        ("PQ_FORK_VERSION", "0xef000000".into()),
++        ("HEZE_FORK_VERSION", "0x08000000".into()),
++        ("PRESET_BASE", "mainnet".into()),
++    ] {
++        let found = yaml.lines().find_map(|line| {
++            let (k, v) = line.split_once(':')?;
++            (k.trim() == key).then(|| v.trim().trim_matches('\'').trim_matches('"').to_owned())
++        });
++        ensure!(
++            found.as_deref() == Some(value.as_str()),
++            "config.yaml {key} mismatch: {found:?}"
++        );
++    }
++    Ok(serde_json::json!({
++        "configuration_files_sha256_checked": checked,
++        "pinned_values_checked": "config.json PQ/Orbit constants, config.yaml PQ/Heze fork versions, PQ_FORK_EPOCH and preset",
++    }))
++}
+diff --git a/testing/pq_transition_bench/src/preparation.rs b/testing/pq_transition_bench/src/preparation.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..43a8d17349c63150c37e965cbc5a837eb0b718cc
+--- /dev/null
++++ b/testing/pq_transition_bench/src/preparation.rs
+@@ -0,0 +1,403 @@
++//! Category-1 preparation: work that can complete before the final Heze block.
++//!
++//! Prepared once per process from the registry known before the final block (simulated with
++//! the supplied snapshot) and never mutated by a trial:
++//!
++//! * legacy XMSS/VRF key material for every known validator (depends only on BLS pubkeys,
++//!   which are immutable per index);
++//! * the reserved legacy-XMSS lookup set used by the registration filter;
++//! * a superset of this epoch's ejection candidates (active, effective balance at or below
++//!   `EJECTION_BALANCE`, not exiting). Effective balances and activation epochs only change
++//!   during epoch processing and exits are only ever initiated, so the final block can only
++//!   shrink this set; the epoch refilters it against the snapshot;
++//! * the registration index: the reserved-key filter, accepted self registrations (last
++//!   entry wins) and the key-only projection check (unique sources and keys). Epoch
++//!   processing only removes registrations (swap-remove on ejection), so the boundary list is
++//!   compared element-for-element inside the timed upgrade and the index is rebuilt there if
++//!   it changed or if a validator appended at the boundary reserves an accepted key;
++//! * core-rank tie hashes `H(orbit_seed(E) || index)[:8]` for every validator that could be a
++//!   PQ-epoch candidate (activation <= E, not exiting, unslashed). The seed reads the RANDAO
++//!   mix of epoch E-2, fixed before the final block; activations assigned in the final epoch
++//!   land after E and exits/slashings only remove candidates. The upgrade recomputes the seed
++//!   and uses prepared ties only when it matches; any other candidate is hashed at the
++//!   boundary.
++//!
++//! The registry is append-only and pubkeys are immutable per index, the same invariant
++//! upstream `PubkeyCache` maintenance relies on. Validators appended at the boundary (new
++//! deposits applied by epoch processing) are reconciled in a timed residual step into a
++//! small overlay, which is cleared before the next trial so every trial starts from the same
++//! prepared base. The untimed correctness execution independently re-checks the full prefix.
++//! Balances, exits, consolidation resolution, thresholds, ranks and selections depend on the
++//! final epoch and are never prepared.
++use crate::{
++    epoch::E,
++    manifest::Variant,
++    types::{HezeState, Key, Registration},
++    upgrade::{self, key, registration_key},
++};
++use anyhow::{Context, Result, ensure};
++use milhouse::ProgressiveList;
++use serde::Serialize;
++use std::{
++    collections::{BTreeMap, HashMap, HashSet},
++    mem::size_of,
++    time::Instant,
++};
++use types::{BeaconState, ChainSpec};
++
++/// Accepted self registrations (reserved-key filter applied, last entry wins) for the
++/// registration list known before the final block.
++pub struct PreparedRegistrations {
++    snapshot: Vec<Registration>,
++    accepted: HashMap<usize, Registration>,
++    accepted_keys: HashSet<Key>,
++    key_only_projection_valid: bool,
++}
++
++/// Core-rank tie-break hashes `H(orbit_seed(E) || index)[:8]` for epoch E's candidate
++/// superset. The seed reads the RANDAO mix of epoch E-2, fixed before the final block.
++pub struct CoreTies {
++    pub epoch: u64,
++    pub seed: [u8; 32],
++    ties: Vec<u64>,
++    present: Vec<bool>,
++}
++
++impl CoreTies {
++    pub fn get(&self, index: usize) -> Option<u64> {
++        self.present
++            .get(index)
++            .copied()
++            .unwrap_or(false)
++            .then(|| self.ties.get(index).copied())
++            .flatten()
++    }
++}
++
++/// How the registration index was obtained for one upgrade.
++#[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
++#[serde(rename_all = "snake_case")]
++pub enum RegistrationIndexSource {
++    PreparedReused,
++    RebuiltListChanged,
++    RebuiltBoundaryKeyCollision,
++    RebuiltNotPrepared,
++}
++
++pub struct CachedKey {
++    pub xmss: Key,
++    pub vrf: Key,
++}
++
++pub struct PreparedKeys {
++    entries: Vec<CachedKey>,
++    base_len: usize,
++    reserved: HashSet<Key>,
++    overlay_reserved: HashSet<Key>,
++    pub ejection_candidates: Vec<usize>,
++    registrations: PreparedRegistrations,
++    pub core_ties: CoreTies,
++}
++
++#[derive(Default, Serialize)]
++pub struct PreparationReport {
++    pub total_ms: f64,
++    pub phases_ms: BTreeMap<String, f64>,
++    pub validator_keys: usize,
++    pub reserved_keys: usize,
++    pub ejection_candidates: usize,
++    pub prepared_registrations: usize,
++    pub accepted_registrations: usize,
++    pub core_tie_hashes: usize,
++    pub retained_payload_lower_bound_bytes: usize,
++}
++
++#[derive(Default, Serialize)]
++pub struct ReconciliationReport {
++    pub prepared_validators: usize,
++    pub final_validators: usize,
++    pub derived_key_pairs: usize,
++    pub overlay_reserved_keys: usize,
++}
++
++impl PreparedKeys {
++    /// Prepare from the registry known before the final block. `prefix` deliberately
++    /// prepares fewer validators (secondary incomplete-cache experiment and tests).
++    pub fn prepare(
++        state: &BeaconState<E>,
++        registrations: &ProgressiveList<Registration>,
++        spec: &ChainSpec,
++        prefix: Option<usize>,
++    ) -> Result<(Self, PreparationReport)> {
++        let mut report = PreparationReport::default();
++        let validators = state.validators();
++        let count = prefix.unwrap_or(validators.len());
++        ensure!(
++            count <= validators.len(),
++            "preparation prefix exceeds the registry"
++        );
++        let total = Instant::now();
++        let start = Instant::now();
++        let mut entries = Vec::with_capacity(count);
++        for validator in validators.iter().take(count) {
++            let bls = validator.pubkey.as_serialized();
++            entries.push(CachedKey {
++                xmss: key(bls, 0),
++                vrf: key(bls, 1),
++            });
++        }
++        record(&mut report, "legacy_key_derivation_and_storage", start);
++        let start = Instant::now();
++        let mut reserved = HashSet::with_capacity(entries.len());
++        for entry in &entries {
++            // Distinct BLS keys give distinct SHAKE outputs; a duplicate would still be safe
++            // here because membership, not multiplicity, is what the filter consumes.
++            reserved.insert(entry.xmss);
++        }
++        record(&mut report, "reserved_key_set_construction", start);
++        let start = Instant::now();
++        let ejection_candidates = crate::epoch::ejection_candidates(state, spec);
++        record(&mut report, "ejection_candidate_superset", start);
++        let start = Instant::now();
++        let registrations = prepare_registrations(registrations, &reserved)?;
++        record(&mut report, "registration_index_and_key_checks", start);
++        let start = Instant::now();
++        let core_ties = prepare_core_ties(state, count)?;
++        record(&mut report, "core_rank_tie_hashes", start);
++        report.prepared_registrations = registrations.snapshot.len();
++        report.accepted_registrations = registrations.accepted.len();
++        report.core_tie_hashes = core_ties.present.iter().filter(|p| **p).count();
++        let cache = Self {
++            base_len: entries.len(),
++            entries,
++            reserved,
++            overlay_reserved: HashSet::new(),
++            ejection_candidates,
++            registrations,
++            core_ties,
++        };
++        report.total_ms = total.elapsed().as_secs_f64() * 1000.0;
++        report.validator_keys = cache.base_len;
++        report.reserved_keys = cache.reserved.len();
++        report.ejection_candidates = cache.ejection_candidates.len();
++        report.retained_payload_lower_bound_bytes = cache.payload_lower_bound()?;
++        Ok((cache, report))
++    }
++
++    /// Timed residual reconciliation at the boundary: validators appended since preparation.
++    pub fn reconcile(&mut self, pre: &HezeState) -> Result<ReconciliationReport> {
++        let final_len = pre.validators.len();
++        ensure!(
++            self.entries.len() == self.base_len && self.overlay_reserved.is_empty(),
++            "prepared cache was not restored before this trial"
++        );
++        ensure!(
++            final_len >= self.base_len,
++            "registry shrank below the prepared prefix"
++        );
++        let mut report = ReconciliationReport {
++            prepared_validators: self.base_len,
++            final_validators: final_len,
++            ..Default::default()
++        };
++        if final_len > self.base_len {
++            self.entries.reserve_exact(final_len - self.base_len);
++            for validator in pre
++                .validators
++                .iter_from(self.base_len)
++                .map_err(|e| anyhow::anyhow!("{e:?}"))?
++            {
++                let bls = validator.pubkey.as_serialized();
++                let entry = CachedKey {
++                    xmss: key(bls, 0),
++                    vrf: key(bls, 1),
++                };
++                if !self.reserved.contains(&entry.xmss) {
++                    self.overlay_reserved.insert(entry.xmss);
++                }
++                self.entries.push(entry);
++                report.derived_key_pairs += 1;
++            }
++        }
++        report.overlay_reserved_keys = self.overlay_reserved.len();
++        Ok(report)
++    }
++
++    /// Untimed: discard the residual overlay so the next trial sees the prepared base.
++    pub fn restore(&mut self) -> usize {
++        let removed = self.entries.len() - self.base_len;
++        self.entries.truncate(self.base_len);
++        self.overlay_reserved.clear();
++        removed
++    }
++
++    /// Untimed correctness check of the append-only prefix assumption.
++    pub fn verify_prefix(&self, pre: &HezeState) -> Result<usize> {
++        ensure!(pre.validators.len() >= self.base_len, "registry shrank");
++        for (index, validator) in pre.validators.iter().take(self.base_len).enumerate() {
++            let entry = self.entries.get(index).context("prepared entry")?;
++            let bls = validator.pubkey.as_serialized();
++            ensure!(
++                entry.xmss == key(bls, 0) && entry.vrf == key(bls, 1),
++                "prepared key material differs at index {index}"
++            );
++        }
++        let expected: HashSet<Key> = pre
++            .validators
++            .iter()
++            .map(|v| key(v.pubkey.as_serialized(), 0))
++            .collect();
++        let actual: HashSet<Key> = self
++            .reserved
++            .union(&self.overlay_reserved)
++            .copied()
++            .collect();
++        ensure!(
++            expected == actual,
++            "reserved-key set differs from final registry"
++        );
++        Ok(self.base_len)
++    }
++
++    /// Timed in category 3: reuse the prepared registration index only if the boundary list
++    /// is identical and no boundary-appended validator's legacy key collides with an accepted
++    /// registration; otherwise the caller rebuilds it exactly.
++    pub fn registration_index(
++        &self,
++        current: &ProgressiveList<Registration>,
++        variant: Variant,
++    ) -> Result<std::result::Result<&HashMap<usize, Registration>, RegistrationIndexSource>> {
++        let prepared = &self.registrations;
++        let unchanged = current.len() == prepared.snapshot.len()
++            && current.iter().zip(&prepared.snapshot).all(|(a, b)| a == b);
++        if !unchanged {
++            return Ok(Err(RegistrationIndexSource::RebuiltListChanged));
++        }
++        if self
++            .overlay_reserved
++            .iter()
++            .any(|k| prepared.accepted_keys.contains(k))
++        {
++            return Ok(Err(RegistrationIndexSource::RebuiltBoundaryKeyCollision));
++        }
++        if variant == Variant::KeyOnly {
++            ensure!(
++                prepared.key_only_projection_valid,
++                "key-only variant rejects this registration list (non-self or duplicate)"
++            );
++        }
++        Ok(Ok(&prepared.accepted))
++    }
++
++    pub fn entry(&self, index: usize) -> Option<&CachedKey> {
++        self.entries.get(index)
++    }
++
++    pub fn is_reserved(&self, key: &Key) -> bool {
++        self.reserved.contains(key) || self.overlay_reserved.contains(key)
++    }
++
++    pub fn payload_lower_bound(&self) -> Result<usize> {
++        // PQ payload only; hash-table control bytes, spare buckets and allocator overhead are
++        // excluded. Ordinary operational caches are not counted.
++        let entries = self.entries.capacity().checked_mul(size_of::<CachedKey>());
++        let reserved = self.reserved.capacity().checked_mul(size_of::<Key>());
++        let ejections = self
++            .ejection_candidates
++            .capacity()
++            .checked_mul(size_of::<usize>());
++        let registrations = self
++            .registrations
++            .snapshot
++            .capacity()
++            .checked_mul(size_of::<Registration>())
++            .and_then(|a| {
++                let b = self.registrations.accepted.capacity()
++                    * (size_of::<usize>() + size_of::<Registration>());
++                let c = self.registrations.accepted_keys.capacity() * size_of::<Key>();
++                a.checked_add(b)?.checked_add(c)
++            });
++        let ties = self
++            .core_ties
++            .ties
++            .capacity()
++            .checked_mul(size_of::<u64>() + 1);
++        [entries, reserved, ejections, registrations, ties]
++            .into_iter()
++            .try_fold(0usize, |sum, part| sum.checked_add(part?))
++            .context("retained payload overflow")
++    }
++}
++
++fn record(report: &mut PreparationReport, name: &str, start: Instant) {
++    report
++        .phases_ms
++        .insert(name.into(), start.elapsed().as_secs_f64() * 1000.0);
++}
++
++fn prepare_registrations(
++    list: &ProgressiveList<Registration>,
++    reserved: &HashSet<Key>,
++) -> Result<PreparedRegistrations> {
++    let snapshot: Vec<Registration> = list.iter().cloned().collect();
++    let mut accepted = HashMap::with_capacity(snapshot.len());
++    let mut sources = HashSet::with_capacity(snapshot.len());
++    let mut keys = HashSet::with_capacity(snapshot.len());
++    let mut key_only_projection_valid = true;
++    for registration in &snapshot {
++        let is_self = registration.validator_index == registration.target_index;
++        let registration_key = registration_key(registration)?;
++        key_only_projection_valid &= is_self
++            && sources.insert(registration.validator_index)
++            && keys.insert(registration_key);
++        if is_self && !reserved.contains(&registration_key) {
++            accepted.insert(
++                usize::try_from(registration.validator_index)?,
++                registration.clone(),
++            );
++        }
++    }
++    let accepted_keys = accepted
++        .values()
++        .map(registration_key)
++        .collect::<Result<HashSet<_>>>()?;
++    Ok(PreparedRegistrations {
++        snapshot,
++        accepted,
++        accepted_keys,
++        key_only_projection_valid,
++    })
++}
++
++/// Candidates at the PQ epoch E must be active at E, unslashed and not exiting. Activation
++/// epochs assigned by the final epoch are at least E+1, slashings and exits only add, so the
++/// prepared superset {activation <= E, exit == FAR, !slashed} cannot miss a candidate.
++fn prepare_core_ties(state: &BeaconState<E>, count: usize) -> Result<CoreTies> {
++    let epoch = state
++        .current_epoch()
++        .as_u64()
++        .checked_add(1)
++        .context("PQ epoch")?;
++    let seed = upgrade::seed_from_mixes(
++        |i| state.randao_mixes().get(i).copied(),
++        epoch,
++        upgrade::ORBIT_DOMAIN,
++    )?;
++    let mut ties = vec![0u64; count];
++    let mut present = vec![false; count];
++    for (index, validator) in state.validators().iter().take(count).enumerate() {
++        if validator.activation_epoch.as_u64() <= epoch
++            && validator.exit_epoch == upgrade::FAR
++            && !validator.slashed
++        {
++            *ties.get_mut(index).context("tie slot")? = upgrade::core_tie(&seed, index as u64)?;
++            *present.get_mut(index).context("tie slot")? = true;
++        }
++    }
++    Ok(CoreTies {
++        epoch,
++        seed,
++        ties,
++        present,
++    })
++}
+diff --git a/testing/pq_transition_bench/src/types.rs b/testing/pq_transition_bench/src/types.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..55f7b96cecb66b3a08c88ec3ebb68c354423a139
+--- /dev/null
++++ b/testing/pq_transition_bench/src/types.rs
+@@ -0,0 +1,254 @@
++//! Standalone wire types pinned to consensus-specs PR 5989 b9bcbcc182.
++//! No production fork enum, networking or signing code is changed.
++use milhouse::{List, ProgressiveList, Vector};
++use ssz_derive::{Decode, Encode};
++use std::collections::BTreeMap;
++use tree_hash_derive::TreeHash;
++use typenum::{U3, U32};
++use types::*;
++
++type E = MainnetEthSpec;
++pub type Key = [u8; 36];
++pub type Validators = ProgressiveList<PqValidator, BTreeMap<usize, PqValidator>>;
++
++#[derive(Debug, Clone, PartialEq, Eq, Encode, Decode, TreeHash)]
++pub struct Registration {
++    pub validator_index: u64,
++    pub target_index: u64,
++    pub pq_data: [u8; 72],
++    pub sweep_threshold: u16,
++}
++#[derive(Debug, Clone, PartialEq, Eq, Encode, Decode, TreeHash)]
++pub struct PqValidator {
++    pub pubkey: Key,
++    pub vrf_root: Key,
++    pub withdrawal_credentials: Hash256,
++    pub effective_balance: u64,
++    pub slashed: bool,
++    pub activation_eligibility_epoch: Epoch,
++    pub activation_epoch: Epoch,
++    pub exit_epoch: Epoch,
++    pub withdrawable_epoch: Epoch,
++}
++#[derive(Debug, Clone, PartialEq, Eq, Encode, Decode, TreeHash)]
++pub struct PqBuilder {
++    pub pubkey: Key,
++    pub version: u8,
++    pub execution_address: Address,
++    pub balance: u64,
++    pub deposit_epoch: Epoch,
++    pub withdrawable_epoch: Epoch,
++}
++#[derive(Debug, Clone, PartialEq, Eq, Encode, Decode, TreeHash)]
++pub struct ValidatorPreregistration {
++    pub pubkey: Key,
++    pub withdrawal_credentials: Hash256,
++    pub vrf_root: Key,
++    pub expiry_epoch: Epoch,
++}
++#[derive(Debug, Clone, PartialEq, Eq, Encode, Decode, TreeHash)]
++pub struct BuilderPreregistration {
++    pub pubkey: Key,
++    pub withdrawal_credentials: Hash256,
++    pub expiry_epoch: Epoch,
++}
++#[derive(Debug, Clone, PartialEq, Encode, Decode, TreeHash, Default)]
++pub struct AttestingSet {
++    pub epoch: Epoch,
++    pub core: ProgressiveList<u64>,
++    pub orbit: ProgressiveList<u64>,
++    pub orbit_candidate_count: u64,
++}
++
++#[derive(Debug, Clone, PartialEq, Encode, Decode, TreeHash)]
++#[tree_hash(
++    struct_behaviour = "progressive_container",
++    active_fields(
++        1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 1,
++        1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1, 1
++    )
++)]
++pub struct PqState {
++    pub genesis_time: u64,
++    pub genesis_validators_root: Hash256,
++    pub slot: Slot,
++    pub fork: Fork,
++    pub latest_block_header: BeaconBlockHeader,
++    pub block_roots: Vector<Hash256, <E as EthSpec>::SlotsPerHistoricalRoot>,
++    pub state_roots: Vector<Hash256, <E as EthSpec>::SlotsPerHistoricalRoot>,
++    pub historical_roots: List<Hash256, <E as EthSpec>::HistoricalRootsLimit>,
++    pub validators: Validators,
++    pub balances: ProgressiveList<u64>,
++    pub randao_mixes: Vector<Hash256, <E as EthSpec>::EpochsPerHistoricalVector>,
++    pub slashings: Vector<u64, <E as EthSpec>::EpochsPerSlashingsVector>,
++    pub previous_epoch_participation: ProgressiveList<ParticipationFlags>,
++    pub current_epoch_participation: ProgressiveList<ParticipationFlags>,
++    pub justification_bits: ssz_types::BitVector<<E as EthSpec>::JustificationBitsLength>,
++    pub previous_justified_checkpoint: Checkpoint,
++    pub current_justified_checkpoint: Checkpoint,
++    pub finalized_checkpoint: Checkpoint,
++    pub inactivity_scores: ProgressiveList<u64>,
++    pub latest_block_hash: ExecutionBlockHash,
++    pub next_withdrawal_index: u64,
++    pub next_withdrawal_validator_index: u64,
++    pub historical_summaries: List<HistoricalSummary, <E as EthSpec>::HistoricalRootsLimit>,
++    pub deposit_balance_to_consume: u64,
++    pub exit_balance_to_consume: u64,
++    pub earliest_exit_epoch: Epoch,
++    pub consolidation_balance_to_consume: u64,
++    pub earliest_consolidation_epoch: Epoch,
++    pub pending_deposits: ProgressiveList<PendingDeposit>,
++    pub pending_partial_withdrawals: ProgressiveList<PendingPartialWithdrawal>,
++    pub pending_consolidations: ProgressiveList<PendingConsolidation>,
++    pub proposer_lookahead: Vector<u64, <E as EthSpec>::ProposerLookaheadSlots>,
++    pub builders: ProgressiveList<PqBuilder>,
++    pub next_withdrawal_builder_index: u64,
++    pub execution_payload_availability:
++        ssz_types::BitVector<<E as EthSpec>::SlotsPerHistoricalRoot>,
++    pub builder_pending_payments:
++        Vector<BuilderPendingPayment, <E as EthSpec>::BuilderPendingPaymentsLimit>,
++    pub builder_pending_withdrawals: ProgressiveList<BuilderPendingWithdrawal>,
++    pub latest_execution_payload_bid: ExecutionPayloadBid<E>,
++    pub payload_expected_withdrawals: ProgressiveList<Withdrawal>,
++    pub ptc_window: Vector<ssz_types::FixedVector<u64, U32>, <E as EthSpec>::PtcWindowLength>,
++    pub validator_preregistrations: ProgressiveList<ValidatorPreregistration>,
++    pub builder_preregistrations: ProgressiveList<BuilderPreregistration>,
++    pub attesting_sets: Vector<AttestingSet, U3>,
++    pub core_entry_balance: u64,
++}
++
++#[derive(Debug, Clone, PartialEq, Eq, Encode, Decode, TreeHash)]
++pub struct BuilderRegistration {
++    pub builder_pubkey: bls::PublicKeyBytes,
++    pub pq_data: Key,
++}
++
++#[derive(Debug, Clone, PartialEq, Encode, Decode, TreeHash)]
++#[tree_hash(
++    struct_behaviour = "progressive_container",
++    active_fields(
++        1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1,
++        1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
++    )
++)]
++pub struct HezeState {
++    pub genesis_time: u64,
++    pub genesis_validators_root: Hash256,
++    pub slot: Slot,
++    pub fork: Fork,
++    pub latest_block_header: BeaconBlockHeader,
++    pub block_roots: Vector<Hash256, <E as EthSpec>::SlotsPerHistoricalRoot>,
++    pub state_roots: Vector<Hash256, <E as EthSpec>::SlotsPerHistoricalRoot>,
++    pub historical_roots: List<Hash256, <E as EthSpec>::HistoricalRootsLimit>,
++    pub validators: ProgressiveList<Validator, BTreeMap<usize, Validator>>,
++    pub balances: ProgressiveList<u64>,
++    pub randao_mixes: Vector<Hash256, <E as EthSpec>::EpochsPerHistoricalVector>,
++    pub slashings: Vector<u64, <E as EthSpec>::EpochsPerSlashingsVector>,
++    pub previous_epoch_participation: ProgressiveList<ParticipationFlags>,
++    pub current_epoch_participation: ProgressiveList<ParticipationFlags>,
++    pub justification_bits: ssz_types::BitVector<<E as EthSpec>::JustificationBitsLength>,
++    pub previous_justified_checkpoint: Checkpoint,
++    pub current_justified_checkpoint: Checkpoint,
++    pub finalized_checkpoint: Checkpoint,
++    pub inactivity_scores: ProgressiveList<u64>,
++    pub current_sync_committee: std::sync::Arc<SyncCommittee<E>>,
++    pub next_sync_committee: std::sync::Arc<SyncCommittee<E>>,
++    pub latest_block_hash: ExecutionBlockHash,
++    pub next_withdrawal_index: u64,
++    pub next_withdrawal_validator_index: u64,
++    pub historical_summaries: List<HistoricalSummary, <E as EthSpec>::HistoricalRootsLimit>,
++    pub deposit_balance_to_consume: u64,
++    pub exit_balance_to_consume: u64,
++    pub earliest_exit_epoch: Epoch,
++    pub consolidation_balance_to_consume: u64,
++    pub earliest_consolidation_epoch: Epoch,
++    pub pending_deposits: ProgressiveList<PendingDeposit>,
++    pub pending_partial_withdrawals: ProgressiveList<PendingPartialWithdrawal>,
++    pub pending_consolidations: ProgressiveList<PendingConsolidation>,
++    pub proposer_lookahead: Vector<u64, <E as EthSpec>::ProposerLookaheadSlots>,
++    pub builders: ProgressiveList<Builder>,
++    pub next_withdrawal_builder_index: u64,
++    pub execution_payload_availability:
++        ssz_types::BitVector<<E as EthSpec>::SlotsPerHistoricalRoot>,
++    pub builder_pending_payments:
++        Vector<BuilderPendingPayment, <E as EthSpec>::BuilderPendingPaymentsLimit>,
++    pub builder_pending_withdrawals: ProgressiveList<BuilderPendingWithdrawal>,
++    pub latest_execution_payload_bid: ExecutionPayloadBid<E>,
++    pub payload_expected_withdrawals: ProgressiveList<Withdrawal>,
++    pub ptc_window: Vector<
++        ssz_types::FixedVector<u64, <E as EthSpec>::PTCSize>,
++        <E as EthSpec>::PtcWindowLength,
++    >,
++    pub validator_pq_registrations: ProgressiveList<Registration>,
++    pub builder_pq_registrations: ProgressiveList<BuilderRegistration>,
++}
++
++macro_rules! apply_all {
++    ($state:expr, $($field:ident),+ $(,)?) => {{
++        $( $state.$field.apply_updates()?; )+
++        Ok(())
++    }};
++}
++
++impl HezeState {
++    /// Materialize pending milhouse updates (deferred tree work) before hashing.
++    pub fn apply_pending(&mut self) -> Result<(), milhouse::Error> {
++        apply_all!(
++            self,
++            block_roots,
++            state_roots,
++            historical_roots,
++            validators,
++            balances,
++            randao_mixes,
++            slashings,
++            previous_epoch_participation,
++            current_epoch_participation,
++            inactivity_scores,
++            historical_summaries,
++            pending_deposits,
++            pending_partial_withdrawals,
++            pending_consolidations,
++            proposer_lookahead,
++            builders,
++            builder_pending_payments,
++            builder_pending_withdrawals,
++            payload_expected_withdrawals,
++            ptc_window,
++            validator_pq_registrations,
++            builder_pq_registrations,
++        )
++    }
++}
++
++impl PqState {
++    /// Materialize pending milhouse updates (deferred tree work) before hashing.
++    pub fn apply_pending(&mut self) -> Result<(), milhouse::Error> {
++        apply_all!(
++            self,
++            block_roots,
++            state_roots,
++            historical_roots,
++            validators,
++            balances,
++            randao_mixes,
++            slashings,
++            previous_epoch_participation,
++            current_epoch_participation,
++            inactivity_scores,
++            historical_summaries,
++            pending_deposits,
++            pending_partial_withdrawals,
++            pending_consolidations,
++            proposer_lookahead,
++            builders,
++            builder_pending_payments,
++            builder_pending_withdrawals,
++            payload_expected_withdrawals,
++            ptc_window,
++            validator_preregistrations,
++            builder_preregistrations,
++            attesting_sets,
++        )
++    }
++}
+diff --git a/testing/pq_transition_bench/src/upgrade.rs b/testing/pq_transition_bench/src/upgrade.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..2af34511a19495e80ecb2e90964ba8fd1f0886f6
+--- /dev/null
++++ b/testing/pq_transition_bench/src/upgrade.rs
+@@ -0,0 +1,714 @@
++use crate::{
++    manifest::Variant,
++    preparation::{PreparedKeys, RegistrationIndexSource},
++    types::*,
++};
++use anyhow::{Context, Result, anyhow, ensure};
++use ethereum_hashing::hash;
++use milhouse::{ProgressiveList, Vector};
++use serde::Serialize;
++use sha3::{
++    Shake256,
++    digest::{ExtendableOutput, Update, XofReader},
++};
++use std::{
++    borrow::Cow,
++    collections::{BTreeMap, HashMap, HashSet},
++    time::Instant,
++};
++use types::{Epoch, Fork};
++
++pub const INCREMENT: u64 = 1_000_000_000;
++pub const MAX_BALANCE: u64 = 8192 * INCREMENT;
++pub const MIN_BALANCE: u64 = 32 * INCREMENT;
++pub const FAR: Epoch = Epoch::new(u64::MAX);
++pub const SPEC_SHA: &str = "b9bcbcc1829e2e674492847542f7e61049f62678";
++pub fn checked<T, E: std::fmt::Debug>(value: std::result::Result<T, E>) -> Result<T> {
++    value.map_err(|e| anyhow!("{e:?}"))
++}
++pub fn key(data: &[u8], domain: u8) -> Key {
++    let mut hasher = Shake256::default();
++    hasher.update(data);
++    hasher.update(&[domain]);
++    let mut out = [0; 36];
++    hasher.finalize_xof().read(&mut out);
++    out
++}
++pub fn registration_key(reg: &Registration) -> Result<Key> {
++    Ok(reg.pq_data.get(..36).context("PQ key")?.try_into()?)
++}
++#[derive(Default, Serialize)]
++pub struct UpgradeReport {
++    pub variant: &'static str,
++    pub phases_ms: BTreeMap<String, f64>,
++    pub registrations: usize,
++    pub accepted_self_registrations: usize,
++    pub applied_consolidations: usize,
++    pub stale_consolidations: usize,
++    pub validator_count: usize,
++    pub legacy_vrf_derivations: usize,
++    pub legacy_xmss_derivations: usize,
++    pub legacy_vrf_placeholders: usize,
++    pub pending_deposits: usize,
++    pub rank_candidates: usize,
++    pub rank_hashes: usize,
++    pub precomputed_rank_ties: usize,
++    pub registration_index: Option<crate::preparation::RegistrationIndexSource>,
++    pub proposer_candidate_attempts: usize,
++}
++fn record(report: &mut UpgradeReport, name: &str, start: Instant) {
++    report
++        .phases_ms
++        .insert(name.to_string(), start.elapsed().as_secs_f64() * 1000.0);
++}
++
++/// Complete `upgrade_to_pq` for the selected variant.
++///
++/// `Full` is the pinned PQ-Orbit upgrade. `KeyOnly` is `orbit-key-only-v1`: the same
++/// complete upgrade body with `process_validator_pq_registrations` (consolidation
++/// resolution/transfers/exits, threshold credentials and effective-balance capping) removed
++/// and ordinary key-only registrations, which must all be unique self registrations.
++/// `pubkeys` is the ordinary operational pubkey cache maintained through epoch processing.
++pub fn upgrade(
++    mut pre: HezeState,
++    variant: Variant,
++    prepared: Option<&PreparedKeys>,
++    pubkeys: &types::PubkeyCache,
++) -> Result<(PqState, UpgradeReport)> {
++    ensure!(
++        pre.slot.as_u64().is_multiple_of(32),
++        "upgrade input must be at the fork epoch boundary"
++    );
++    ensure!(
++        pubkeys.len() == pre.validators.len(),
++        "ordinary pubkey cache does not cover the registry"
++    );
++    let epoch = pre.slot.epoch(32);
++    let mut report = UpgradeReport {
++        variant: variant.definition(),
++        registrations: pre.validator_pq_registrations.len(),
++        validator_count: pre.validators.len(),
++        ..Default::default()
++    };
++    let start = Instant::now();
++    let mut legacy = Vec::new();
++    if prepared.is_none() {
++        legacy = pre
++            .validators
++            .iter()
++            .map(|v| key(v.pubkey.as_serialized(), 0))
++            .collect();
++        report.legacy_xmss_derivations = legacy.len();
++    }
++    let reuse = match prepared {
++        Some(cache) => cache.registration_index(&pre.validator_pq_registrations, variant)?,
++        None => Err(RegistrationIndexSource::RebuiltNotPrepared),
++    };
++    let registered: Cow<'_, HashMap<usize, Registration>> = match reuse {
++        Ok(index) => {
++            report.registration_index = Some(RegistrationIndexSource::PreparedReused);
++            Cow::Borrowed(index)
++        }
++        Err(source) => {
++            report.registration_index = Some(source);
++            let cold_reserved: HashSet<Key> = if prepared.is_none() {
++                legacy.iter().copied().collect()
++            } else {
++                HashSet::new()
++            };
++            let is_reserved = |k: &Key| match prepared {
++                Some(cache) => cache.is_reserved(k),
++                None => cold_reserved.contains(k),
++            };
++            let mut registered = HashMap::new();
++            for registration in pre.validator_pq_registrations.iter() {
++                let is_self = registration.validator_index == registration.target_index;
++                if variant == Variant::KeyOnly {
++                    // orbit-key-only-v1 projection: only unique self registrations are valid.
++                    ensure!(
++                        is_self,
++                        "key-only variant rejects consolidation registrations"
++                    );
++                }
++                if is_self && !is_reserved(&registration_key(registration)?) {
++                    let previous = registered.insert(
++                        usize::try_from(registration.validator_index)?,
++                        registration.clone(),
++                    );
++                    ensure!(
++                        previous.is_none() || variant == Variant::Full,
++                        "key-only variant rejects duplicate registration sources"
++                    );
++                }
++            }
++            Cow::Owned(registered)
++        }
++    };
++    report.accepted_self_registrations = registered.len();
++    report.legacy_vrf_placeholders = pre.validators.len().saturating_sub(registered.len());
++    if prepared.is_none() {
++        report.legacy_vrf_derivations = report.legacy_vrf_placeholders;
++    }
++    report.pending_deposits = pre.pending_deposits.len();
++    record(&mut report, "legacy_keys_and_registration_index", start);
++
++    if variant == Variant::Full {
++        process_validator_pq_registrations(&mut pre, &registered, epoch, &mut report)?;
++    }
++
++    let start = Instant::now();
++    let mut migrated = Vec::with_capacity(pre.validators.len());
++    let withdrawable = Epoch::new(
++        epoch
++            .as_u64()
++            .checked_add(16384)
++            .context("withdrawable overflow")?,
++    );
++    for (index, validator) in pre.validators.iter().enumerate() {
++        let (pubkey, vrf_root, exit_epoch, withdrawable_epoch) =
++            if let Some(registration) = registered.get(&index) {
++                (
++                    registration_key(registration)?,
++                    registration
++                        .pq_data
++                        .get(36..)
++                        .context("VRF root")?
++                        .try_into()?,
++                    validator.exit_epoch,
++                    validator.withdrawable_epoch,
++                )
++            } else {
++                (
++                    if let Some(cache) = prepared {
++                        cache.entry(index).context("prepared XMSS")?.xmss
++                    } else {
++                        *legacy.get(index).context("legacy key")?
++                    },
++                    if let Some(cache) = prepared {
++                        cache.entry(index).context("prepared VRF")?.vrf
++                    } else {
++                        key(validator.pubkey.as_serialized(), 1)
++                    },
++                    validator.exit_epoch.min(epoch),
++                    if validator.slashed {
++                        validator.withdrawable_epoch
++                    } else {
++                        validator.withdrawable_epoch.min(withdrawable)
++                    },
++                )
++            };
++        migrated.push(PqValidator {
++            pubkey,
++            vrf_root,
++            withdrawal_credentials: validator.withdrawal_credentials,
++            effective_balance: validator.effective_balance,
++            slashed: validator.slashed,
++            activation_eligibility_epoch: validator.activation_eligibility_epoch,
++            activation_epoch: validator.activation_epoch,
++            exit_epoch,
++            withdrawable_epoch,
++        });
++    }
++    let validators = checked(Validators::try_from_iter(migrated))?;
++    record(
++        &mut report,
++        "validator_migration_and_tree_construction",
++        start,
++    );
++    drop(registered);
++    drop(legacy);
++
++    let start = Instant::now();
++    let mut pending_deposits = Vec::with_capacity(pre.pending_deposits.len());
++    if !pre.pending_deposits.is_empty() {
++        for deposit in pre.pending_deposits.iter() {
++            let mut deposit = deposit.clone();
++            let index = pubkeys.get(&deposit.pubkey);
++            if let Some(index) = index {
++                let mut bytes = [0u8; 48];
++                bytes
++                    .get_mut(12..)
++                    .context("deposit prefix")?
++                    .copy_from_slice(&validators.get(index).context("deposit validator")?.pubkey);
++                deposit.pubkey = bls::PublicKeyBytes::deserialize(&bytes)
++                    .map_err(|e| anyhow!("deposit bytes: {e:?}"))?;
++            }
++            pending_deposits.push(deposit);
++        }
++    }
++    let pending_deposits = checked(ProgressiveList::try_from_iter(pending_deposits))?;
++    record(&mut report, "pending_deposit_rewrite", start);
++
++    let start = Instant::now();
++    let builder_reserved: HashSet<Key> = pre
++        .builders
++        .iter()
++        .map(|b| key(b.pubkey.as_serialized(), 0))
++        .collect();
++    let builder_regs: HashMap<_, _> = pre
++        .builder_pq_registrations
++        .iter()
++        .filter(|r| !builder_reserved.contains(&r.pq_data))
++        .map(|r| (r.builder_pubkey, r.pq_data))
++        .collect();
++    let builders = checked(ProgressiveList::try_from_iter(pre.builders.iter().map(
++        |b| {
++            PqBuilder {
++                pubkey: builder_regs
++                    .get(&b.pubkey)
++                    .copied()
++                    .unwrap_or_else(|| key(b.pubkey.as_serialized(), 0)),
++                version: b.version,
++                execution_address: b.execution_address,
++                balance: b.balance,
++                deposit_epoch: b.deposit_epoch,
++                withdrawable_epoch: if builder_regs.contains_key(&b.pubkey) {
++                    b.withdrawable_epoch
++                } else {
++                    b.withdrawable_epoch.min(epoch)
++                },
++            }
++        },
++    )))?;
++    let active_balance = pre
++        .validators
++        .iter()
++        .filter(|v| v.activation_epoch <= epoch && epoch < v.exit_epoch)
++        .try_fold(0u64, |s, v| {
++            s.checked_add(v.effective_balance)
++                .context("active balance overflow")
++        })?
++        .max(INCREMENT);
++    let quorum = (active_balance / 32)
++        .checked_mul(6)
++        .context("quorum overflow")?
++        / 10;
++    let mut withdrawals = pre.builder_pending_withdrawals;
++    let mut payments = Vec::new();
++    for payment in pre.builder_pending_payments.iter() {
++        let unregistered = payment.withdrawal.amount > 0
++            && !builder_regs.contains_key(
++                &pre.builders
++                    .get(usize::try_from(payment.withdrawal.builder_index)?)
++                    .context("payment builder")?
++                    .pubkey,
++            );
++        if unregistered && payment.weight >= quorum {
++            checked(withdrawals.push(payment.withdrawal.clone()))?;
++        }
++        payments.push(if unregistered {
++            types::BuilderPendingPayment::default()
++        } else {
++            payment.clone()
++        });
++    }
++    checked(withdrawals.apply_updates())?;
++    let payments = checked(Vector::try_from_iter(payments))?;
++    record(
++        &mut report,
++        "builder_migration_and_payment_settlement",
++        start,
++    );
++
++    let start = Instant::now();
++    let ptcs = pre
++        .ptc_window
++        .iter()
++        .map(|ptc| {
++            checked(ssz_types::FixedVector::new(
++                ptc.iter().take(32).copied().collect(),
++            ))
++        })
++        .collect::<Result<Vec<_>>>()?;
++    let mut post = PqState {
++        genesis_time: pre.genesis_time,
++        genesis_validators_root: pre.genesis_validators_root,
++        slot: pre.slot,
++        fork: Fork {
++            previous_version: pre.fork.current_version,
++            current_version: [0xef, 0, 0, 0],
++            epoch,
++        },
++        latest_block_header: pre.latest_block_header,
++        block_roots: pre.block_roots,
++        state_roots: pre.state_roots,
++        historical_roots: pre.historical_roots,
++        validators,
++        balances: pre.balances,
++        randao_mixes: pre.randao_mixes,
++        slashings: pre.slashings,
++        previous_epoch_participation: pre.previous_epoch_participation,
++        current_epoch_participation: pre.current_epoch_participation,
++        justification_bits: pre.justification_bits,
++        previous_justified_checkpoint: pre.previous_justified_checkpoint,
++        current_justified_checkpoint: pre.current_justified_checkpoint,
++        finalized_checkpoint: pre.finalized_checkpoint,
++        inactivity_scores: pre.inactivity_scores,
++        latest_block_hash: pre.latest_block_hash,
++        next_withdrawal_index: pre.next_withdrawal_index,
++        next_withdrawal_validator_index: pre.next_withdrawal_validator_index,
++        historical_summaries: pre.historical_summaries,
++        deposit_balance_to_consume: pre.deposit_balance_to_consume,
++        exit_balance_to_consume: pre.exit_balance_to_consume,
++        earliest_exit_epoch: pre.earliest_exit_epoch,
++        consolidation_balance_to_consume: pre.consolidation_balance_to_consume,
++        earliest_consolidation_epoch: pre.earliest_consolidation_epoch,
++        pending_deposits,
++        pending_partial_withdrawals: pre.pending_partial_withdrawals,
++        pending_consolidations: pre.pending_consolidations,
++        proposer_lookahead: pre.proposer_lookahead,
++        builders,
++        next_withdrawal_builder_index: pre.next_withdrawal_builder_index,
++        execution_payload_availability: pre.execution_payload_availability,
++        builder_pending_payments: payments,
++        builder_pending_withdrawals: withdrawals,
++        latest_execution_payload_bid: pre.latest_execution_payload_bid,
++        payload_expected_withdrawals: pre.payload_expected_withdrawals,
++        ptc_window: checked(Vector::try_from_iter(ptcs))?,
++        validator_preregistrations: ProgressiveList::default(),
++        builder_preregistrations: ProgressiveList::default(),
++        attesting_sets: Vector::default(),
++        core_entry_balance: 0,
++    };
++    record(&mut report, "state_assembly_and_ptc_truncation", start);
++    let start = Instant::now();
++    let ties = prepared.map(|cache| &cache.core_ties);
++    let (ranked, precomputed) = initialize_attesting_sets(&mut post, ties)?;
++    report.rank_candidates = ranked;
++    report.rank_hashes = ranked - precomputed;
++    report.precomputed_rank_ties = precomputed;
++    record(&mut report, "attesting_sets", start);
++    let start = Instant::now();
++    report.proposer_candidate_attempts = initialize_proposers(&mut post)?;
++    record(&mut report, "proposer_lookahead", start);
++    Ok((post, report))
++}
++
++pub const ORBIT_DOMAIN: [u8; 4] = [0x12, 0, 0, 0];
++
++/// `get_seed(state, epoch, domain)`, reading the RANDAO mix of epoch - 2.
++pub fn seed_from_mixes(
++    mix_at: impl Fn(usize) -> Option<types::Hash256>,
++    epoch: u64,
++    domain: [u8; 4],
++) -> Result<[u8; 32]> {
++    let mix_index = epoch
++        .checked_add(65536)
++        .and_then(|x| x.checked_sub(2))
++        .context("seed epoch")?
++        % 65536;
++    let mix = mix_at(usize::try_from(mix_index)?).context("randao mix")?;
++    let mut bytes = Vec::with_capacity(44);
++    bytes.extend_from_slice(&domain);
++    bytes.extend_from_slice(&epoch.to_le_bytes());
++    bytes.extend_from_slice(mix.as_slice());
++    Ok(hash(&bytes).as_slice().try_into()?)
++}
++pub fn seed(state: &PqState, epoch: u64, domain: [u8; 4]) -> Result<[u8; 32]> {
++    seed_from_mixes(|i| state.randao_mixes.get(i).copied(), epoch, domain)
++}
++/// Core-rank tie break: first 8 bytes (LE) of `hash(orbit_seed || uint64(index))`.
++pub fn core_tie(seed: &[u8; 32], index: u64) -> Result<u64> {
++    let mut bytes = [0u8; 40];
++    bytes.get_mut(..32).context("seed")?.copy_from_slice(seed);
++    bytes
++        .get_mut(32..)
++        .context("index")?
++        .copy_from_slice(&index.to_le_bytes());
++    Ok(u64::from_le_bytes(
++        hash(&bytes).get(..8).context("hash prefix")?.try_into()?,
++    ))
++}
++pub fn candidates(state: &PqState, epoch: u64) -> Vec<u64> {
++    state
++        .validators
++        .iter()
++        .enumerate()
++        .filter(|(_, v)| {
++            v.activation_epoch.as_u64() <= epoch && epoch < v.exit_epoch.as_u64() && !v.slashed
++        })
++        .map(|(i, _)| i as u64)
++        .collect()
++}
++/// Returns (core-rank candidates, ties taken from category-1 preparation).
++pub fn initialize_attesting_sets(
++    state: &mut PqState,
++    prepared_ties: Option<&crate::preparation::CoreTies>,
++) -> Result<(usize, usize)> {
++    let epoch = state.slot.as_u64() / 32;
++    let orbit_seed = seed(state, epoch, ORBIT_DOMAIN)?;
++    // Reuse prepared ties only for the same epoch and the recomputed seed.
++    let prepared_ties = prepared_ties.filter(|t| t.epoch == epoch && t.seed == orbit_seed);
++    let mut ranks = Vec::new();
++    let mut precomputed = 0;
++    // Candidates (active, unslashed) that are not exiting, in one registry pass.
++    for (index, validator) in state.validators.iter().enumerate() {
++        if !(validator.activation_epoch.as_u64() <= epoch
++            && validator.exit_epoch == FAR
++            && !validator.slashed)
++        {
++            continue;
++        }
++        let index = index as u64;
++        let tie = match prepared_ties.and_then(|t| t.get(usize::try_from(index).ok()?)) {
++            Some(tie) => {
++                precomputed += 1;
++                tie
++            }
++            None => core_tie(&orbit_seed, index)?,
++        };
++        ranks.push((
++            MAX_BALANCE
++                .checked_sub(validator.effective_balance)
++                .context("effective balance exceeds PQ cap")?,
++            tie,
++            index,
++        ));
++    }
++    let ranked = ranks.len();
++    ranks.sort_unstable();
++    let core: Vec<u64> = ranks.iter().take(6144).map(|x| x.2).collect();
++    let core_set: HashSet<u64> = core.iter().copied().collect();
++    let mut sets = vec![AttestingSet::default(); 3];
++    if epoch > 0 {
++        *sets
++            .get_mut(usize::try_from((epoch - 1) % 3)?)
++            .context("previous set")? = AttestingSet {
++            epoch: Epoch::new(epoch - 1),
++            ..Default::default()
++        };
++    }
++    for next in [epoch, epoch.checked_add(1).context("next epoch")?] {
++        let other: Vec<_> = candidates(state, next)
++            .into_iter()
++            .filter(|i| !core_set.contains(i))
++            .collect();
++        let mut orbit = Vec::new();
++        let seed = seed(state, next, [0x12, 0, 0, 0])?;
++        for i in 0..other.len().min(2048) {
++            let shuffled = swap_or_not_shuffle::compute_shuffled_index(i, other.len(), &seed, 90)
++                .context("orbit shuffle")?;
++            orbit.push(*other.get(shuffled).context("orbit candidate")?);
++        }
++        orbit.sort_unstable();
++        *sets
++            .get_mut(usize::try_from(next % 3)?)
++            .context("attesting set")? = AttestingSet {
++            epoch: Epoch::new(next),
++            core: checked(ProgressiveList::try_from_iter(core.iter().copied()))?,
++            orbit: checked(ProgressiveList::try_from_iter(orbit))?,
++            orbit_candidate_count: other.len() as u64,
++        };
++    }
++    state.attesting_sets = checked(Vector::try_from_iter(sets))?;
++    Ok((ranked, precomputed))
++}
++pub fn initialize_proposers(state: &mut PqState) -> Result<usize> {
++    let mut attempts = 0usize;
++    let epoch = state.slot.as_u64() / 32;
++    let mut lookahead = Vec::new();
++    for epoch in [epoch, epoch.checked_add(1).context("proposer next epoch")?] {
++        let indices = candidates(state, epoch);
++        ensure!(
++            !indices.is_empty(),
++            "no attesting candidates for proposer selection"
++        );
++        let epoch_seed = seed(state, epoch, [0, 0, 0, 0])?;
++        for slot_offset in 0..32u64 {
++            let slot = epoch
++                .checked_mul(32)
++                .and_then(|s| s.checked_add(slot_offset))
++                .context("proposer slot")?;
++            let mut bytes = epoch_seed.to_vec();
++            bytes.extend_from_slice(&slot.to_le_bytes());
++            let slot_seed = hash(&bytes);
++            let mut i = 0usize;
++            loop {
++                attempts = attempts.checked_add(1).context("total attempts")?;
++                let candidate = swap_or_not_shuffle::compute_shuffled_index(
++                    i % indices.len(),
++                    indices.len(),
++                    &slot_seed,
++                    90,
++                )
++                .context("proposer shuffle")?;
++                let index = *indices.get(candidate).context("proposer candidate")?;
++                let balance = state
++                    .validators
++                    .get(usize::try_from(index)?)
++                    .context("proposer validator")?
++                    .effective_balance;
++                let mut bytes = slot_seed.to_vec();
++                bytes.extend_from_slice(&(u64::try_from(i)? / 16).to_le_bytes());
++                let random = hash(&bytes);
++                let offset = (i % 16) * 2;
++                let value = u16::from_le_bytes(
++                    random
++                        .get(offset..offset + 2)
++                        .context("random bytes")?
++                        .try_into()?,
++                );
++                if u128::from(balance) * 65535 >= u128::from(MAX_BALANCE) * u128::from(value) {
++                    lookahead.push(index);
++                    break;
++                }
++                i = i.checked_add(1).context("selection counter")?;
++            }
++        }
++    }
++    state.proposer_lookahead = checked(Vector::try_from_iter(lookahead))?;
++    Ok(attempts)
++}
++
++/// `orbit-key-only-v1` input projection (tools/pre_epoch/key_only.py `validate_projection`):
++/// every registration must be a unique self registration with a distinct ordinary PQ key.
++/// C logically ignores only `target_index` and `sweep_threshold`.
++pub fn validate_key_only_projection(pre: &HezeState) -> Result<serde_json::Value> {
++    let mut sources = HashSet::new();
++    let mut keys = HashSet::new();
++    for registration in pre.validator_pq_registrations.iter() {
++        ensure!(
++            registration.target_index == registration.validator_index,
++            "key-only variant rejects consolidation registrations"
++        );
++        ensure!(
++            usize::try_from(registration.validator_index)? < pre.validators.len(),
++            "registration index out of range"
++        );
++        ensure!(
++            sources.insert(registration.validator_index),
++            "key-only variant rejects duplicate registration sources"
++        );
++        ensure!(
++            keys.insert(registration_key(registration)?),
++            "key-only variant rejects duplicate ordinary PQ keys"
++        );
++    }
++    Ok(serde_json::json!({
++        "registration_count": sources.len(),
++        "distinct_pq_keys": keys.len(),
++        "projection": "Same Heze SSZ; only self target_index and sweep_threshold are logically dropped. All other fields identical.",
++    }))
++}
++
++/// Pinned `process_validator_pq_registrations`: the stage omitted by `orbit-key-only-v1`.
++fn process_validator_pq_registrations(
++    pre: &mut HezeState,
++    registered: &HashMap<usize, Registration>,
++    epoch: Epoch,
++    report: &mut UpgradeReport,
++) -> Result<()> {
++    let start = Instant::now();
++    let mut targets = HashSet::new();
++    for registration in pre.validator_pq_registrations.iter() {
++        if registration.validator_index == registration.target_index {
++            continue;
++        }
++        let source = usize::try_from(registration.validator_index)?;
++        let target = usize::try_from(registration.target_index)?;
++        let valid = registered.get(&target).is_some_and(|r| {
++            r.pq_data == registration.pq_data && r.sweep_threshold == registration.sweep_threshold
++        });
++        if !valid {
++            report.stale_consolidations += 1;
++            continue;
++        }
++        let amount = *pre
++            .balances
++            .get(source)
++            .context("consolidation source balance")?;
++        let balance = pre
++            .balances
++            .get_mut(target)
++            .context("consolidation target balance")?;
++        *balance = balance.checked_add(amount).context("balance overflow")?;
++        *pre.balances
++            .get_mut(source)
++            .context("consolidation source")? = 0;
++        let validator = pre.validators.get_mut(source).context("source validator")?;
++        validator.effective_balance = 0;
++        validator.exit_epoch = epoch;
++        validator.withdrawable_epoch = epoch;
++        targets.insert(target);
++        report.applied_consolidations += 1;
++    }
++    record(report, "resolve_and_apply_consolidations", start);
++    let start = Instant::now();
++    // Iterate in state order, not randomized HashMap order, for reproducible memory access.
++    for registration in pre.validator_pq_registrations.iter() {
++        let index = usize::try_from(registration.validator_index)?;
++        if registration.target_index != registration.validator_index
++            || !registered.contains_key(&index)
++        {
++            continue;
++        }
++        let balance = *pre.balances.get(index).context("registered balance")?;
++        let validator = pre
++            .validators
++            .get_mut(index)
++            .context("registered validator")?;
++        let prefix = *validator
++            .withdrawal_credentials
++            .as_slice()
++            .first()
++            .context("credentials")?;
++        let maximum = upgrade_maximum(prefix, registration.sweep_threshold, balance)?;
++        if prefix == 1 || prefix == 2 {
++            let bytes = validator.withdrawal_credentials.as_mut_slice();
++            *bytes.first_mut().context("credentials prefix")? = 2;
++            bytes
++                .get_mut(1..3)
++                .context("threshold bytes")?
++                .copy_from_slice(&u16::try_from(maximum / INCREMENT)?.to_le_bytes());
++        }
++        if targets.contains(&index) {
++            validator.effective_balance = balance - balance % INCREMENT;
++        }
++        validator.effective_balance = validator.effective_balance.min(maximum);
++    }
++    checked(pre.balances.apply_updates())?;
++    record(report, "thresholds_and_balance_tree_updates", start);
++    Ok(())
++}
++
++fn upgrade_maximum(prefix: u8, threshold: u16, balance: u64) -> Result<u64> {
++    let mut maximum = u64::from(threshold)
++        .checked_mul(INCREMENT)
++        .context("threshold overflow")?;
++    if !(MIN_BALANCE..=MAX_BALANCE).contains(&maximum) {
++        maximum = if prefix == 2 {
++            2048 * INCREMENT
++        } else {
++            MIN_BALANCE
++        };
++    }
++    if maximum.checked_add(INCREMENT).context("ceiling overflow")? < balance {
++        maximum = (balance - balance % INCREMENT).min(MAX_BALANCE);
++    }
++    Ok(maximum)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    #[test]
++    fn threshold_strict_boundary_and_invalid_fallback() -> Result<()> {
++        assert_eq!(upgrade_maximum(1, 32, 33 * INCREMENT)?, 32 * INCREMENT);
++        assert_eq!(upgrade_maximum(1, 32, 33 * INCREMENT + 1)?, 33 * INCREMENT);
++        assert_eq!(upgrade_maximum(2, 0, 32 * INCREMENT)?, 2048 * INCREMENT);
++        assert_eq!(upgrade_maximum(1, 65535, 32 * INCREMENT)?, 32 * INCREMENT);
++        assert_eq!(upgrade_maximum(2, 32, 10000 * INCREMENT)?, MAX_BALANCE);
++        Ok(())
++    }
++    #[test]
++    fn legacy_domains_match_python_shake256() {
++        assert_eq!(
++            hex::encode(key(&[0; 48], 0)),
++            "a5940eb0a0d60995d6ef7bf5cacc5db27cfc7719965e5f2d9263ba23a0340ddb2187adda"
++        );
++        assert_eq!(
++            hex::encode(key(&[0; 48], 1)),
++            "682e1baca88794358fbeb0d1de6cfbf74e2f36f066864c547f8f52cee0dbdfcca3b48778"
++        );
++    }
++}
+diff --git a/testing/pq_transition_bench/src/verification.rs b/testing/pq_transition_bench/src/verification.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..a8b00f39b9c1706dc78156efab701e327e0c460b
+--- /dev/null
++++ b/testing/pq_transition_bench/src/verification.rs
+@@ -0,0 +1,180 @@
++//! Untimed differential correctness checks for one fixture and variant.
++//!
++//! Every path must produce byte-identical complete SSZ at upgrade entry and after the upgrade:
++//! the cold fused epoch path (baseline), the forced split epoch path (literal Heze pending
++//! deposits between two upstream single passes), tree-warm ordinary caches, and prepared PQ
++//! caches built from the complete, a shortened and an empty registry prefix, each reused for
++//! two consecutive trials to check restoration. When the fixture ships reference SSZ (small
++//! correctness cases), the baseline is also compared byte-for-byte with it.
++use crate::{CachePolicy, category2, load, manifest::Variant, ms, prepare, setup_trial, upgrade};
++use anyhow::{Context, Result, ensure};
++use serde_json::{Value, json};
++use ssz::Encode;
++use std::{fs, path::Path, time::Instant};
++use tree_hash::TreeHash;
++
++struct Outputs {
++    pre_upgrade: Vec<u8>,
++    post: Vec<u8>,
++    pre_upgrade_root: String,
++    post_root: String,
++    epoch_path: &'static str,
++    reconciliation: Option<Value>,
++}
++
++pub fn verify(directory: &Path, variant: Variant) -> Result<Value> {
++    let total = Instant::now();
++    let fixture = load(directory, variant)?;
++    let m = &fixture.selected.manifest;
++    let mut checks = Vec::new();
++
++    let execute = |policy: CachePolicy,
++                   prefix: Option<usize>,
++                   force_split: bool,
++                   repetitions: usize|
++     -> Result<Vec<Outputs>> {
++        let mut preparation = prepare(&fixture, policy, prefix)?;
++        let mut outputs = Vec::new();
++        for _ in 0..repetitions {
++            let trial = setup_trial(&fixture, policy, preparation.caches.as_ref())?;
++            let mut c2 = category2(
++                trial,
++                &fixture.spec,
++                preparation.prepared.as_mut(),
++                force_split,
++            )?;
++            if let Some(cache) = &preparation.prepared {
++                cache.verify_prefix(&c2.pre)?;
++            }
++            let pre_upgrade = c2.pre.as_ssz_bytes();
++            upgrade::checked(c2.pre.apply_pending())?;
++            let pre_upgrade_root = format!("{:#x}", c2.pre.tree_hash_root());
++            let (mut post, _) =
++                upgrade::upgrade(c2.pre, variant, preparation.prepared.as_ref(), &c2.pubkeys)?;
++            upgrade::checked(post.apply_pending())?;
++            outputs.push(Outputs {
++                pre_upgrade,
++                post: post.as_ssz_bytes(),
++                pre_upgrade_root,
++                post_root: format!("{:#x}", post.tree_hash_root()),
++                epoch_path: c2.epoch.path,
++                reconciliation: c2.reconciliation.map(serde_json::to_value).transpose()?,
++            });
++            if let Some(cache) = preparation.prepared.as_mut() {
++                cache.restore();
++            }
++        }
++        Ok(outputs)
++    };
++
++    let start = Instant::now();
++    let baseline = execute(CachePolicy::Cold, None, false, 1)?
++        .pop()
++        .context("baseline output")?;
++    ensure!(
++        baseline.pre_upgrade_root == m.expected_pre_upgrade_root,
++        "baseline intermediate root {} differs from oracle",
++        baseline.pre_upgrade_root
++    );
++    ensure!(
++        baseline.post_root == m.expected_post_root,
++        "baseline final root {} differs from {} oracle",
++        baseline.post_root,
++        variant.definition()
++    );
++    let mut reference = json!({"available": false});
++    let post_reference = match variant {
++        Variant::Full => "reference-post.ssz",
++        Variant::KeyOnly => "reference-key-only-post.ssz",
++    };
++    let pre_path = directory.join("reference-pre-upgrade.ssz");
++    let post_path = directory.join(post_reference);
++    if pre_path.exists() || post_path.exists() {
++        let expected_pre = fs::read(&pre_path).context("reference-pre-upgrade.ssz")?;
++        let expected_post = fs::read(&post_path).with_context(|| post_reference.to_owned())?;
++        ensure!(
++            expected_pre == baseline.pre_upgrade,
++            "complete intermediate SSZ differs from reference-pre-upgrade.ssz"
++        );
++        ensure!(
++            expected_post == baseline.post,
++            "complete post SSZ differs from {post_reference}"
++        );
++        reference = json!({"available": true, "pre_upgrade_ssz_equal": true,
++            "post_ssz_equal": true, "post_reference": post_reference});
++    }
++    checks.push(
++        json!({"case": "cold-fused-baseline", "epoch_path": baseline.epoch_path,
++        "pre_upgrade_root": baseline.pre_upgrade_root, "post_root": baseline.post_root,
++        "reference_ssz": reference, "duration_ms": ms(start)}),
++    );
++
++    let validators = {
++        let pre = upgrade::checked(<crate::types::HezeState as ssz::Decode>::from_ssz_bytes(
++            &fixture.bytes,
++        ))?;
++        pre.validators.len()
++    };
++    let mut cases: Vec<(&str, CachePolicy, Option<usize>, bool, usize)> = vec![
++        ("cold-forced-split-epoch", CachePolicy::Cold, None, true, 1),
++        ("tree-warm", CachePolicy::TreeWarm, None, false, 2),
++        ("prepared-complete", CachePolicy::Prepared, None, false, 2),
++        (
++            "prepared-complete-forced-split",
++            CachePolicy::Prepared,
++            None,
++            true,
++            1,
++        ),
++        (
++            "prepared-empty-prefix",
++            CachePolicy::Prepared,
++            Some(0),
++            false,
++            2,
++        ),
++    ];
++    if validators >= 2 {
++        cases.push((
++            "prepared-prefix-minus-two",
++            CachePolicy::Prepared,
++            Some(validators - 2),
++            false,
++            2,
++        ));
++    }
++    for (name, policy, prefix, force_split, repetitions) in cases {
++        let start = Instant::now();
++        let outputs = execute(policy, prefix, force_split, repetitions)?;
++        let mut reconciliations = Vec::new();
++        for output in &outputs {
++            ensure!(
++                output.pre_upgrade == baseline.pre_upgrade,
++                "{name}: intermediate SSZ differs from cold baseline"
++            );
++            ensure!(
++                output.post == baseline.post,
++                "{name}: post SSZ differs from cold baseline"
++            );
++            reconciliations.push(output.reconciliation.clone());
++        }
++        checks.push(
++            json!({"case": name, "policy": policy, "preparation_prefix": prefix,
++            "forced_split_epoch": force_split, "repetitions": outputs.len(),
++            "epoch_path": outputs.first().map(|o| o.epoch_path),
++            "pre_upgrade_ssz_equal": true, "post_ssz_equal": true,
++            "reconciliation": reconciliations, "duration_ms": ms(start)}),
++        );
++    }
++    Ok(json!({
++        "fixture": directory.file_name().map(|n| n.to_string_lossy().into_owned()),
++        "manifest_file": fixture.selected.file,
++        "variant": variant,
++        "input_sha256": m.pre_state_sha256,
++        "expected_pre_upgrade_root": m.expected_pre_upgrade_root,
++        "expected_post_root": m.expected_post_root,
++        "checks": checks,
++        "duration_ms": ms(total),
++        "scope": "Untimed differential checks; complete SSZ equality across epoch paths and cache policies, plus reference SSZ where shipped. No timings are benchmark results.",
++    }))
++}
