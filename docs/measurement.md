@@ -1,6 +1,6 @@
 # Measurement protocol v0.3.0: start before epoch processing
 
-**Pre-epoch fixtures and A/B/C reference variants are supplied in [v0.3.1](RELEASE-v0.3.1.md); compatible client images are not yet published.** Existing v0.1.0 fixtures and Lighthouse v0.2.0 images use the [previous after-epoch procedure](measurement-v0.2.md) and must not be relabeled or run under this boundary.
+**Pre-epoch fixtures and A/B/C reference variants are supplied in [v0.3.1](RELEASE-v0.3.1.md); a compatible [Lighthouse v0.3.1 image](../clients/lighthouse/DOCKER.md) is published.** Existing v0.1.0 fixtures and Lighthouse v0.2.0 images use the [previous after-epoch procedure](measurement-v0.2.md) and must not be relabeled or run under this boundary.
 
 ## Three measurement categories
 

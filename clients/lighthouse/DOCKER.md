@@ -19,7 +19,15 @@ BENCH_IMAGE=ghcr.io/ethdreamer/pq-fork-transition-benchmarks/lighthouse:v0.3.1
 docker pull "$BENCH_IMAGE"
 ```
 
-Publication digests and native validation evidence are recorded in [published-images-v0.3.1.json](published-images-v0.3.1.json). Pin the multi-platform index digest recorded there for reproducible use. Docker selects `linux/arm64` or `linux/amd64` automatically. Use the host's native architecture for performance.
+The immutable multi-platform index and its native children are:
+
+| Reference | Digest |
+| --- | --- |
+| index (`v0.3.1`, `sha-1794dfa835df5ddc808522641449badbcd57a52d`) | `sha256:b275409f377563bcd2960210311fa631743ee89713ca6c0c780797319b4268ab` |
+| `linux/amd64` | `sha256:9ff70136055dac364a75724500af794a522abd2d704755cdd514b0be7564ce5c` |
+| `linux/arm64` | `sha256:8c627e9b5cbf1e7ad44bb4e68b82f2fa9b4cb8eb067cf142d1c4ba9cba416a3d` |
+
+Pin `ghcr.io/ethdreamer/pq-fork-transition-benchmarks/lighthouse@sha256:b275409f377563bcd2960210311fa631743ee89713ca6c0c780797319b4268ab` for reproducible use. Native validation evidence ([run 48906845015](https://github.com/ethDreamer/pq-fork-transition-benchmarks/actions/runs/48906845015)) and anonymous-pull checks are recorded in [published-images-v0.3.1.json](published-images-v0.3.1.json). Docker selects `linux/arm64` or `linux/amd64` automatically. Use the host's native architecture for performance.
 
 ## Fixtures
 

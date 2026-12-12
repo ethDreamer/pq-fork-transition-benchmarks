@@ -2,7 +2,7 @@
 
 The v0.3.1 Lighthouse runner implements [container interface v3](../../docs/container-interface.md), measurement protocol `v0.3.0` and the [v0.3.1 pre-epoch fixtures](../../docs/RELEASE-v0.3.1.md). It is built from upstream Lighthouse `b1a5f6cb5065a48bfeb9d1da918fa641877ef110` plus the [v0.3.1 integration patch](pq-transition-benchmark-v0.3.1.patch). The patch adds the standalone crate `testing/pq_transition_bench` at implementation revision `8ebc1f4e1fbc144ce9761481008e40e1b5ac6774`. This is an experimental benchmark adapter. It is not a production Lighthouse fork, and it does not measure full client readiness.
 
-Container usage is in [DOCKER.md](DOCKER.md). Build metadata is in [implementation-v0.3.1.json](implementation-v0.3.1.json). Historical v0.1.0/v0.2.0 patches, images, metadata and [instructions](README-v0.2.0.md) remain unchanged. They implement the old after-epoch boundary and do not accept v0.3.1 fixtures.
+The published image is `ghcr.io/ethdreamer/pq-fork-transition-benchmarks/lighthouse:v0.3.1` (index `sha256:b275409f377563bcd2960210311fa631743ee89713ca6c0c780797319b4268ab`). Container usage is in [DOCKER.md](DOCKER.md). Build metadata is in [implementation-v0.3.1.json](implementation-v0.3.1.json). Historical v0.1.0/v0.2.0 patches, images, metadata and [instructions](README-v0.2.0.md) remain unchanged. They implement the old after-epoch boundary and do not accept v0.3.1 fixtures.
 
 ## Transition
 

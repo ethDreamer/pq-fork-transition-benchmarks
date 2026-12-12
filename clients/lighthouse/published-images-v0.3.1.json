@@ -1,0 +1,155 @@
+{
+  "image": "ghcr.io/ethdreamer/pq-fork-transition-benchmarks/lighthouse",
+  "tags": [
+    "v0.3.1",
+    "sha-1794dfa835df5ddc808522641449badbcd57a52d"
+  ],
+  "digest": "sha256:b275409f377563bcd2960210311fa631743ee89713ca6c0c780797319b4268ab",
+  "media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
+  "pinned_reference": "ghcr.io/ethdreamer/pq-fork-transition-benchmarks/lighthouse@sha256:b275409f377563bcd2960210311fa631743ee89713ca6c0c780797319b4268ab",
+  "adapter_revision": "1794dfa835df5ddc808522641449badbcd57a52d",
+  "implementation": {
+    "implementation_revision": "8ebc1f4e1fbc144ce9761481008e40e1b5ac6774",
+    "implementation_revision_note": "Local commit on bench/pq-orbit-transition in the Lighthouse benchmark worktree; not pushed upstream. The patch reproduces its tree exactly on the clean base.",
+    "upstream_lighthouse": "b1a5f6cb5065a48bfeb9d1da918fa641877ef110",
+    "patch": "pq-transition-benchmark-v0.3.1.patch",
+    "patch_sha256": "d5a8ff344048d709699232109ea4d05a33b7f5b9a8028fa3beb25417ee547bb7",
+    "patch_apply_check": "PASS: git apply --check and apply on a clean checkout of the base; resulting tree equals the implementation commit tree",
+    "spec_revision": "b9bcbcc1829e2e674492847542f7e61049f62678",
+    "key_only_definition": "orbit-key-only-v1",
+    "key_only_baseline_spec_revision": "ba67f6b06e2bfd082f0b70688c47b55c01b75a63",
+    "abc_contract_revision": "b31a6408f4fc698eff6d65083033113a8ca8ef88",
+    "interface_version": 3,
+    "measurement_protocol": "v0.3.0",
+    "manifest_format": 2,
+    "benchmark_id": "pq-orbit-pr5989-b9bcbcc-pre-epoch",
+    "input_fixture_release": "v0.3.1",
+    "input_fixture_release_commit": "b5cf62b83778006442ba077fa86a0d5433b44b9e",
+    "boundary": "before_heze_epoch_processing: pinned Heze process_epoch, slot += 1, one complete upgrade_to_pq; no second process_slot, post-fork block or baseline subtraction",
+    "variants": {
+      "full": {
+        "manifest": "manifest.json",
+        "arms": [
+          "A",
+          "B",
+          "full-only stress"
+        ]
+      },
+      "key-only": {
+        "manifest": "manifest-key-only.json",
+        "arms": [
+          "C on the identical B input"
+        ],
+        "semantics": "complete upgrade without process_validator_pq_registrations; unique self registrations with distinct keys, reserved legacy-key filter retained"
+      }
+    },
+    "cache_policies": {
+      "prepared": "main comparison; category-1 preparation plus prebuilt ordinary operational caches",
+      "tree-warm": "secondary; operational caches and pre-hash as setup, all PQ work at the boundary",
+      "cold": "secondary; no pre-hash or prebuilt caches"
+    },
+    "accounting": {
+      "preprocessing": "prepared only: legacy XMSS/VRF derivation and storage, reserved-key set, ejection-candidate superset, registration index and key checks, core-rank tie hashes",
+      "pre_upgrade": "measured: pre-epoch snapshot through upgrade entry, including all upstream epoch processing and required cache maintenance, Heze ejection registration removals, slot increment, schema handoff and timed residual PQ reconciliation",
+      "upgrade": "complete upgrade_to_pq with phase timings for transfer, threshold, migration and selection",
+      "separate": "decode, tree warmup, operational cache install, post-root hashing including deferred milhouse updates, post caches, invariants and teardown"
+    },
+    "spec_reconciliation": [
+      "pinned Heze schema handoff (eth1/deposit-request fields removed; PQ registration lists added)",
+      "initiate_validator_exit swap-removes PQ registrations on ejection, in index order",
+      "apply_pending_deposit skips new validators with BLS 0x00 credentials (split single-pass path)",
+      "no process_eth1_data_reset"
+    ],
+    "local_validation": {
+      "host": "macOS arm64 (16 CPUs, 64 GB); container runs under Docker Desktop linux/arm64",
+      "release_identity": "12 release archives and catalog.json match the v0.3.1 SHA256SUMS; 570 extracted files match catalog contents",
+      "small_cases": "15/15 full and 8/8 key-only: run (prepared x2, cold, tree-warm x2) and verify-preparation with complete reference SSZ equality",
+      "supplemental_bls_deposit_case": "derived locally from new-validator-and-topup with literal pinned Python oracles to exercise the Heze BLS-credential deposit rule (full and key-only pass; not a released fixture)",
+      "mainnet_sized": "all-self B/C and B cold; matrix-moderate A/B/C; matrix-heavy A/B/C and C tree-warm; high-fan-in; low-participation and seeds 1, 2; verify-preparation on matrix-heavy-A; key-only rejected for heavy-A and high-fan-in",
+      "conformance_native_binary": "95/95",
+      "conformance_local_arm64_image": "95/95, plus matrix-heavy-B full and key-only prepared x2"
+    }
+  },
+  "native_build_test_publication": "https://github.com/ethDreamer/pq-fork-transition-benchmarks/actions/runs/48906845015",
+  "superseded_attempt": {
+    "run": "https://github.com/ethDreamer/pq-fork-transition-benchmarks/actions/runs/48906308645",
+    "adapter_revision": "8374eb3426a99855ba25098fdf47571511cf48c1",
+    "outcome": "failed before any push: conformance passed relative fixture paths to Docker bind mounts; fixed in 1794dfa with Dockerfile and patch unchanged"
+  },
+  "platforms": {
+    "amd64": {
+      "manifest_digest": "sha256:9ff70136055dac364a75724500af794a522abd2d704755cdd514b0be7564ce5c",
+      "tag": "sha-1794dfa835df5ddc808522641449badbcd57a52d-amd64",
+      "native_runner": "ubuntu-24.04",
+      "host_cpu": "AMD EPYC 7763 64-Core Processor",
+      "binary_sha256": "0c036454be8d271c458902aae0b4e486d1786d113b0b8dddb9b70eb932267dbe",
+      "compiler": "rustc 1.91.0 (f8297e351 2025-10-28)",
+      "conformance": {
+        "passed": 95,
+        "failed": [],
+        "small_cases": 15,
+        "key_only_cases": 8
+      },
+      "mainnet_validation": [
+        {
+          "fixture": "matrix-heavy-B",
+          "variant": "full",
+          "cache_policy": "prepared",
+          "runs": 2,
+          "pre_upgrade_root": "0xb14100eb2090ff9ec371ce4c91767c0a3c2fbebc6af14e2a067711af10de593c",
+          "post_root": "0xd6b3868621911c93c873b5916eae113938e0a6e24f2b1fd5a47e7fb03820addb",
+          "all_rows_match": true
+        },
+        {
+          "fixture": "matrix-heavy-B",
+          "variant": "key-only",
+          "cache_policy": "prepared",
+          "runs": 2,
+          "pre_upgrade_root": "0xb14100eb2090ff9ec371ce4c91767c0a3c2fbebc6af14e2a067711af10de593c",
+          "post_root": "0xaf909354a31081e82ed2258bd1f00d674c215d73f0915c059d3b83a596e04f7b",
+          "all_rows_match": true
+        }
+      ]
+    },
+    "arm64": {
+      "manifest_digest": "sha256:8c627e9b5cbf1e7ad44bb4e68b82f2fa9b4cb8eb067cf142d1c4ba9cba416a3d",
+      "tag": "sha-1794dfa835df5ddc808522641449badbcd57a52d-arm64",
+      "native_runner": "ubuntu-24.04-arm",
+      "host_cpu": "Neoverse-V3",
+      "binary_sha256": "2b612079d012b7e651be70e2ec29094cebac2fbb12da7801070ae159275bb605",
+      "compiler": "rustc 1.91.0 (f8297e351 2025-10-28)",
+      "conformance": {
+        "passed": 95,
+        "failed": [],
+        "small_cases": 15,
+        "key_only_cases": 8
+      },
+      "mainnet_validation": [
+        {
+          "fixture": "matrix-heavy-B",
+          "variant": "full",
+          "cache_policy": "prepared",
+          "runs": 2,
+          "pre_upgrade_root": "0xb14100eb2090ff9ec371ce4c91767c0a3c2fbebc6af14e2a067711af10de593c",
+          "post_root": "0xd6b3868621911c93c873b5916eae113938e0a6e24f2b1fd5a47e7fb03820addb",
+          "all_rows_match": true
+        },
+        {
+          "fixture": "matrix-heavy-B",
+          "variant": "key-only",
+          "cache_policy": "prepared",
+          "runs": 2,
+          "pre_upgrade_root": "0xb14100eb2090ff9ec371ce4c91767c0a3c2fbebc6af14e2a067711af10de593c",
+          "post_root": "0xaf909354a31081e82ed2258bd1f00d674c215d73f0915c059d3b83a596e04f7b",
+          "all_rows_match": true
+        }
+      ]
+    }
+  },
+  "post_publication_verification": {
+    "registry": "Index inspected without credentials: exactly linux/amd64 and linux/arm64 children with the digests above; v0.2.0 and v0.1.0 digests unchanged",
+    "anonymous_pull": "Both platforms pulled by index digest with an empty Docker credential configuration",
+    "runs": "Published image by digest: consolidations (full), all-self (full and key-only) prepared x2 validated on linux/arm64 (native, Docker Desktop VM) and linux/amd64 (emulated, correctness only); matrix-heavy-A full prepared on native arm64",
+    "reproducibility": "Published arm64 binary SHA-256 equals an independent local build from the same Dockerfile and patch"
+  }
+}

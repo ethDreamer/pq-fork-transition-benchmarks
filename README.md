@@ -28,10 +28,10 @@ Clients choose their own preparation algorithms, cache contents, state represent
 
 | Suite | Input boundary | Availability |
 | --- | --- | --- |
-| [Pre-epoch, protocol v0.3.0](benchmarks/pq-orbit-pr5989-b9bcbcc-pre-epoch/README.md) | Before final Heze epoch processing | Nine large inputs, 15 small cases and A/B/C oracles in [v0.3.1](https://github.com/ethDreamer/pq-fork-transition-benchmarks/releases/tag/v0.3.1); client runners pending |
+| [Pre-epoch, protocol v0.3.0](benchmarks/pq-orbit-pr5989-b9bcbcc-pre-epoch/README.md) | Before final Heze epoch processing | Nine large inputs, 15 small cases and A/B/C oracles in [v0.3.1](https://github.com/ethDreamer/pq-fork-transition-benchmarks/releases/tag/v0.3.1); [Lighthouse v0.3.1 image](clients/lighthouse/DOCKER.md) |
 | [Original upgrade suite](benchmarks/pq-orbit-pr5989-b9bcbcc/README.md) | After epoch processing and slot increment | Six large fixtures and 11 small cases in [v0.1.0](https://github.com/ethDreamer/pq-fork-transition-benchmarks/releases/tag/v0.1.0); protocols v0.1/v0.2 |
 
-The [published Lighthouse v0.2.0 image](clients/lighthouse/DOCKER.md) implements the old after-epoch boundary, not interface v3. Use [archived instructions](docs/fixtures-v0.1.md) for those fixtures and [v0.2 reporting](docs/results-v0.2.md) for their results. Existing images, archives and expected roots are unchanged.
+The [Lighthouse v0.3.1 image](clients/lighthouse/DOCKER.md) implements interface v3 with `full` and `key-only` variants. The [Lighthouse v0.2.0 image](clients/lighthouse/DOCKER-v0.2.0.md) implements the old after-epoch boundary, not interface v3. Use [archived instructions](docs/fixtures-v0.1.md) for those fixtures and [v0.2 reporting](docs/results-v0.2.md) for their results. Existing images, archives and expected roots are unchanged.
 
 The proposal pin remains [`b9bcbcc1829e2e674492847542f7e61049f62678`](https://github.com/potuz/consensus-specs/tree/b9bcbcc1829e2e674492847542f7e61049f62678). It is a draft, not an adopted Ethereum fork. Later benchmark releases can target other drafts and configurations.
 
