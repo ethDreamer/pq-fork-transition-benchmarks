@@ -1,0 +1,36 @@
+{
+  "image": "ghcr.io/ethdreamer/pq-fork-transition-benchmarks/prysm",
+  "tags": [
+    "v0.3.1",
+    "sha-f466e31a5ae3a22fdf3db9fea12fda866c70fe67"
+  ],
+  "index_digest": "sha256:3338d8c893ada89990fbf07b3f7262fd3cdfdcda160361eb4e875784bbb6d794",
+  "index_media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
+  "platforms": {
+    "linux/amd64": {
+      "digest": "sha256:208d5ccfc38e4704b30ba6903cf78db82e83e9ad189cac272907fb2de9800f1a",
+      "tag": "sha-f466e31a5ae3a22fdf3db9fea12fda866c70fe67-amd64",
+      "runner": "ubuntu-24.04"
+    },
+    "linux/arm64": {
+      "digest": "sha256:a768950461c4ab721b1504a820ad4ec2c0aaa650f9506b45264ab80c4633b334",
+      "tag": "sha-f466e31a5ae3a22fdf3db9fea12fda866c70fe67-arm64",
+      "runner": "ubuntu-24.04-arm"
+    }
+  },
+  "interface_version": 3,
+  "benchmark_id": "pq-orbit-pr5989-b9bcbcc-pre-epoch",
+  "fixture_release": "v0.3.1",
+  "measurement_protocol": "v0.3.0",
+  "variants": [
+    "full",
+    "key-only"
+  ],
+  "adapter_revision": "f466e31a5ae3a22fdf3db9fea12fda866c70fe67",
+  "workflow_revision": "3a43c2971644a09ad8018c5cfa3625dcc1ef8bbe",
+  "workflow_run": "https://github.com/ethDreamer/pq-fork-transition-benchmarks/actions/runs/48907179268",
+  "prysm_base_revision": "773bf8233575af5d05aed92fba912244510e652a",
+  "patch_sha256": "541892bc8e5ead0dfe487f44198e05346a4a4e177688bf520ef506ad22322805",
+  "anonymous_pull_verified": true,
+  "post_publication_check": "Index pulled anonymously by digest on a linux/arm64 Docker Desktop host; A (matrix-heavy-A, full), B (matrix-heavy-B, full) and C (matrix-heavy-B, key-only) each exited 0 with matching intermediate and final roots and schema-valid results. Correctness check only."
+}

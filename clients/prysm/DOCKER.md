@@ -4,7 +4,7 @@ Image: `ghcr.io/ethdreamer/pq-fork-transition-benchmarks/prysm`
 
 | Tag | Interface | Fixtures | Status |
 |---|---|---|---|
-| `v0.3.1` | 3 | release v0.3.1 (pre-epoch, format 2) | see "Published images" below |
+| `v0.3.1` | 3 | release v0.3.1 (pre-epoch, format 2) | published, see "Published images" below |
 
 Tags are immutable: the publication workflow refuses to replace an existing tag. Record and use the digest for measurements.
 
@@ -88,7 +88,19 @@ The script runs the image with a read-only fixture mount, a read-only root files
 
 ## Published images
 
-Not yet recorded. After the publication workflow succeeds, the multi-platform digest and the per-architecture digests are recorded here and in `published-images-v0.3.1.json`.
+Published by [workflow run 48907179268](https://github.com/ethDreamer/pq-fork-transition-benchmarks/actions/runs/48907179268) from adapter revision `f466e31a5ae3a22fdf3db9fea12fda866c70fe67`. Each architecture was built and fully validated (all correctness cases and variants, all nine large inputs, failure cases) on a native GitHub-hosted runner before it was pushed. The package is public; the digests below were read back anonymously.
+
+| Reference | Digest |
+|---|---|
+| `v0.3.1`, `sha-f466e31a5ae3a22fdf3db9fea12fda866c70fe67` (multi-platform index) | `sha256:3338d8c893ada89990fbf07b3f7262fd3cdfdcda160361eb4e875784bbb6d794` |
+| linux/amd64 (`sha-f466e31a5ae3a22fdf3db9fea12fda866c70fe67-amd64`) | `sha256:208d5ccfc38e4704b30ba6903cf78db82e83e9ad189cac272907fb2de9800f1a` |
+| linux/arm64 (`sha-f466e31a5ae3a22fdf3db9fea12fda866c70fe67-arm64`) | `sha256:a768950461c4ab721b1504a820ad4ec2c0aaa650f9506b45264ab80c4633b334` |
+
+```sh
+docker pull ghcr.io/ethdreamer/pq-fork-transition-benchmarks/prysm@sha256:3338d8c893ada89990fbf07b3f7262fd3cdfdcda160361eb4e875784bbb6d794
+```
+
+The same record is in [`published-images-v0.3.1.json`](published-images-v0.3.1.json). The runners are shared virtual machines: their validation timings are not performance results.
 
 ## Local validation record
 
